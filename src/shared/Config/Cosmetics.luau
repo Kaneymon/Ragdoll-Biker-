@@ -1,4 +1,4 @@
--- Bike paint jobs and trails, bought with in-game money at the Lobby stalls (UI/GarageWindow).
+-- Bike paint jobs and trails, bought with in-game money at the Lobby's Cosmetics stall (UI/GarageWindow).
 -- Profile slots profile.paints / profile.trails ({ owned = id -> true, equipped = id }).
 -- Paints: frame / accent (fork, head tube, rims, sprocket) colours and finish for World/BikeBuilder.
 -- Trails: a Trail behind the rear wheel (colour from -> to, width in studs, lifetime in seconds).
