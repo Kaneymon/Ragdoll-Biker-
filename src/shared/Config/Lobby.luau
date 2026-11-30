@@ -13,16 +13,17 @@ return {
 	spawnRadius = 24, -- riders appear within this of the centre, facing the ramps
 	sign = { angle = 270, distance = 125, size = Vector2.new(60, 16) }, -- the big title board
 
-	-- shops: what the prompt opens. window = Hud window id, tab = tab to open on
-	stallDistance = 100,
-	stallScale = 1.5,
-	stallSign = { y = 11, z = -3.9, size = Vector2.new(11, 2.1) }, -- where the name goes on the ShopStall model
+	-- shops: one MarketStall per menu. window = Hud window id, tab = tab to open on (nil = the
+	-- window's own tab).
+	stallDistance = 104,
+	stallScale = 1,
+	-- the name board hung under the front of the MarketStall roof (model faces -Z, pivot at its base)
+	stallSign = { y = 15.2, z = -9.6, size = Vector2.new(13, 2.6), depth = 0.4, color = Color3.fromRGB(150, 100, 60) },
+	stallPrompt = { y = 4, z = -12 }, -- the shop prompt, just in front of the counter
 	stalls = {
-		{ angle = 215, nameKey = "SHOP_BIKES", window = "garage", tab = "paints" },
-		{ angle = 242, nameKey = "SHOP_TRAILS", window = "garage", tab = "trails" },
-		{ angle = 298, nameKey = "SHOP_BIKE_UPGRADES", window = "upgrades", tab = "bike" },
-		{ angle = 325, nameKey = "SHOP_BIKER_UPGRADES", window = "upgrades", tab = "biker" },
+		{ angle = 225, nameKey = "SHOP_COSMETICS", window = "garage" },
 		{ angle = 180, nameKey = "SHOP_STORE", window = "store", distance = 108 },
+		{ angle = 315, nameKey = "SHOP_UPGRADES", window = "upgrades" },
 	},
 
 	-- leaderboards: profile field shown, top `size` players

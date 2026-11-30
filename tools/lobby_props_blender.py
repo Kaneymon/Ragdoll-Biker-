@@ -1,6 +1,8 @@
 """Builds and bakes the Lobby props (run inside Blender: exec(open(path).read())).
 ShopStall  = a wooden market stall with a striped canvas awning and a blank sign board (the shop
              name is drawn on in Roblox with a SurfaceGui). Front = -Y (Roblox -Z), 14 x 9 studs.
+             No longer used in game: the lobby shops are the hand-made MarketStall (see
+             assets/models/lobby/README.md).
 BoardFrame = a metal leaderboard stand: two posts and a frame around a dark 16 x 10 panel.
 Beanbag    = a slumped fabric beanbag for the AFK corner.
 Same pipeline as the other props (blender_props_lib.py). Writes assets/models/lobby/LobbyProps.fbx.

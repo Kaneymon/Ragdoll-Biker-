@@ -166,13 +166,16 @@ local function buildStalls(model)
 	for _, spec in Lobby.stalls do
 		local cframe = facingCentre(onDeck(spec.angle, spec.distance or Lobby.stallDistance))
 		local s = Lobby.stallScale
-		local stall = scaled(asset("ShopStall"), s)
+		local stall = scaled(asset("MarketStall"), s)
+		stall.Name = spec.window
 		stall:PivotTo(cframe)
 		stall.Parent = folder
-		textPanel(stall, cframe * CFrame.new(0, sign.y * s, sign.z * s - 0.06), sign.size * s, function(gui)
+		local signAt = cframe * CFrame.new(0, sign.y * s, sign.z * s)
+		Build.decor({ Name = "SignBoard", Size = Vector3.new(sign.size.X, sign.size.Y, sign.depth) * s, CFrame = signAt, Color = sign.color, Material = Enum.Material.WoodPlanks, Parent = stall })
+		textPanel(stall, signAt * CFrame.new(0, 0, -(sign.depth / 2) * s - 0.06), sign.size * s, function(gui)
 			label(gui, Localize.get(spec.nameKey), UDim2.fromScale(0.96, 0.9), UDim2.fromScale(0.02, 0.05), P.Sun)
 		end)
-		prompt(stall, cframe * CFrame.new(0, 4, -6 * s), "PROMPT_SHOP", spec.nameKey, { Window = spec.window, Tab = spec.tab })
+		prompt(stall, cframe * CFrame.new(0, Lobby.stallPrompt.y * s, Lobby.stallPrompt.z * s), "PROMPT_SHOP", spec.nameKey, { Window = spec.window, Tab = spec.tab })
 	end
 end
 

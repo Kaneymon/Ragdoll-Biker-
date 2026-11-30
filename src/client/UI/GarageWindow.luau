@@ -1,4 +1,4 @@
--- GARAGE: bike paint jobs and trails (Config/Cosmetics), opened from the Lobby stalls.
+-- GARAGE: bike paint jobs and trails (Config/Cosmetics), opened from the Lobby's Cosmetics stall.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
