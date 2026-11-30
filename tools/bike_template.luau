@@ -7,7 +7,7 @@ local InsertService = game:GetService("InsertService")
 local ServerStorage = game:GetService("ServerStorage")
 local Bike = require(game:GetService("ReplicatedStorage").Shared.Config.Bike)
 
-local MODEL_ASSET = 124554124752828 -- BMX_Bike.fbx (baked colours)
+local MODEL_ASSET = 114250752689287 -- BMX_Bike.fbx (baked colours)
 local PAINT_ASSET = 82969279611374 -- BMX_Bike_Paintable.fbx (frame, bars/forks, crank in white paint)
 
 -- Blender model space (metres, Z up, the bike faces +Y). The import turns metres into studs x100

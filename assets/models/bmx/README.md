@@ -9,23 +9,25 @@ lettering. It was exported as separate parts, so the game can spin the wheels, c
 ## Files
 
 - `BMX_Bike.fbx` has the textures embedded, with the baked colours (the free "classic" paint, blue
-  frame and pink bars). Model asset **124554124752828**.
+  frame and pink bars). Model asset **114250752689287**.
 - `BMX_Bike_Paintable.fbx` holds the same frame, bars/forks and crank in white paint, which shop
   paints tint. Model asset **82969279611374**.
 - `BMX_preview.jpg` is the Blender render. `BMX_ingame_*.jpg` are screenshots from the game.
 
 The Blender source is in the `BMX_Baked` and `BMX_Paintable` collections of the bike .blend file,
 which is not in the repo. Each part has its own `_Color`, `_Metalness`, `_Roughness` and
-`_Normal` (OpenGL) PNGs. They are embedded in the FBX files.
+`_Normal` (OpenGL) PNGs. They are embedded in the FBX files. The tyre and rim faces were
+inside out in the source model (Roblox hides back faces), so they were flipped and the wheel maps
+re-baked.
 
 ## In Roblox
 
 `tools/bike_template.luau` builds `ServerStorage.Assets.Bike` from the two model assets. Run it in
 Studio edit mode, then save the place. It does three things:
 
-- It scales the meshes so the tyres have radius `Config/Bike.WheelRadius` (1.06 studs, about 0.63
-  studs per Blender metre). That keeps the wheelbase (3.9 studs) and the seat-to-pedal height of the
-  old block bike, so the rider's poses still fit.
+- It scales the meshes so the tyres have radius `Config/Bike.WheelRadius` (1.17 studs, about 0.69
+  studs per Blender metre). That gives a 4.3-stud wheelbase, about 10% bigger than the old block bike,
+  and the rider's seat fit, hand IK and foot IK still reach the grips and pedals.
 - It places the meshes in chassis space, with -Z forward and the tyres touching the ground
   `Bike.Hover` below the chassis centre.
 - It adds the rig points as attachments:
@@ -62,8 +64,8 @@ the Neon material.
 | BarsForks | 72481342455057 | 101359046452383 | 72030300787888 | 138810441772596 | 78473282753191 |
 | Crank | 137359881231998 | 136157108931099 | 123342942358485 | 125429148038626 | 118052383765126 |
 | Seat | 108085638787707 | 110612652111604 | 104651080601027 | 114730337039139 | 111819301424806 |
-| FrontWheel | 85191237485411 | 98593549475560 | 102619287199127 | 121498139115701 | 134641502900829 |
-| RearWheel | 111646649520292 | 98593549475560 | 102619287199127 | 121498139115701 | 134641502900829 |
+| FrontWheel | 88492984069637 | 129851934289460 | 102619287199127 | 130397671366770 | 118770474903474 |
+| RearWheel | 127874452590525 | 129851934289460 | 102619287199127 | 130397671366770 | 118770474903474 |
 | RearCog | 97715354255241 | 126331320589314 | 94222500728819 | 134108439923912 | 111324474542384 |
 | PedalLeft | 119658995403309 | 131097805467571 | 99112019267624 | 123704756362922 | 132722064159613 |
 | PedalRight | 93416488695901 | 131097805467571 | 99112019267624 | 123704756362922 | 132722064159613 |
