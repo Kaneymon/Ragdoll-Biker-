@@ -1,12 +1,17 @@
--- Builds the cartoon BMX from simple shapes in the equipped paint job, plus the equipped booster
--- (World/GearBuilder) and trail (Config/Cosmetics).
+-- Builds the BMX: the textured mesh bike (ServerStorage.Assets.Bike, made by tools/bike_template.luau)
+-- in the equipped paint job, or the cartoon bike from simple shapes when that template is missing,
+-- plus the equipped booster (World/GearBuilder) and trail (Config/Cosmetics).
 -- Rig (all in chassis space, -Z = forward):
 --   Chassis (invisible physics root)
---     Motor6D "Whip"  -> FrameRoot (frame, fork, wheels, gear)   tailwhip spins this
---       Motor6D "FrontSpin"/"RearSpin" -> wheels                 wheel roll
+--     Motor6D "Whip"  -> FrameRoot (frame, seat, rear wheel, gear)   tailwhip spins this
+--       Motor6D "RearSpin" -> rear wheel                             wheel roll
 --       Motor6D "Crank" -> CrankRoot (sprocket, crank arms, pedals; LeftPedal/RightPedal feet) pedalling
---     Motor6D "Bars"  -> BarsRoot (handlebars)                   barspin spins this
+--     Motor6D "Bars"  -> BarsRoot (handlebars, forks; LeftGrip/RightGrip hands) barspin spins this
+--       Motor6D "FrontSpin" -> front wheel (on FrameRoot for the simple-shapes bike)
+-- The mesh bike's Whip and Bars turn round the head tube (its "Steer" attachment's Y axis, tilted
+-- back like a real BMX), so the forks stay in the frame and the front wheel steers with them.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 local Shared = ReplicatedStorage.Shared
 local P = require(Shared.Config.Palette)
 local Bike = require(Shared.Config.Bike)
@@ -56,15 +61,20 @@ local function weldAll(root, parts)
 	end
 end
 
-local function motor(name, part0, part1, pivot)
+-- Motor6D turning part1 round frame's axes (Transform = rotation in that frame).
+local function motorAt(name, part0, part1, frame: CFrame)
 	local joint = Instance.new("Motor6D")
 	joint.Name = name
 	joint.Part0 = part0
 	joint.Part1 = part1
-	joint.C0 = part0.CFrame:ToObjectSpace(CFrame.new(pivot))
-	joint.C1 = part1.CFrame:ToObjectSpace(CFrame.new(pivot))
+	joint.C0 = part0.CFrame:ToObjectSpace(frame)
+	joint.C1 = part1.CFrame:ToObjectSpace(frame)
 	joint.Parent = part0
 	return joint
+end
+
+local function motor(name, part0, part1, pivot)
+	return motorAt(name, part0, part1, CFrame.new(pivot))
 end
 
 local function pivotPart(name, at, parent)
@@ -133,12 +143,12 @@ local function barsParts(model)
 end
 
 -- A ribbon behind the rear wheel, as tall as the trail's width.
-local function addTrail(def, frameRoot)
+local function addTrail(def, frameRoot, rear)
 	local ends = {}
 	for i, y in { -0.5, 0.5 } do
 		local attachment = Instance.new("Attachment")
 		attachment.Name = "Trail" .. i
-		attachment.Position = frameRoot.CFrame:PointToObjectSpace(POINTS.rear + Vector3.new(0, y * def.width, 0.4))
+		attachment.Position = frameRoot.CFrame:PointToObjectSpace(rear + Vector3.new(0, y * def.width, 0.4))
 		attachment.Parent = frameRoot
 		ends[i] = attachment
 	end
@@ -160,16 +170,16 @@ local function addTrail(def, frameRoot)
 	trail.Parent = frameRoot
 end
 
--- gear = { paint = paint def, trail = trail def?, booster = booster def? } (exploder bombs ride on
--- the rider's belt, see GearService)
-function BikeBuilder.build(gear)
-	local model = Instance.new("Model")
-	model.Name = "Bike"
+local function attachAt(name, holder, position)
+	local attachment = Instance.new("Attachment")
+	attachment.Name = name
+	attachment.Position = holder.CFrame:PointToObjectSpace(position)
+	attachment.Parent = holder
+	return attachment
+end
 
-	local chassis = Build.part({ Name = "Chassis", Size = Vector3.new(1.6, 1.4, 5.4), CFrame = CFrame.new(), Transparency = 1, Anchored = false, CustomPhysicalProperties = SLIPPERY, Parent = model })
-	chassis.RootPriority = 10
-	model.PrimaryPart = chassis
-
+-- The cartoon bike from simple shapes (no mesh template in ServerStorage).
+local function buildShapes(model, chassis, gear)
 	local frameRoot = pivotPart("FrameRoot", POINTS.headTop, model)
 	local frame = frameParts(model, gear.paint)
 	if gear.booster then
@@ -181,27 +191,121 @@ function BikeBuilder.build(gear)
 	motor("FrontSpin", frameRoot, wheel("FrontWheel", POINTS.front, model, gear.paint), POINTS.front)
 	motor("RearSpin", frameRoot, wheel("RearWheel", POINTS.rear, model, gear.paint), POINTS.rear)
 	if gear.trail then
-		addTrail(gear.trail, frameRoot)
+		addTrail(gear.trail, frameRoot, POINTS.rear)
 	end
 	local crankRoot = pivotPart("CrankRoot", POINTS.crank, model)
 	weldAll(crankRoot, crankParts(model, gear.paint))
 	for side, x in { Left = -1, Right = 1 } do -- where the rider's feet sit (they follow the cranks)
-		local pedal = Instance.new("Attachment")
-		pedal.Name = side .. "Pedal"
-		pedal.Position = crankRoot.CFrame:PointToObjectSpace(POINTS.crank + PEDAL_OFFSET * Vector3.new(x, x, 1))
-		pedal.Parent = crankRoot
+		attachAt(side .. "Pedal", crankRoot, POINTS.crank + PEDAL_OFFSET * Vector3.new(x, x, 1))
 	end
 	motor("Crank", frameRoot, crankRoot, POINTS.crank)
 
 	local barsRoot = pivotPart("BarsRoot", POINTS.barsPivot, model)
 	weldAll(barsRoot, barsParts(model))
 	for side, x in { Left = -1, Right = 1 } do -- where the rider's hands hold the bars
-		local grip = Instance.new("Attachment")
-		grip.Name = side .. "Grip"
-		grip.Position = barsRoot.CFrame:PointToObjectSpace(POINTS.barsPivot + GRIP_OFFSET + Vector3.new(x * GRIP_SPREAD, 0, 0))
-		grip.Parent = barsRoot
+		attachAt(side .. "Grip", barsRoot, POINTS.barsPivot + GRIP_OFFSET + Vector3.new(x * GRIP_SPREAD, 0, 0))
 	end
 	motor("Bars", chassis, barsRoot, POINTS.barsPivot)
+	model:SetAttribute("WheelRadius", WHEEL_RADIUS)
+end
+
+-- Paint jobs on the mesh bike: a baked paint keeps the model's own colours; any other swaps the
+-- frame, cranks and bars/forks to white-paint maps (template PaintMaps) tinted with the paint's
+-- frame / accent colour. Neon can't glow through a SurfaceAppearance, so it paints plain neon.
+local PAINTED = { Frame = "frame", Crank = "frame", BarsForks = "accent" }
+
+local function paintMesh(part, paintMaps, paint)
+	local slot = PAINTED[part.Name]
+	if not slot or paint.baked then
+		return
+	end
+	local look = part:FindFirstChildOfClass("SurfaceAppearance")
+	if paint.material == Enum.Material.Neon then
+		if look then
+			look:Destroy()
+		end
+		part.Material, part.Color = paint.material, paint[slot]
+		return
+	end
+	local white = paintMaps and paintMaps:FindFirstChild(part.Name)
+	if white then
+		if look then
+			look:Destroy()
+		end
+		look = white:Clone()
+		look.Parent = part
+	end
+	if look then
+		look.Color = paint[slot]
+	end
+end
+
+-- The textured BMX: template parts placed in chassis space, rigged on its attachments.
+local function buildMesh(model, chassis, template, gear)
+	local parts = {}
+	for _, source in template:GetChildren() do
+		if source:IsA("BasePart") then
+			local part = source:Clone()
+			part.Anchored, part.Massless = false, true
+			part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
+			paintMesh(part, template:FindFirstChild("PaintMaps"), gear.paint)
+			part.Parent = model
+			parts[part.Name] = part
+		end
+	end
+	local steer = parts.BarsForks.Steer.WorldCFrame
+	local rear = parts.RearWheel.Hub.WorldPosition
+
+	local frameRoot = pivotPart("FrameRoot", steer.Position, model)
+	local frame = { parts.Frame, parts.Seat }
+	if gear.booster then
+		local booster = Build.model("Booster", model)
+		table.insert(frame, GearBuilder.booster(gear.booster.id, CFrame.new(), parts.Frame.Strut.WorldPosition, booster))
+	end
+	weldAll(frameRoot, frame)
+	motorAt("Whip", chassis, frameRoot, steer)
+	weldAll(parts.RearWheel, { parts.RearCog })
+	motor("RearSpin", frameRoot, parts.RearWheel, rear)
+	if gear.trail then
+		addTrail(gear.trail, frameRoot, rear)
+	end
+
+	local axle = parts.Crank.Axle.WorldPosition
+	local crankRoot = pivotPart("CrankRoot", axle, model)
+	weldAll(crankRoot, { parts.Crank, parts.PedalLeft, parts.PedalRight })
+	for _, side in { "Left", "Right" } do -- where the rider's feet sit (they follow the cranks)
+		attachAt(side .. "Pedal", crankRoot, parts.Crank[side .. "Pedal"].WorldPosition)
+	end
+	motor("Crank", frameRoot, crankRoot, axle)
+
+	local barsRoot = pivotPart("BarsRoot", steer.Position, model)
+	weldAll(barsRoot, { parts.BarsForks })
+	for _, side in { "Left", "Right" } do -- where the rider's hands hold the bars
+		attachAt(side .. "Grip", barsRoot, parts.BarsForks[side .. "Grip"].WorldPosition)
+	end
+	motor("FrontSpin", barsRoot, parts.FrontWheel, parts.FrontWheel.Hub.WorldPosition)
+	motorAt("Bars", chassis, barsRoot, steer)
+	model:SetAttribute("FrontOnBars", true)
+	model:SetAttribute("WheelRadius", template:GetAttribute("WheelRadius") or Bike.WheelRadius)
+end
+
+-- gear = { paint = paint def, trail = trail def?, booster = booster def? } (exploder bombs ride on
+-- the rider's belt, see GearService)
+function BikeBuilder.build(gear)
+	local model = Instance.new("Model")
+	model.Name = "Bike"
+
+	local chassis = Build.part({ Name = "Chassis", Size = Vector3.new(1.6, 1.4, 5.4), CFrame = CFrame.new(), Transparency = 1, Anchored = false, CustomPhysicalProperties = SLIPPERY, Parent = model })
+	chassis.RootPriority = 10
+	model.PrimaryPart = chassis
+
+	local assets = ServerStorage:FindFirstChild("Assets")
+	local template = assets and assets:FindFirstChild("Bike")
+	if template then
+		buildMesh(model, chassis, template, gear)
+	else
+		buildShapes(model, chassis, gear)
+	end
 
 	for side, x in { Left = 1, Right = -1 } do -- where a foot goes down when stopped (Poses.FootDown)
 		local down = Instance.new("Attachment")

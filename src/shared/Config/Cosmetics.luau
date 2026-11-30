@@ -1,6 +1,9 @@
 -- Bike paint jobs and trails, bought with in-game money at the Lobby stalls (UI/GarageWindow).
 -- Profile slots profile.paints / profile.trails ({ owned = id -> true, equipped = id }).
--- Paints: frame / accent (fork, head tube, rims, sprocket) colours and finish for World/BikeBuilder.
+-- Paints: frame / accent colours and finish for World/BikeBuilder. On the textured BMX the frame
+-- colour tints the frame and cranks, the accent the bars and forks; baked = keep the model's own
+-- paint (frame / accent then just describe it for the shop cards). The simple-shapes bike also uses
+-- the accent on the fork, head tube, rims and sprocket.
 -- Trails: a Trail behind the rear wheel (colour from -> to, width in studs, lifetime in seconds).
 -- The first paint is free and owned from the start; "" = no trail.
 local function rgb(r, g, b)
@@ -9,7 +12,7 @@ end
 
 return {
 	paints = {
-		{ id = "classic", nameKey = "BIKE_CLASSIC", price = 0, frame = rgb(255, 110, 110), accent = rgb(255, 205, 60) },
+		{ id = "classic", nameKey = "BIKE_CLASSIC", price = 0, frame = rgb(30, 120, 230), accent = rgb(230, 40, 180), baked = true },
 		{ id = "midnight", nameKey = "BIKE_MIDNIGHT", price = 15000, frame = rgb(30, 34, 52), accent = rgb(90, 200, 255) },
 		{ id = "lime", nameKey = "BIKE_LIME", price = 40000, frame = rgb(150, 230, 60), accent = rgb(40, 40, 46) },
 		{ id = "chrome", nameKey = "BIKE_CHROME", price = 150000, frame = rgb(210, 215, 222), accent = rgb(255, 120, 40), material = Enum.Material.Metal },
