@@ -14,7 +14,6 @@ local BikeController = {
 }
 
 local UP = Vector3.yAxis
-local WHEEL_RADIUS = 1.25
 local LEAVE_MARGIN = 1.4
 local CRASH_SPEED_RATIO = 0.35
 local CRASH_MIN_SPEED = 70
@@ -301,7 +300,7 @@ local function spinWheels(dt)
 	if not ride then
 		return
 	end
-	local wheelSpin = ride.speed / WHEEL_RADIUS
+	local wheelSpin = ride.speed / ride.wheelRadius
 	ride.wheelAngle = (ride.wheelAngle + wheelSpin * dt) % (math.pi * 2)
 	local roll = CFrame.Angles(-ride.wheelAngle, 0, 0)
 	ride.joints.FrontSpin.Transform = roll
@@ -323,7 +322,8 @@ local PART_TIMEOUT = 10
 function BikeController.attach(bike: Model, isCurrent: () -> boolean): boolean
 	local chassis = bike:WaitForChild("Chassis", PART_TIMEOUT)
 	local frameRoot = bike:WaitForChild("FrameRoot", PART_TIMEOUT)
-	if not (chassis and frameRoot and bike.Parent and isCurrent()) then
+	local barsRoot = bike:WaitForChild("BarsRoot", PART_TIMEOUT)
+	if not (chassis and frameRoot and barsRoot and bike.Parent and isCurrent()) then
 		return false
 	end
 	rayParams.FilterDescendantsInstances = Ground.instances()
@@ -336,7 +336,8 @@ function BikeController.attach(bike: Model, isCurrent: () -> boolean): boolean
 		joints = {
 			Whip = chassis:WaitForChild("Whip"),
 			Bars = chassis:WaitForChild("Bars"),
-			FrontSpin = frameRoot:WaitForChild("FrontSpin"),
+			-- the mesh bike's front wheel turns with the forks (BikeBuilder)
+			FrontSpin = (if bike:GetAttribute("FrontOnBars") then barsRoot else frameRoot):WaitForChild("FrontSpin"),
 			RearSpin = frameRoot:WaitForChild("RearSpin"),
 			Crank = frameRoot:WaitForChild("Crank"),
 		},
@@ -355,6 +356,7 @@ function BikeController.attach(bike: Model, isCurrent: () -> boolean): boolean
 		lean = 0, -- degrees leaned onto the foot that's down (stepLean)
 		idle = 0,
 		blocked = 0,
+		wheelRadius = bike:GetAttribute("WheelRadius") or Bike.WheelRadius,
 		wheelAngle = 0,
 		crankAngle = 0,
 	}

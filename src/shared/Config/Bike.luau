@@ -1,6 +1,7 @@
 -- Base bike handling. Upgrades (BikeUpgrades.luau) scale the stats marked "upgradable".
 return {
 	Hover = 2.2, -- chassis centre height above the ground
+	WheelRadius = 1.17, -- the BMX mesh is scaled so its tyres are this big (tools/bike_template.luau)
 	RayLength = 5,
 	Spring = 18, -- how hard the bike sticks to the ground
 	GravityScale = 1.0, -- how much slopes speed you up
