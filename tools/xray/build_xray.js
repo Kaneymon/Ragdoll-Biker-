@@ -51,7 +51,7 @@ function luau(layout) {
 
 // Everything below runs inside the browser page.
 function draw() {
-	const W = 750, H = 1000, SS = 2; // film size in px; drawn at 2x and scaled down
+	const W = 750, H = 1080, SS = 2; // film size in px; drawn at 2x and scaled down
 	const FIT = { s: 0.86, tx: 52.5, ty: 22 }; // design units -> film px
 	const CX = 375;
 	const SHEET = 1024;
