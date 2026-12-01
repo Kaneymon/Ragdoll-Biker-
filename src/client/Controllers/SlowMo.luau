@@ -11,6 +11,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ImpactFx = require(Shared.Config.ImpactFx)
 local Ground = require(Shared.Logic.Ground)
 local Ragdoll = require(Shared.Logic.Ragdoll)
+local ImpactRules = require(Shared.Logic.ImpactRules)
 local State = require(script.Parent.Parent.State)
 
 local SlowMo = {}
@@ -124,7 +125,7 @@ local function heartbeat(dt)
 		end
 		return
 	end
-	if used or State.phase ~= "Ragdoll" or not State.character then
+	if used or State.phase ~= "Ragdoll" or not State.character or not ImpactRules.unlocked(State.profile, "SlowMo") then
 		return
 	end
 	local core = Ragdoll.core(State.character)

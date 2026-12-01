@@ -31,6 +31,7 @@ return {
 
 	-- 3) Concussion: a dead stop on your head within RecordShare (5%) of your hardest hit ever.
 	Concussion = {
+		MinLevel = 8, -- player level needed (test mode skips it)
 		RecordShare = 0.95, -- hit's raw mph >= this share of stats.recordImpact
 		MinMph = 60, -- never for soft bumps (and not for a brand new player's first hit)
 		DeadStop = 0.3, -- head speed right after the hit <= this share of its speed before
@@ -66,6 +67,7 @@ return {
 	-- Lookahead seconds down your flight path. If it ends in a hard hit, time slows until the
 	-- hit and for After seconds more, then speeds back up. Never longer than MaxTime in total.
 	SlowMo = {
+		MinLevel = 8, -- player level needed (test mode skips it)
 		Scale = 0.25, -- speed of time while slowed
 		MinSpeed = 80, -- studs/s needed (so tiny tumbles never trigger it)
 		Lookahead = 1, -- seconds of flight path checked

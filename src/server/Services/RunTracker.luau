@@ -168,7 +168,7 @@ end
 local function specialImpact(player, run, partName, speed, before, after)
 	local profile = DataService.get(player)
 	local rawMph = InjuryModel.rawMph(speed)
-	if not run.concussed and ImpactRules.isConcussion(partName, rawMph, profile.stats.recordImpact, before, after) then
+	if not run.concussed and ImpactRules.unlocked(profile, "Concussion") and ImpactRules.isConcussion(partName, rawMph, profile.stats.recordImpact, before, after) then
 		run.concussed = true
 		Net.event("Status"):FireClient(player, "concussion")
 	end

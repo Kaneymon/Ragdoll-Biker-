@@ -4,6 +4,7 @@ local Config = script.Parent.Parent.Config
 local ImpactFx = require(Config.ImpactFx)
 local Bones = require(Config.Bones)
 local Joints = require(script.Parent.Joints)
+local Progression = require(script.Parent.Progression)
 
 local ImpactRules = {}
 
@@ -24,6 +25,12 @@ function ImpactRules.speedLineStrength(speed: number, top: number): number
 	local S = ImpactFx.SpeedLines
 	top = math.max(top, S.MinTopSpeed)
 	return math.clamp((speed / top - (1 - S.Within)) / S.Within, 0, 1)
+end
+
+-- Has the player reached the level an effect needs (ImpactFx <effect>.MinLevel)? Test mode skips it.
+function ImpactRules.unlocked(profile, effect: string): boolean
+	local minLevel = ImpactFx[effect].MinLevel or 1
+	return profile ~= nil and (Progression.testMode(profile) or Progression.level(profile.totalEarned) >= minLevel)
 end
 
 -- A dead stop on the head, within RecordShare of the hardest hit ever (raw mph).
