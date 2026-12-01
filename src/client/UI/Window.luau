@@ -5,8 +5,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Theme = require(Shared.Config.Theme)
-local P = require(Shared.Config.Palette)
-local Assets = require(Shared.Config.UiAssets)
 local Sfx = require(Shared.Services.Sfx)
 local Signal = require(Shared.Util.Signal)
 local UiKit = require(script.Parent.UiKit)
@@ -14,8 +12,10 @@ local UiKit = require(script.Parent.UiKit)
 local Window = { Opened = Signal.new(), AllClosed = Signal.new() }
 Window.__index = Window
 
-local TITLE_HEIGHT = 70
-local TAB_HEIGHT = 54
+local TAB_HEIGHT = 44
+local TAB_ACCENTS = { "orange", "grey", "blue", "purple", "red", "dark" }
+local RIBBON_HEIGHT = 116
+local INSET_X = 40 -- inside the panel's bevel
 local openWindow = nil
 local gui = nil
 
@@ -24,55 +24,53 @@ local function screen()
 	return gui
 end
 
--- options: titleKey, banner (UiAssets.Banners colour), tabs = { { id, key } }, render(window, tabId)
+-- options: titleKey, tabs = { { id, key } }, render(window, tabId)
+-- Menu kit: cream octagon panel, red ribbon title, X burst, hex tabs, a list of rows.
 function Window.new(options)
 	local self = setmetatable({ options = options, tab = options.tabs and options.tabs[1].id, tabButtons = {} }, Window)
-	local root = UiKit.panel({ Name = options.titleKey, Size = Theme.WindowSize, Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, Parent = screen() })
+	local root = UiKit.panel({ Name = options.titleKey, Size = Theme.WindowSize, Position = UDim2.fromScale(0.5, 0.53), AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, Parent = screen() })
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Theme.WindowMax
 	limit.Parent = root
 	self.root = root
 
-	-- curved banner from the GUI pack, sitting over the top edge of the window
-	local header = Instance.new("ImageLabel")
-	header.BackgroundTransparency = 1
-	header.Image = Assets.Banners[options.banner or "blue"]
-	header.Size = UDim2.new(0.8, 0, 0, TITLE_HEIGHT + 20)
-	header.Position = UDim2.new(0.5, 0, 0, -26)
-	header.AnchorPoint = Vector2.new(0.5, 0)
-	header.ZIndex = 2
-	header.Parent = root
-	local title = UiKit.label({ key = options.titleKey, style = "Title", color = P.White, outline = true, Size = UDim2.new(1, -40, 0.7, 0), Position = UDim2.fromScale(0.5, 0.42), AnchorPoint = Vector2.new(0.5, 0.5), Parent = header })
-	title.ZIndex = 3
-	UiKit.closeButton({ Position = UDim2.new(1, 14, 0, -14), AnchorPoint = Vector2.new(1, 0), Parent = root, onClick = function()
+	-- ribbon sits over the top edge of the panel
+	local ribbon = UiKit.ribbon({ key = options.titleKey, Size = UDim2.new(0.66, 0, 0, RIBBON_HEIGHT), Position = UDim2.new(0.5, 0, 0, -RIBBON_HEIGHT / 2), AnchorPoint = Vector2.new(0.5, 0), ZIndex = 2, Parent = root })
+	ribbon.Title.ZIndex = 3
+	UiKit.closeButton({ Position = UDim2.new(1, -30, 0, 10), AnchorPoint = Vector2.new(0.5, 0.5), Parent = root, onClick = function()
 		self:close()
 	end })
 
-	local top = TITLE_HEIGHT + 10
+	local top = RIBBON_HEIGHT / 2
 	if options.tabs then
 		local row = Instance.new("Frame")
 		row.BackgroundTransparency = 1
-		row.Size = UDim2.new(1, -20, 0, TAB_HEIGHT)
-		row.Position = UDim2.fromOffset(10, top)
+		row.Size = UDim2.new(1, -2 * INSET_X - 20, 0, TAB_HEIGHT)
+		row.Position = UDim2.new(0.5, 0, 0, top + 4)
+		row.AnchorPoint = Vector2.new(0.5, 0)
 		row.Parent = root
-		local layout = UiKit.listLayout(row, Enum.FillDirection.Horizontal, 8)
+		local layout = UiKit.listLayout(row, Enum.FillDirection.Horizontal, 6)
 		layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		local width = math.min(150, 620 / #options.tabs)
 		for i, tab in options.tabs do
-			self.tabButtons[tab.id] = UiKit.button({ key = tab.key, style = "Body", color = P.Sky, LayoutOrder = i, Size = UDim2.new(1 / #options.tabs, -8, 1, 0), Parent = row, onClick = function()
+			self.tabButtons[tab.id] = UiKit.tab({ key = tab.key, accent = TAB_ACCENTS[(i - 1) % #TAB_ACCENTS + 1], LayoutOrder = i, Size = UDim2.new(1 / #options.tabs, -6, 0, TAB_HEIGHT), Parent = row, onClick = function()
 				self:select(tab.id)
 			end })
+			local cap = Instance.new("UISizeConstraint")
+			cap.MaxSize = Vector2.new(width, TAB_HEIGHT)
+			cap.Parent = self.tabButtons[tab.id]
 		end
-		top += TAB_HEIGHT + 10
+		top += TAB_HEIGHT + 18
 	end
 
-	self.body = UiKit.scrollList({ Size = UDim2.new(1, -20, 1, -top - 10), Position = UDim2.fromOffset(10, top), Parent = root })
+	self.body = UiKit.scrollList({ Size = UDim2.new(1, -2 * INSET_X + 14, 1, -top - 34), Position = UDim2.fromOffset(INSET_X - 6, top), Parent = root })
 	return self
 end
 
 function Window:select(tabId)
 	self.tab = tabId
 	for id, button in self.tabButtons do
-		UiKit.recolour(button, if id == tabId then P.Sun else P.Sky)
+		UiKit.setTabActive(button, id == tabId)
 	end
 	self:refresh()
 end

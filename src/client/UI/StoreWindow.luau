@@ -63,7 +63,6 @@ end
 function StoreWindow.create()
 	local window = Window.new({
 		titleKey = "WIN_STORE",
-		banner = "green",
 		tabs = tabs,
 		render = function(window, tabId)
 			for i, item in byTab[tabId].items do

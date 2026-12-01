@@ -31,4 +31,33 @@ return {
 	PathStone = Color3.fromRGB(214, 196, 160),
 	Brick = Color3.fromRGB(176, 88, 66),
 	ConcreteFloor = Color3.fromRGB(150, 150, 146),
+	-- menu kit (v3): dark plates, cream panels, lime highlights
+	KitText = Color3.fromRGB(45, 45, 51), -- row titles on cream
+	KitSubText = Color3.fromRGB(78, 78, 86),
+	KitLight = Color3.fromRGB(228, 227, 223), -- white text on dark plates
+	KitTabText = Color3.fromRGB(228, 228, 228),
+	KitTabActive = Color3.fromRGB(184, 216, 115),
+	KitMoney = Color3.fromRGB(151, 203, 112),
+	KitMoneyEdge = Color3.fromRGB(36, 52, 26),
+	KitEdge = Color3.fromRGB(18, 21, 27), -- outline / drop under light text
+	KitCaptionEdge = Color3.fromRGB(45, 43, 35),
+	KitTrack = Color3.fromRGB(21, 24, 31),
+	KitFill = Color3.fromRGB(226, 139, 42),
+	KitRibbonEdge = Color3.fromRGB(140, 10, 27),
+	KitDanger = Color3.fromRGB(209, 21, 28),
+	-- flag button text on each flag colour
+	FlagInkLime = Color3.fromRGB(38, 48, 15),
+	FlagInkBlue = Color3.fromRGB(12, 39, 64),
+	FlagInkGrey = Color3.fromRGB(45, 48, 56),
+	FlagInkGold = Color3.fromRGB(61, 42, 0),
+	FlagInkOrange = Color3.fromRGB(58, 30, 0),
+	-- clipboard kit (insurance payout)
+	ClipInk = Color3.fromRGB(20, 18, 16),
+	ClipRed = Color3.fromRGB(124, 26, 26),
+	ClipGreen = Color3.fromRGB(47, 150, 24),
+	ClipTapeEdge = Color3.fromRGB(94, 6, 6),
+	-- payout x-ray: tints multiplied over the bone art as a bone gets hurt (bruise -> broken -> dust)
+	XrayBruise = Color3.fromRGB(255, 206, 132),
+	XrayHurt = Color3.fromRGB(255, 72, 56),
+	XrayDust = Color3.fromRGB(150, 18, 28),
 }

@@ -1,4 +1,6 @@
--- Images from the Basic GUI Bundle (assets/GUI/Basic_GUI_Bundle.zip), uploaded to Roblox.
+-- UI images uploaded to Roblox. V3 (menus and HUD) and Clip (insurance payout) are the game's two
+-- kits, from assets/ui (all 1024 px or smaller, so Roblox keeps them pixel for pixel). The first
+-- block is the older Basic GUI Bundle (assets/GUI/Basic_GUI_Bundle.zip), kept for its icons.
 -- slice = the stretchable middle of a 9-slice image in pixels of the uploaded image (Roblox shrinks
 -- uploads to 1024 px wide: Box 1510 -> 1024, Pill 1159 -> 1024); radius = its corner size.
 return {
@@ -24,5 +26,70 @@ return {
 		closeCircle = "rbxassetid://82920361589628",
 		shop = "rbxassetid://140548033078089",
 		menu = "rbxassetid://125369633556860",
+	},
+
+	-- Menu kit v3 (assets/ui/v3; art drawn at 2x). slice = SliceCenter in image pixels, height = image height.
+	V3 = {
+		panel = { image = "rbxassetid://88308251392497", slice = Rect.new(140, 116, 684, 508) },
+		row = { image = "rbxassetid://120383962277572", slice = Rect.new(52, 20, 796, 196) },
+		plate = { image = "rbxassetid://130082110735110", slice = Rect.new(48, 16, 456, 164) },
+		ribbon = { image = "rbxassetid://127039566918232", slice = Rect.new(231, 100, 742, 120), height = 222 },
+		close = "rbxassetid://72729257260699",
+		tab = {
+			slice = Rect.new(72, 60, 244, 88),
+			active = "rbxassetid://85222740576887",
+			orange = "rbxassetid://110373702776474",
+			grey = "rbxassetid://89337491010027",
+			dark = "rbxassetid://78797584284811",
+			blue = "rbxassetid://91981940580859",
+			purple = "rbxassetid://100444010850283",
+			red = "rbxassetid://109415829201278",
+		},
+		flag = {
+			slice = Rect.new(72, 100, 294, 112),
+			height = 212,
+			lime = "rbxassetid://125326526059640",
+			blue = "rbxassetid://136744359624442",
+			grey = "rbxassetid://74937067653813",
+			gold = "rbxassetid://122639593070513",
+			red = "rbxassetid://108722662978806",
+			purple = "rbxassetid://126722622120988",
+			orange = "rbxassetid://109096227368614",
+		},
+		menu = {
+			hazard = "rbxassetid://133457898234261",
+			purple = "rbxassetid://81526447820809",
+			blue = "rbxassetid://81833493797306",
+			red = "rbxassetid://101685775278464",
+			green = "rbxassetid://122477660698948",
+		},
+		boost = { frame = "rbxassetid://91941707160845", fill = "rbxassetid://75323323093627", fillRed = "rbxassetid://81700839042987" },
+		money = "rbxassetid://139781428503766",
+		level = "rbxassetid://138096066611225",
+		star = "rbxassetid://125338060851137",
+		icons = {
+			arrow = "rbxassetid://96050157648589",
+			cash = "rbxassetid://97941456268189",
+			gear = "rbxassetid://98683892136936",
+			cart = "rbxassetid://136824442098864",
+			shirt = "rbxassetid://97855837494510",
+			play = "rbxassetid://135085522149298",
+			home = "rbxassetid://96540227532182",
+		},
+	},
+	-- Clipboard kit (assets/ui/clipboard) for the insurance payout.
+	Clip = {
+		board = { image = "rbxassetid://115360878995694", slice = Rect.new(84, 84, 364, 364) },
+		clip = "rbxassetid://71796443994088",
+		paper = "rbxassetid://80624809897585",
+		tape = { image = "rbxassetid://109986113474968", slice = Rect.new(60, 20, 948, 124), height = 144 },
+		pill = { slice = Rect.new(90, 78, 398, 82), height = 160, green = "rbxassetid://89256629433486", blue = "rbxassetid://100694026876660" },
+		maskingTape = { image = "rbxassetid://91244672829251", aspect = 240 / 100 }, -- holds the x-ray photo up
+	},
+	-- Payout x-ray (assets/ui/xray, drawn by tools/xray/build_xray.js; layout in Config/XrayArt):
+	-- the film with the soft tissue, and the bones sprite sheet(s).
+	Xray = {
+		background = "rbxassetid://128178490753085",
+		sheets = { "rbxassetid://86250430472871" },
 	},
 }

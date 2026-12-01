@@ -31,14 +31,13 @@ local function render(window, kind)
 				Shop.buy(kind, def.id)
 			end, "BTN_BUY")
 		end
-		Card.new(window.body, { title = { def.nameKey }, lines = { { if kind == "paints" then "GARAGE_PAINT_DESC" else "GARAGE_TRAIL_DESC" } }, buttons = { button }, color = if kind == "paints" then def.frame:Lerp(P.Card, 0.75) else nil, order = i })
+		Card.new(window.body, { title = { def.nameKey }, lines = { { if kind == "paints" then "GARAGE_PAINT_DESC" else "GARAGE_TRAIL_DESC" } }, buttons = { button }, color = if kind == "paints" then def.frame else nil, order = i })
 	end
 end
 
 function GarageWindow.create()
 	local window = Window.new({
 		titleKey = "WIN_GARAGE",
-		banner = "blue",
 		tabs = TABS,
 		render = render,
 	})

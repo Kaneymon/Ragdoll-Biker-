@@ -1,64 +1,67 @@
--- Skeleton picture for the payout sheet. Each shape stands for a group of the 206 bones and
--- shows its most hurt bone: white (fine) to darkest red (turned to dust).
+-- The payout x-ray: a film photo of the skeleton (art drawn by tools/xray/build_xray.js). The film
+-- (soft tissue, glow, frame) is one image and every bone is its own image cut from a sprite sheet
+-- (Config/XrayArt), tinted from x-ray white through orange and red to dark red as it gets hurt.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local P = require(Shared.Config.Palette)
-local Bones = require(Shared.Config.Bones)
-local InjuryModel = require(Shared.Logic.InjuryModel)
+local Injuries = require(Shared.Config.Injuries)
+local Xray = require(Shared.Config.UiAssets).Xray
+local XrayArt = require(Shared.Config.XrayArt)
 local UiKit = require(script.Parent.UiKit)
 
 local Skeleton = {}
 
-local FIGURE_ASPECT = 0.5 -- width / height
+-- Bone damage grows with mph in a straight line, so a broken bone (300 mph) would be only 6% of the way
+-- to dust. The tint follows a log scale instead, so every status from bruise to dust looks different.
+local FIRST_HURT = Injuries.BoneStatuses[1].minMph
+local LOG_DUST = math.log(1 + Injuries.Tuning.DustMph / FIRST_HURT)
+local STOPS = { { 0, P.White }, { 0.13, P.XrayBruise }, { 0.5, P.XrayHurt }, { 1, P.XrayDust } }
 
-local groupOf = {}
-for _, bone in Bones.list do
-	groupOf[bone.id] = bone.group
+function Skeleton.tint(mph)
+	if mph <= 0 then
+		return P.White
+	end
+	local t = math.clamp(math.log(1 + mph / FIRST_HURT) / LOG_DUST, 0, 1)
+	for i = 2, #STOPS do
+		local from, to = STOPS[i - 1], STOPS[i]
+		if t <= to[1] then
+			return from[2]:Lerp(to[2], (t - from[1]) / (to[1] - from[1]))
+		end
+	end
+	return STOPS[#STOPS][2]
 end
 
-function Skeleton.boneColor(damage)
-	return P.Bone:Lerp(P.BoneDust, math.clamp(damage, 0, 1))
-end
-
--- Returns the figure frame and a function set(boneMph) where boneMph = { [boneId] = mph }.
+-- Returns the film image and a function set(boneMph) where boneMph = { [boneId] = mph }.
 function Skeleton.new(parent, props)
-	local figure = Instance.new("Frame")
-	figure.BackgroundTransparency = 1
-	figure.Size = props.Size
-	figure.Position = props.Position or UDim2.new()
-	figure.Parent = parent
+	local size = XrayArt.size
+	local film = UiKit.image(Xray.background, props)
+	film.Parent = parent
 	local aspect = Instance.new("UIAspectRatioConstraint")
-	aspect.AspectRatio = FIGURE_ASPECT
-	aspect.Parent = figure
+	aspect.AspectRatio = size.X / size.Y
+	aspect.Parent = film
 
-	local shapes = {}
-	for _, group in Bones.Groups do
-		local x, y, w, h, rotation = table.unpack(group.ui)
-		local shape = UiKit.shape({
-			Name = group.id,
-			Size = UDim2.fromScale(w, h),
-			Position = UDim2.fromScale(x, y),
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Rotation = rotation,
-			BackgroundColor3 = P.Bone,
-			corner = if group.round then UDim.new(0.5, 0) else UDim.new(0, 8),
-			strokeThickness = 2,
-			Parent = figure,
+	local bones = {}
+	for _, piece in XrayArt.pieces do
+		local x, y, w, h = table.unpack(piece.rect)
+		bones[piece] = UiKit.image(Xray.sheets[piece.sheet], {
+			Name = piece.bones[1],
+			Size = UDim2.fromScale(w / size.X, h / size.Y),
+			Position = UDim2.fromScale(piece.at[1] / size.X, piece.at[2] / size.Y),
+			ImageRectOffset = Vector2.new(x, y),
+			ImageRectSize = Vector2.new(w, h),
+			ZIndex = piece.z,
+			Parent = film,
 		})
-		shapes[group.id] = shape
 	end
 
-	return figure, function(boneMph)
-		local worst = {}
-		for boneId, mph in boneMph do
-			local group = groupOf[boneId]
-			if group then
-				worst[group] = math.max(worst[group] or 0, mph)
+	return film, function(boneMph)
+		for piece, image in bones do
+			local worst = 0
+			for _, id in piece.bones do
+				worst = math.max(worst, boneMph[id] or 0)
 			end
-		end
-		for id, shape in shapes do
-			shape.BackgroundColor3 = Skeleton.boneColor(InjuryModel.boneDamage(worst[id] or 0))
+			image.ImageColor3 = Skeleton.tint(worst)
 		end
 	end
 end

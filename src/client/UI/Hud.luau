@@ -26,6 +26,7 @@ local Location = require(Shared.Logic.Location)
 local Ragdoll = require(Shared.Logic.Ragdoll)
 local UiKit = require(script.Parent.UiKit)
 local Window = require(script.Parent.Window)
+local Kit = require(Shared.Config.UiAssets).V3
 
 local Hud = {}
 
@@ -48,83 +49,118 @@ local function anchored(props, x, y)
 	return props
 end
 
+-- Top left: money badge, level badge and the silver star with the level number (menu kit).
+local BADGE = 1.2 -- badge art scale (art units -> screen pixels)
 local function buildTopLeft(gui)
-	ui.money = UiKit.panel({ Size = UDim2.fromOffset(240, 60), Position = UDim2.fromOffset(16, 16), BackgroundColor3 = P.Money, Parent = gui })
-	UiKit.icon("coin", { Size = UDim2.fromOffset(70, 70), Position = UDim2.new(0, -18, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), Parent = ui.money })
-	ui.moneyText = UiKit.label({ text = "$0", style = "Heading", color = P.White, outline = true, Size = UDim2.new(1, -56, 1, 0), Position = UDim2.fromOffset(52, 0), Parent = ui.money })
-	ui.level = UiKit.panel({ Size = UDim2.fromOffset(140, 60), Position = UDim2.fromOffset(270, 16), BackgroundColor3 = P.Grape, Parent = gui })
-	UiKit.icon("star", { Size = UDim2.fromOffset(64, 64), Position = UDim2.new(0, -14, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), Parent = ui.level })
-	ui.levelText = UiKit.label({ key = "HUD_LEVEL", args = { 1 }, style = "Heading", color = P.White, outline = true, Size = UDim2.new(1, -46, 1, 0), Position = UDim2.fromOffset(44, 0), Parent = ui.level })
+	local k = BADGE
+	ui.money = UiKit.image(Kit.money, { Size = UDim2.fromOffset(182 * k, 48 * k), Position = UDim2.fromOffset(12, 12), Parent = gui })
+	ui.moneyText = UiKit.label({ text = "$0", style = "Title", color = P.KitMoney, outline = P.KitMoneyEdge, outlineThickness = 1.5, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromOffset(60 * k, 24 * k), Size = UDim2.fromOffset(104 * k, 32 * k), TextXAlignment = Enum.TextXAlignment.Left, Parent = ui.money })
+	UiKit.fit(ui.moneyText, 30 * k)
+	ui.level = UiKit.image(Kit.level, { Size = UDim2.fromOffset(160 * k, 53 * k), Position = UDim2.fromOffset(12, 12 + 39 * k), Parent = gui })
+	ui.levelText = UiKit.label({ key = "HUD_LEVEL", args = { 1 }, style = "Heading", font = "Title", color = P.KitLight, outline = P.KitEdge, outlineThickness = 1, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromOffset(52 * k, 27 * k), Size = UDim2.fromOffset(62 * k, 26 * k), TextXAlignment = Enum.TextXAlignment.Left, Parent = ui.level })
+	UiKit.fit(ui.levelText, 23 * k)
+	local star = UiKit.image(Kit.star, { Size = UDim2.fromOffset(72 * k, 74 * k), Position = UDim2.fromOffset(12 + 118 * k, 12 + 33 * k), Parent = gui })
+	ui.starText = UiKit.label({ text = "1", style = "Heading", font = "Title", color = P.KitLight, outline = P.KitEdge, outlineThickness = 1.5, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(35 * k, 37 * k), Size = UDim2.fromOffset(34 * k, 24 * k), Parent = star })
+	UiKit.fit(ui.starText, 22 * k)
 end
 
+-- Left: the menu plates. PLAY (lobby) or LOBBY (ramp), then the menus.
+local MENU_SCALE, PLAY_SCALE = 0.85, 0.95
 local function buildMenu(gui, windows)
 	ui.menu = Instance.new("Frame")
 	ui.menu.BackgroundTransparency = 1
-	ui.menu.Size = UDim2.fromOffset(280, 520)
-	ui.menu.Position = UDim2.fromOffset(16, 96)
+	ui.menu.Size = UDim2.fromOffset(Theme.MenuButton.X, 520)
+	ui.menu.Position = UDim2.fromOffset(4, 12 + 92 * BADGE + 8)
 	ui.menu.Parent = gui
-	UiKit.listLayout(ui.menu, nil, 14, Enum.HorizontalAlignment.Left)
+	UiKit.listLayout(ui.menu, nil, 6, Enum.HorizontalAlignment.Left)
 	-- PLAY in the lobby takes you to your ramp; LOBBY on the ramp takes you back
-	ui.play = UiKit.button({ key = "BTN_PLAY", color = P.Money, style = "Title", Size = UDim2.fromOffset(280, 100), LayoutOrder = 0, Parent = ui.menu, onClick = function()
+	ui.play = UiKit.menuButton({ key = "BTN_PLAY", kind = "green", icon = "play", scale = PLAY_SCALE, LayoutOrder = 0, Parent = ui.menu, onClick = function()
 		Session.travel(Location.RAMP)
 	end })
-	ui.lobby = UiKit.button({ key = "BTN_LOBBY", color = P.Orange, Size = UDim2.fromOffset(230, 70), LayoutOrder = 4, Parent = ui.menu, onClick = function()
-		Session.travel(Location.LOBBY)
-	end })
-	UiKit.button({ key = "BTN_UPGRADES", color = P.Sun, style = "Title", Size = UDim2.fromOffset(280, 110), LayoutOrder = 1, Parent = ui.menu, onClick = function()
+	UiKit.menuButton({ key = "BTN_UPGRADES", kind = "hazard", icon = "arrow", scale = MENU_SCALE, LayoutOrder = 1, Parent = ui.menu, onClick = function()
 		windows.upgrades:toggle()
 	end })
-	UiKit.button({ key = "BTN_STORE", color = P.Grape, Size = UDim2.fromOffset(230, 70), LayoutOrder = 2, Parent = ui.menu, onClick = function()
+	UiKit.menuButton({ key = "SHOP_COSMETICS", kind = "purple", icon = "shirt", scale = MENU_SCALE, LayoutOrder = 2, Parent = ui.menu, onClick = function()
+		windows.garage:toggle()
+	end })
+	UiKit.menuButton({ key = "BTN_STORE", kind = "red", icon = "cash", scale = MENU_SCALE, LayoutOrder = 3, Parent = ui.menu, onClick = function()
 		windows.store:toggle()
 	end })
-	UiKit.button({ key = "BTN_SETTINGS", color = P.Sky, Size = UDim2.fromOffset(230, 70), LayoutOrder = 3, Parent = ui.menu, onClick = function()
+	UiKit.menuButton({ key = "BTN_SETTINGS", kind = "blue", icon = "gear", scale = MENU_SCALE, LayoutOrder = 4, Parent = ui.menu, onClick = function()
 		windows.settings:toggle()
+	end })
+	ui.lobby = UiKit.menuButton({ key = "BTN_LOBBY", kind = "green", icon = "home", scale = MENU_SCALE, LayoutOrder = 5, Parent = ui.menu, onClick = function()
+		Session.travel(Location.LOBBY)
 	end })
 end
 
 local function buildCentre(gui)
-	ui.mult = UiKit.label(anchored({ text = "x1", style = "Huge", color = P.Sun, outline = true, Size = UDim2.fromOffset(400, 90), Position = UDim2.new(0.5, 0, 0, 20), Parent = gui }, 0.5, 0))
-	ui.trick = UiKit.label(anchored({ text = "", style = "Heading", color = P.White, outline = true, Size = UDim2.fromOffset(500, 44), Position = UDim2.new(0.5, 0, 0, 110), Parent = gui }, 0.5, 0))
-	ui.start = UiKit.label(anchored({ key = "HUD_START", style = "Title", color = P.White, outline = true, Size = UDim2.fromOffset(700, 60), Position = UDim2.new(0.5, 0, 1, -24), Parent = UiKit.screen("StartPrompt", PROMPT_ORDER) }, 0.5, 1))
-	ui.bail = UiKit.panel(anchored({ Size = UDim2.fromOffset(620, 96), Position = UDim2.fromScale(0.5, 0.55), BackgroundColor3 = P.Coral, Visible = false, Parent = gui }, 0.5, 0.5))
-	ui.bailText = UiKit.label({ key = "HUD_BAIL", style = "Title", color = P.White, outline = true, Size = UDim2.fromScale(1, 1), Parent = ui.bail })
-	ui.toast = UiKit.panel(anchored({ Size = UDim2.fromOffset(520, 64), Position = UDim2.new(0.5, 0, 0, 160), BackgroundColor3 = P.Panel, Visible = false, Parent = gui }, 0.5, 0))
-	ui.toastText = UiKit.label({ text = "", style = "Heading", Size = UDim2.fromScale(1, 1), Parent = ui.toast })
+	ui.mult = UiKit.caption(anchored({ text = "x1", style = "Huge", color = P.Sun, Size = UDim2.fromOffset(400, 90), Position = UDim2.new(0.5, 0, 0, 20), Parent = gui }, 0.5, 0))
+	ui.trick = UiKit.caption(anchored({ text = "", style = "Heading", Size = UDim2.fromOffset(560, 44), Position = UDim2.new(0.5, 0, 0, 110), Parent = gui }, 0.5, 0))
+	ui.start = UiKit.caption(anchored({ key = "HUD_START", style = "Title", Size = UDim2.fromOffset(820, 76), Position = UDim2.new(0.5, 0, 1, -20), Parent = UiKit.screen("StartPrompt", PROMPT_ORDER) }, 0.5, 1))
+	ui.start.TextSize = 60 -- the kit's big caption
+	ui.bail, ui.bailText = UiKit.ribbon(anchored({ key = "HUD_BAIL", Size = UDim2.fromOffset(640, 120), Position = UDim2.fromScale(0.5, 0.55), Visible = false, Parent = gui }, 0.5, 0.5))
+	ui.toast = UiKit.row(anchored({ Size = UDim2.fromOffset(540, 64), Position = UDim2.new(0.5, 0, 0, 160), Visible = false, Parent = gui }, 0.5, 0))
+	ui.toastText = UiKit.label({ text = "", style = "Heading", color = P.KitText, Size = UDim2.new(1, -UiKit.ROW_TEXT_X * 0.5 - 12, 1, -10), Position = UDim2.fromOffset(UiKit.ROW_TEXT_X * 0.5, 3), Parent = ui.toast })
+	UiKit.fit(ui.toastText, Theme.TextSize.Heading)
 end
 
-local function buildBottom(gui)
-	ui.speed = UiKit.panel(anchored({ Size = UDim2.fromOffset(180, 90), Position = UDim2.new(1, -16, 0, 16), BackgroundColor3 = P.Sky, Parent = gui }, 1, 0))
-	ui.speedText = UiKit.label({ text = "0", style = "Title", color = P.White, outline = true, Size = UDim2.new(1, 0, 0.65, 0), Parent = ui.speed })
-	UiKit.label({ key = "HUD_SPEED", style = "Small", color = P.White, outline = true, Size = UDim2.new(1, 0, 0.35, 0), Position = UDim2.fromScale(0, 0.62), Parent = ui.speed })
+-- Boost / Explosives meter art (272 x 158 units): the fill runs from x 28.5 to 239.
+local METER = Vector2.new(272, 158)
+local FILL_FROM, FILL_TO = 28.5, 239
 
-	ui.gear = Instance.new("Frame")
-	ui.gear.BackgroundTransparency = 1
-	ui.gear.Size = UDim2.fromOffset(260, 100)
-	ui.gear.Position = UDim2.new(1, -16, 0, 120)
-	ui.gear.AnchorPoint = Vector2.new(1, 0)
-	ui.gear.Parent = gui
-	UiKit.label({ key = "HUD_BOOST", style = "Small", color = P.White, outline = true, Size = UDim2.new(1, 0, 0, 24), TextXAlignment = Enum.TextXAlignment.Right, Parent = ui.gear })
-	ui.boostBar, ui.setBoost = UiKit.bar({ Size = UDim2.new(1, 0, 0, 26), Position = UDim2.fromOffset(0, 26), color = P.Orange, Parent = ui.gear })
-	ui.boom = UiKit.label({ key = "HUD_BOOM", args = { 1 }, style = "Heading", color = P.Sun, outline = true, Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 58), TextXAlignment = Enum.TextXAlignment.Right, Parent = ui.gear })
+local function buildBottom(gui)
+	ui.speed = UiKit.plate(anchored({ Size = UDim2.fromOffset(200, 76), Position = UDim2.new(1, -16, 0, 16), Parent = gui }, 1, 0))
+	ui.speedText = UiKit.label({ text = "0", style = "Title", color = P.KitLight, outline = true, Size = UDim2.new(1, -48, 0.62, 0), Position = UDim2.new(0, 24, 0, 4), Parent = ui.speed })
+	UiKit.fit(ui.speedText, Theme.TextSize.Title)
+	UiKit.label({ key = "HUD_SPEED", style = "Small", font = "Title", color = P.KitTabText, Size = UDim2.new(1, -48, 0.3, 0), Position = UDim2.new(0, 18, 0.6, -2), Parent = ui.speed })
+
+	ui.gear = UiKit.image(Kit.boost.frame, { Size = UDim2.fromOffset(METER.X, METER.Y), Position = UDim2.new(1, -6, 0, 96), AnchorPoint = Vector2.new(1, 0), Parent = gui })
+	ui.boostClip = Instance.new("Frame")
+	ui.boostClip.BackgroundTransparency = 1
+	ui.boostClip.ClipsDescendants = true
+	ui.boostClip.Size = UDim2.new(0, 0, 1, 0)
+	ui.boostClip.Parent = ui.gear
+	ui.boostFill = UiKit.image(Kit.boost.fill, { Size = UDim2.fromOffset(METER.X, METER.Y), Parent = ui.boostClip })
+	ui.gearTitle = UiKit.label({ key = "HUD_BOOST", style = "Heading", font = "Title", color = P.KitLight, outline = P.KitEdge, outlineThickness = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(144, 40), Size = UDim2.fromOffset(170, 32), Rotation = -6, ZIndex = 2, Parent = ui.gear })
+	UiKit.fit(ui.gearTitle, 30)
+	ui.boom = UiKit.label({ key = "HUD_BOOM", args = { 1 }, style = "Heading", font = "Title", color = P.KitLight, outline = P.KitEdge, outlineThickness = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(147, 129), Size = UDim2.fromOffset(170, 30), Rotation = -6, ZIndex = 2, Parent = ui.gear })
+	UiKit.fit(ui.boom, 27)
+	ui.setBoost = function(fraction)
+		fraction = math.clamp(fraction, 0, 1)
+		ui.boostClip.Size = UDim2.new(0, if fraction > 0.001 then FILL_FROM + fraction * (FILL_TO - FILL_FROM) else 0, 1, 0)
+	end
 end
 
 local function buildFeed(gui)
 	ui.feed = Instance.new("Frame")
 	ui.feed.BackgroundTransparency = 1
 	ui.feed.Size = UDim2.fromOffset(300, 420)
-	ui.feed.Position = UDim2.new(1, -16, 0, 230)
+	ui.feed.Position = UDim2.new(1, -16, 0, 262)
 	ui.feed.AnchorPoint = Vector2.new(1, 0)
 	ui.feed.Parent = gui
-	UiKit.listLayout(ui.feed, nil, 8, Enum.HorizontalAlignment.Right)
+	UiKit.listLayout(ui.feed, nil, 6, Enum.HorizontalAlignment.Right)
 end
 
 -- Updates --------------------------------------------------------------------
+local hasBooster, hasExploder = false, false
+local fuel = 1 -- last booster fuel fraction
+
 local function refreshProfile(profile)
 	ui.moneyText.Text = Format.money(profile.money)
-	UiKit.setText(ui.levelText, "HUD_LEVEL", (Progression.level(profile.totalEarned)))
-	local booster = Progression.equippedBooster(profile)
-	ui.boostBar.Visible = booster ~= nil
-	ui.gear.Visible = State.rules().gear == true and (booster ~= nil or (Progression.equippedExploder(profile)) ~= nil)
+	local level = Progression.level(profile.totalEarned)
+	UiKit.setText(ui.levelText, "HUD_LEVEL", level)
+	ui.starText.Text = tostring(level)
+	hasBooster = Progression.equippedBooster(profile) ~= nil
+	hasExploder = (Progression.equippedExploder(profile)) ~= nil
+	-- one meter: BOOST fuel (orange) when a booster is on, else EXPLOSIVES (red, full while bombs are left)
+	UiKit.setText(ui.gearTitle, if hasBooster then "HUD_BOOST" else "HUD_EXPLOSIVES")
+	ui.boostFill.Image = if hasBooster then Kit.boost.fill else Kit.boost.fillRed
+	if hasBooster then
+		ui.setBoost(fuel)
+	end
+	ui.boom.Visible = hasExploder
+	ui.gear.Visible = State.rules().gear == true and (hasBooster or hasExploder)
 end
 
 local function refreshPhase(phase, previous)
@@ -176,8 +212,9 @@ local function onImpact(_part, _speed, result)
 	if not result.injury then
 		return
 	end
-	local entry = UiKit.panel({ Size = UDim2.fromOffset(280, 48), BackgroundColor3 = P.Panel, LayoutOrder = -math.floor(os.clock() * 100), corner = Theme.SmallCorner })
-	local label = UiKit.label({ key = result.injury.nameKey, style = "Body", color = if result.severity >= 1 then P.Danger else P.Ink, Size = UDim2.fromScale(1, 1), Parent = entry })
+	local entry = UiKit.row({ Size = UDim2.fromOffset(280, 48), sliceScale = 0.4, LayoutOrder = -math.floor(os.clock() * 100) })
+	local label = UiKit.label({ key = result.injury.nameKey, style = "Body", color = if result.severity >= 1 then P.KitDanger else P.KitText, Size = UDim2.new(1, -UiKit.ROW_TEXT_X * 0.4 - 8, 1, -6), Position = UDim2.fromOffset(UiKit.ROW_TEXT_X * 0.4, 1), Parent = entry })
+	UiKit.fit(label, Theme.TextSize.Body)
 	entry.Parent = ui.feed
 	UiKit.pop(entry)
 	task.delay(FEED_LIFETIME, function()
@@ -188,7 +225,7 @@ local function onImpact(_part, _speed, result)
 	end)
 	local entries = {}
 	for _, child in ui.feed:GetChildren() do
-		if child:IsA("Frame") then
+		if child:IsA("GuiObject") then
 			table.insert(entries, child)
 		end
 	end
@@ -246,6 +283,9 @@ local function step()
 	end
 	local bombs = GearController.bombsLeft()
 	UiKit.setText(ui.boom, if bombs > 0 then "HUD_BOOM" else "HUD_BOOM_USED", bombs)
+	if not hasBooster then
+		ui.setBoost(if bombs > 0 then 1 else 0)
+	end
 end
 
 function Hud.create(windows)
@@ -281,7 +321,10 @@ function Hud.create(windows)
 		end
 	end)
 	State.BoostChanged:Connect(function(_, fraction)
-		ui.setBoost(fraction)
+		fuel = fraction
+		if hasBooster then
+			ui.setBoost(fraction)
+		end
 	end)
 	State.RunReset:Connect(function()
 		ui.mult.Text = Localize.get("HUD_MULT", 1)
