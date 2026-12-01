@@ -37,7 +37,7 @@ return {
 		Mult = 3, -- earnings bonus for the run (once per run)
 		Hold = 5, -- seconds at full strength
 		Fade = 7, -- seconds to fade out after that
-		Exposure = 2.2, -- added to Lighting.ExposureCompensation at full strength
+		Exposure = 0.9, -- added to Lighting.ExposureCompensation at full strength (2.2 blew the screen out white)
 		Brightness = 0.12,
 		Contrast = 0.35,
 		Blur = 7, -- BlurEffect size (pulses with the wave)
