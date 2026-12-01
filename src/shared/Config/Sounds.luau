@@ -37,7 +37,7 @@ return {
 	-- Impact feel (Config/ImpactFx)
 	SlowMoIn = { ids = ids("98663860953691"), volume = 0.8, pitch = { 0.8, 0.8 } }, -- Arena_Slow_Motion
 	SlowMoOut = { ids = ids("120617048502957"), volume = 0.6 }, -- Magic_Whoosh
-	Ringing = { ids = {}, volume = 0.55, loop = true }, -- assets/sound effects/generated/concussion_ring.wav
+	Ringing = { ids = ids("101422431566945"), volume = 0.55, loop = true }, -- concussion_ring (assets/sound effects/generated/concussion_ring.wav)
 	Concussed = { ids = ids("117467964555413"), volume = 1, pitch = { 0.7, 0.75 } }, -- Battle_Impact_Heavy, low
 	LimbPop = { ids = ids("108250426852713"), volume = 0.9, pitch = { 0.9, 1.1 } }, -- Magic_Shatter
 
