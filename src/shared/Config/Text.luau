@@ -53,6 +53,7 @@ local Text = {
 	HUD_START_TOUCH = "Push the stick up to ride!",
 	HUD_LEVEL = "Lvl {1}",
 	HUD_BOOST = "BOOST",
+	HUD_EXPLOSIVES = "EXPLOSIVES",
 	HUD_BOOM = "BOOM x{1}",
 	HUD_BOOM_USED = "BOOM used",
 	HUD_TRICK = "{1}! +{2}",

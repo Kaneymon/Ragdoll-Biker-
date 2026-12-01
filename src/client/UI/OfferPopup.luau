@@ -51,25 +51,21 @@ end
 -- windows = the menu windows from Main (the UPGRADES button opens windows.upgrades).
 function OfferPopup.create(windows)
 	local gui = UiKit.screen("Offer", 15)
-	root = UiKit.panel({ Size = UDim2.fromOffset(560, 360), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, Parent = gui })
-	local header = UiKit.panel({ Size = UDim2.new(1, 0, 0, 170), BackgroundColor3 = P.Orange, Parent = root })
-	UiKit.padding(header, 14)
-	dealLabel = UiKit.label({ text = "", style = "Huge", color = P.White, outline = true, Size = UDim2.fromScale(1, 1), Parent = header })
-	dealLabel.TextScaled = true
-	local maxSize = Instance.new("UITextSizeConstraint")
-	maxSize.MaxTextSize = 72
-	maxSize.Parent = dealLabel
+	root = UiKit.panel({ Size = UDim2.fromOffset(580, 400), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, Parent = gui })
+	local header = UiKit.plate({ Size = UDim2.new(1, -90, 0, 150), Position = UDim2.new(0.5, 0, 0, 36), AnchorPoint = Vector2.new(0.5, 0), Parent = root })
+	dealLabel = UiKit.caption({ text = "", style = "Huge", Size = UDim2.new(1, -70, 1, -28), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), Parent = header })
+	UiKit.fit(dealLabel, 64)
 
-	buyButton = UiKit.button({ key = "BTN_ROBUX", args = { 0 }, color = P.Money, style = "Title", Size = UDim2.new(0.86, 0, 0, 70), Position = UDim2.new(0.5, 0, 0, 225), AnchorPoint = Vector2.new(0.5, 0.5), Parent = root, onClick = function()
+	buyButton = UiKit.button({ key = "BTN_ROBUX", args = { 0 }, color = P.Money, style = "Title", Size = UDim2.new(0.74, 0, 0, 80), Position = UDim2.new(0.5, 0, 0, 246), AnchorPoint = Vector2.new(0.5, 0.5), Parent = root, onClick = function()
 		if StoreWindow.prompt(current.id) then
 			hide()
 		end
 	end })
-	UiKit.button({ key = "BTN_UPGRADES", color = P.Orange, style = "Heading", Size = UDim2.new(0.42, 0, 0, 56), Position = UDim2.new(0.28, 0, 0, 310), AnchorPoint = Vector2.new(0.5, 0.5), Parent = root, onClick = function()
+	UiKit.button({ key = "BTN_UPGRADES", color = P.Orange, style = "Heading", Size = UDim2.new(0.4, 0, 0, 62), Position = UDim2.new(0.29, 0, 0, 332), AnchorPoint = Vector2.new(0.5, 0.5), Parent = root, onClick = function()
 		hide()
 		windows.upgrades:open()
 	end })
-	UiKit.button({ key = "BTN_PLAY", color = P.Sky, style = "Heading", Size = UDim2.new(0.42, 0, 0, 56), Position = UDim2.new(0.72, 0, 0, 310), AnchorPoint = Vector2.new(0.5, 0.5), Parent = root, onClick = hide })
+	UiKit.button({ key = "BTN_PLAY", color = P.Sky, style = "Heading", Size = UDim2.new(0.4, 0, 0, 62), Position = UDim2.new(0.71, 0, 0, 332), AnchorPoint = Vector2.new(0.5, 0.5), Parent = root, onClick = hide })
 
 	State.CashedOut:Connect(function()
 		local connection

@@ -7,7 +7,6 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local P = require(Shared.Config.Palette)
 local Store = require(Shared.Config.Store)
-local Theme = require(Shared.Config.Theme)
 local Format = require(Shared.Util.Format)
 local Net = require(Shared.Net)
 local State = require(script.Parent.Parent.State)
@@ -53,11 +52,11 @@ end
 
 local function build()
 	local gui = UiKit.screen("GravityController", 5)
-	root = UiKit.panel({ Size = UDim2.fromOffset(320, 104), Position = UDim2.new(1, -16, 1, -16), AnchorPoint = Vector2.new(1, 1), BackgroundColor3 = P.Grape, Visible = false, Parent = gui })
-	label = UiKit.label({ key = "HUD_GRAVITY", args = { "1" }, style = "Heading", color = P.White, outline = true, Size = UDim2.new(1, -24, 0, 40), Position = UDim2.fromOffset(12, 6), Parent = root })
-	track = UiKit.shape({ Size = UDim2.new(1, -56, 0, 16), Position = UDim2.new(0.5, 0, 0, 68), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = P.Ink, corner = Theme.SmallCorner, Parent = root })
-	fill = UiKit.shape({ Size = UDim2.fromScale(0.4, 1), BackgroundColor3 = P.Sun, stroke = false, corner = Theme.SmallCorner, Parent = track })
-	knob = UiKit.shape({ Size = UDim2.fromOffset(KNOB, KNOB), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = P.Panel, corner = UDim.new(0.5, 0), ZIndex = 2, Parent = track })
+	root = UiKit.plate({ Size = UDim2.fromOffset(330, 108), Position = UDim2.new(1, -16, 1, -16), AnchorPoint = Vector2.new(1, 1), Visible = false, Parent = gui })
+	label = UiKit.label({ key = "HUD_GRAVITY", args = { "1" }, style = "Heading", font = "Title", color = P.KitLight, outline = true, Size = UDim2.new(1, -60, 0, 36), Position = UDim2.fromOffset(30, 8), Parent = root })
+	track = UiKit.shape({ Size = UDim2.new(1, -86, 0, 16), Position = UDim2.new(0.5, 0, 0, 70), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = P.KitTrack, strokeColor = P.KitEdge, strokeThickness = 2, corner = UDim.new(0, 3), Parent = root })
+	fill = UiKit.shape({ Size = UDim2.fromScale(0.4, 1), BackgroundColor3 = P.KitFill, stroke = false, corner = UDim.new(0, 3), Parent = track })
+	knob = UiKit.shape({ Size = UDim2.fromOffset(16, KNOB), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = P.KitLight, strokeColor = P.KitEdge, strokeThickness = 2, corner = UDim.new(0, 3), ZIndex = 2, Parent = track })
 	local hit = Instance.new("TextButton") -- a taller invisible grab area over the track
 	hit.Text = ""
 	hit.BackgroundTransparency = 1

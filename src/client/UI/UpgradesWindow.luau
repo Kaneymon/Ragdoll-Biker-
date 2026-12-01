@@ -148,7 +148,6 @@ renderers.exploders = renderGear("exploders")
 function UpgradesWindow.create()
 	local window = Window.new({
 		titleKey = "WIN_UPGRADES",
-		banner = "orange",
 		tabs = TABS,
 		render = function(window, tab)
 			renderers[tab](window)
