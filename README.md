@@ -2,6 +2,8 @@
 
 Roblox game: ride down a mega ramp, launch off the kicker, do tricks, bail, break bones, cash the insurance payout, upgrade, repeat.
 
+**New here? Read [HANDOFF.md](HANDOFF.md) first:** game design, settled style, traps and pitfalls, and an API map of the code.
+
 ## Layout (Rojo)
 
 ```
