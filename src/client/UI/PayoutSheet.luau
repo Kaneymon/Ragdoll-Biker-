@@ -146,16 +146,13 @@ function PayoutSheet.create()
 	UiKit.fit(heading, 28)
 
 	local body = column(paper, UDim2.new(1, -56, 1, -(TOP + BUTTONS_HEIGHT)), UDim2.fromOffset(28, TOP))
-	-- left: the skeleton as an x-ray photo pinned to the form
+	-- left: the skeleton as an x-ray photo laid a little crooked on the form, with a soft shadow
 	local figureColumn = column(body, UDim2.fromScale(0.36, 1), UDim2.new())
-	local photo = UiKit.shape({ Size = UDim2.new(1, -8, 1, -40), Position = UDim2.fromOffset(4, 0), BackgroundColor3 = P.White, corner = UDim.new(0, 6), strokeColor = P.ClipInk, strokeThickness = 3, Rotation = -1.5, Parent = figureColumn })
-	local gradient = Instance.new("UIGradient")
-	gradient.Color = ColorSequence.new(P.XrayTop, P.XrayBottom)
-	gradient.Rotation = 90
-	gradient.Parent = photo
-	local _figure
-	_figure, setBones = Skeleton.new(photo, { Size = UDim2.new(1, -16, 1, -16), Position = UDim2.fromScale(0.5, 0.5) })
-	_figure.AnchorPoint = Vector2.new(0.5, 0.5)
+	local photo = { Size = UDim2.new(1, -4, 1, -40), Position = UDim2.new(0.5, 0, 0, 0), AnchorPoint = Vector2.new(0.5, 0), Rotation = -1.5 }
+	local film
+	film, setBones = Skeleton.new(figureColumn, photo)
+	local shadow = UiKit.shape({ Size = photo.Size, Position = photo.Position + UDim2.fromOffset(3, 5), AnchorPoint = photo.AnchorPoint, Rotation = photo.Rotation, BackgroundColor3 = P.ClipInk, BackgroundTransparency = 0.8, corner = UDim.new(0.05, 0), stroke = false, ZIndex = 0, Parent = figureColumn })
+	film:FindFirstChildOfClass("UIAspectRatioConstraint"):Clone().Parent = shadow
 	bonesLabel = UiKit.label({ key = "PAY_BONES", args = { 0, #Bones.list }, font = "Mono", color = P.ClipInk, Size = UDim2.new(1, 0, 0, 30), Position = UDim2.new(0, 0, 1, -30), Parent = figureColumn })
 	UiKit.fit(bonesLabel, RECEIPT_SIZE)
 

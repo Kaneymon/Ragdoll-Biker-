@@ -56,6 +56,8 @@ return {
 	ClipRed = Color3.fromRGB(124, 26, 26),
 	ClipGreen = Color3.fromRGB(47, 150, 24),
 	ClipTapeEdge = Color3.fromRGB(94, 6, 6),
-	XrayTop = Color3.fromRGB(38, 70, 120),
-	XrayBottom = Color3.fromRGB(12, 24, 48),
+	-- payout x-ray: tints multiplied over the bone art as a bone gets hurt (bruise -> broken -> dust)
+	XrayBruise = Color3.fromRGB(255, 206, 132),
+	XrayHurt = Color3.fromRGB(255, 72, 56),
+	XrayDust = Color3.fromRGB(150, 18, 28),
 }

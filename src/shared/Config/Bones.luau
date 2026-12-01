@@ -1,5 +1,6 @@
 -- All 206 bones of the human skeleton, grouped by the Roblox body part they live in.
--- group = which shape on the payout skeleton picture shows this bone (see Groups below).
+-- group = the area the bone belongs to (skull, ribs, hand_l, ...). The payout x-ray draws every bone
+-- on its own (Config/XrayArt).
 -- The short helpers only expand repeated names (left/right, numbered ribs, finger bones).
 local list = {}
 local byPart = {}
@@ -111,28 +112,4 @@ return {
 	list = list, -- 206 bones in order
 	byPart = byPart, -- body part name -> { bone ids }
 	regions = REGIONS, -- body part name -> "head" | "torso" | "limb"
-
-	-- Shapes drawn on the payout skeleton: { centreX, centreY, width, height, rotation } of the figure box.
-	Groups = {
-		{ id = "skull", ui = { 0.5, 0.07, 0.2, 0.1, 0 }, round = true },
-		{ id = "jaw", ui = { 0.5, 0.135, 0.13, 0.035, 0 } },
-		{ id = "neck", ui = { 0.5, 0.175, 0.05, 0.05, 0 } },
-		{ id = "collar_l", ui = { 0.39, 0.215, 0.18, 0.025, 8 } },
-		{ id = "collar_r", ui = { 0.61, 0.215, 0.18, 0.025, -8 } },
-		{ id = "ribs", ui = { 0.5, 0.3, 0.28, 0.13, 0 } },
-		{ id = "spine", ui = { 0.5, 0.41, 0.05, 0.1, 0 } },
-		{ id = "pelvis", ui = { 0.5, 0.49, 0.28, 0.06, 0 } },
-		{ id = "arm_l", ui = { 0.25, 0.32, 0.055, 0.19, 12 } },
-		{ id = "arm_r", ui = { 0.75, 0.32, 0.055, 0.19, -12 } },
-		{ id = "forearm_l", ui = { 0.19, 0.5, 0.05, 0.17, 6 } },
-		{ id = "forearm_r", ui = { 0.81, 0.5, 0.05, 0.17, -6 } },
-		{ id = "hand_l", ui = { 0.16, 0.62, 0.07, 0.055, 0 } },
-		{ id = "hand_r", ui = { 0.84, 0.62, 0.07, 0.055, 0 } },
-		{ id = "leg_l", ui = { 0.41, 0.63, 0.065, 0.19, 3 } },
-		{ id = "leg_r", ui = { 0.59, 0.63, 0.065, 0.19, -3 } },
-		{ id = "shin_l", ui = { 0.4, 0.83, 0.055, 0.18, 0 } },
-		{ id = "shin_r", ui = { 0.6, 0.83, 0.055, 0.18, 0 } },
-		{ id = "foot_l", ui = { 0.37, 0.95, 0.1, 0.04, 0 } },
-		{ id = "foot_r", ui = { 0.63, 0.95, 0.1, 0.04, 0 } },
-	},
 }
