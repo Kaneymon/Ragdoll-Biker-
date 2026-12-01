@@ -1,6 +1,6 @@
 -- INSURANCE PAYOUT: a hospital claim form on a clipboard (the clipboard kit, Config/UiAssets.Clip).
--- Left: the skeleton as an x-ray photo. Right: a scrolling receipt of everything that hurt, with the
--- bill, bonuses and total pinned underneath so they are always visible.
+-- Left: the skeleton as an x-ray photo taped to the form. Right: a scrolling receipt of everything that
+-- hurt, with the bill, bonuses and total pinned underneath so they are always visible, then the buttons.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -23,8 +23,9 @@ local PayoutSheet = {}
 
 local ROW_HEIGHT = 26
 local TOTALS_HEIGHT = 170
-local BUTTONS_HEIGHT = 150
-local TOP = 150 -- clip, tape title and form heading
+local BUTTONS_HEIGHT = 150 -- under the receipt
+local TOP = 158 -- clip, tape title and form heading
+local BOTTOM = 26
 local RECEIPT_SIZE = 18
 
 local root, list, totals, setBones, bonesLabel, cashButton, doubleButton
@@ -145,19 +146,24 @@ function PayoutSheet.create()
 	local heading = UiKit.label({ text = string.upper(Localize.get("PAY_FORM")), font = "Clip", color = P.ClipInk, Size = UDim2.new(1, -40, 0, 30), Position = UDim2.new(0.5, 0, 0, 114), AnchorPoint = Vector2.new(0.5, 0), Parent = paper })
 	UiKit.fit(heading, 28)
 
-	local body = column(paper, UDim2.new(1, -56, 1, -(TOP + BUTTONS_HEIGHT)), UDim2.fromOffset(28, TOP))
-	-- left: the skeleton as an x-ray photo laid a little crooked on the form, with a soft shadow
-	local figureColumn = column(body, UDim2.fromScale(0.36, 1), UDim2.new())
-	local photo = { Size = UDim2.new(1, -4, 1, -40), Position = UDim2.new(0.5, 0, 0, 0), AnchorPoint = Vector2.new(0.5, 0), Rotation = -1.5 }
+	local body = column(paper, UDim2.new(1, -48, 1, -(TOP + BOTTOM)), UDim2.fromOffset(24, TOP))
+	-- left: the skeleton as an x-ray photo, taped to the form a little crooked, with a soft shadow.
+	-- It gets the full height; the breaks count is printed on the film under the feet.
+	local figureColumn = column(body, UDim2.fromScale(0.46, 1), UDim2.new())
+	local photo = { Size = UDim2.new(1, -8, 1, -8), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), Rotation = -1.5 }
 	local film
 	film, setBones = Skeleton.new(figureColumn, photo)
 	local shadow = UiKit.shape({ Size = photo.Size, Position = photo.Position + UDim2.fromOffset(3, 5), AnchorPoint = photo.AnchorPoint, Rotation = photo.Rotation, BackgroundColor3 = P.ClipInk, BackgroundTransparency = 0.8, corner = UDim.new(0.05, 0), stroke = false, ZIndex = 0, Parent = figureColumn })
 	film:FindFirstChildOfClass("UIAspectRatioConstraint"):Clone().Parent = shadow
-	bonesLabel = UiKit.label({ key = "PAY_BONES", args = { 0, #Bones.list }, font = "Mono", color = P.ClipInk, Size = UDim2.new(1, 0, 0, 30), Position = UDim2.new(0, 0, 1, -30), Parent = figureColumn })
-	UiKit.fit(bonesLabel, RECEIPT_SIZE)
+	local tapeStrip = UiKit.image(Clip.maskingTape.image, { Size = UDim2.fromScale(0.46, 1), Position = UDim2.fromScale(0.5, 0), AnchorPoint = Vector2.new(0.5, 0.45), Rotation = 4, ZIndex = 20, Parent = film })
+	local tapeShape = Instance.new("UIAspectRatioConstraint")
+	tapeShape.AspectRatio = Clip.maskingTape.aspect
+	tapeShape.Parent = tapeStrip
+	bonesLabel = UiKit.label({ key = "PAY_BONES", args = { 0, #Bones.list }, font = "Mono", color = P.White, Size = UDim2.fromScale(0.8, 0.05), Position = UDim2.fromScale(0.5, 0.93), AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 20, Parent = film })
+	UiKit.fit(bonesLabel, 26)
 
-	-- right: the receipt, with the totals pinned under it
-	local form = column(body, UDim2.fromScale(0.6, 1), UDim2.fromScale(0.4, 0))
+	-- right: the receipt with the totals pinned under it, then the buttons
+	local form = column(body, UDim2.new(0.5, 0, 1, -BUTTONS_HEIGHT), UDim2.fromScale(0.5, 0))
 	list = UiKit.scrollList({ Size = UDim2.new(1, 0, 1, -TOTALS_HEIGHT - 8), Parent = form })
 	list.ScrollBarImageColor3 = P.ClipInk
 	list:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0, 0)
@@ -165,8 +171,9 @@ function PayoutSheet.create()
 	totals = column(form, UDim2.new(1, 0, 0, TOTALS_HEIGHT - 8), UDim2.new(0, 0, 1, -(TOTALS_HEIGHT - 8)))
 	UiKit.listLayout(totals, nil, 0, Enum.HorizontalAlignment.Left)
 
-	cashButton = UiKit.clipButton({ key = "BTN_CASH_OUT", pill = "green", style = "Title", Size = UDim2.new(0.5, 0, 0, 74), Position = UDim2.new(0.5, 0, 1, -98), AnchorPoint = Vector2.new(0.5, 0.5), Parent = paper, onClick = cashOut })
-	doubleButton = UiKit.clipButton({ key = "BTN_DOUBLE", args = { Economy.DoubleMoneyRobux }, pill = "blue", style = "Body", Size = UDim2.new(0.38, 0, 0, 50), Position = UDim2.new(0.5, 0, 1, -36), AnchorPoint = Vector2.new(0.5, 0.5), Parent = paper, onClick = function()
+	local actions = column(body, UDim2.new(0.5, 0, 0, BUTTONS_HEIGHT), UDim2.new(0.5, 0, 1, -BUTTONS_HEIGHT))
+	cashButton = UiKit.clipButton({ key = "BTN_CASH_OUT", pill = "green", style = "Title", Size = UDim2.new(0.92, 0, 0, 74), Position = UDim2.new(0.5, 0, 0, 50), AnchorPoint = Vector2.new(0.5, 0.5), Parent = actions, onClick = cashOut })
+	doubleButton = UiKit.clipButton({ key = "BTN_DOUBLE", args = { Economy.DoubleMoneyRobux }, pill = "blue", style = "Body", Size = UDim2.new(0.7, 0, 0, 50), Position = UDim2.new(0.5, 0, 0, 118), AnchorPoint = Vector2.new(0.5, 0.5), Parent = actions, onClick = function()
 		StoreWindow.prompt(Store.DoublePayoutId)
 	end })
 

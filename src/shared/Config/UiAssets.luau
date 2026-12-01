@@ -84,11 +84,12 @@ return {
 		paper = "rbxassetid://80624809897585",
 		tape = { image = "rbxassetid://109986113474968", slice = Rect.new(60, 20, 948, 124), height = 144 },
 		pill = { slice = Rect.new(90, 78, 398, 82), height = 160, green = "rbxassetid://89256629433486", blue = "rbxassetid://100694026876660" },
+		maskingTape = { image = "rbxassetid://91244672829251", aspect = 240 / 100 }, -- holds the x-ray photo up
 	},
 	-- Payout x-ray (assets/ui/xray, drawn by tools/xray/build_xray.js; layout in Config/XrayArt):
 	-- the film with the soft tissue, and the bones sprite sheet(s).
 	Xray = {
-		background = "rbxassetid://103560314849565",
+		background = "rbxassetid://128178490753085",
 		sheets = { "rbxassetid://86250430472871" },
 	},
 }
