@@ -19,6 +19,9 @@ local State = {
 	gravity = workspace.Gravity, -- this rider's gravity (studs/s^2), see Controllers/RobuxEffects
 	character = nil,
 	run = nil,
+	-- Speed of time for this rider's physics (Controllers/SlowMo). Velocities you read while it is
+	-- below 1 are slowed by it too; divide by it for the real speed.
+	timeScale = 1,
 
 	PhaseChanged = Signal.new(), -- (phase, previous)
 	ProfileChanged = Signal.new(), -- (profile)
@@ -36,6 +39,9 @@ local State = {
 	Payout = Signal.new(), -- (sheet)
 	CashedOut = Signal.new(), -- (total)
 	Notify = Signal.new(), -- (textKey, ...)
+	Status = Signal.new(), -- (id, ...) server confirmed a special impact: "concussion" or "limb" (limbId)
+	TimeScaleChanged = Signal.new(), -- (scale, previous) slow motion
+	SlowMo = Signal.new(), -- (on) slow motion started / finished
 }
 
 function State.setPhase(phase)
@@ -70,6 +76,11 @@ function State.setProfile(profile)
 	State.profile = profile
 	State.refreshStats()
 	State.ProfileChanged:Fire(profile)
+end
+
+-- Your recorded top speed (stats.highestSpeed, studs/s).
+function State.recordSpeed()
+	return if State.profile then State.profile.stats.highestSpeed else 0
 end
 
 function State.resetRun()

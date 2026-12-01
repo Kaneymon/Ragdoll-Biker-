@@ -95,7 +95,7 @@ local function airControl(stats)
 	if stats.airControl >= 1 then
 		return stats.airControl
 	end
-	local speedShare = math.clamp(active.core.AssemblyLinearVelocity.Magnitude / Bike.Glide.FullSpeed, 0, 1)
+	local speedShare = math.clamp(active.core.AssemblyLinearVelocity.Magnitude / State.timeScale / Bike.Glide.FullSpeed, 0, 1)
 	return stats.airControl + (1 - stats.airControl) * speedShare
 end
 
@@ -120,7 +120,7 @@ local function glide(dt)
 	end
 	local spinAxis = right * move.Z + look * -move.X
 	local spin = active.core.AssemblyAngularVelocity + spinAxis * Bike.Glide.Spin * strength * dt
-	local maxSpin = Bike.Glide.MaxSpin * strength
+	local maxSpin = Bike.Glide.MaxSpin * strength * State.timeScale
 	active.core.AssemblyAngularVelocity = if spin.Magnitude > maxSpin then spin.Unit * maxSpin else spin
 end
 
@@ -128,11 +128,14 @@ local function step(dt)
 	if not active or State.phase ~= "Ragdoll" then
 		return
 	end
-	glide(dt)
-	local speed = active.core.AssemblyLinearVelocity.Magnitude
+	-- Slow motion (State.timeScale): steering pushes scale with time squared, and rest and the
+	-- time limit go by game time and real speed.
+	local scale = State.timeScale
+	glide(dt * scale * scale)
+	local speed = active.core.AssemblyLinearVelocity.Magnitude / scale
 	State.run.maxSpeed = math.max(State.run.maxSpeed, speed)
-	active.time += dt
-	active.rest = if speed < Bike.Rest.Speed then active.rest + dt else 0
+	active.time += dt * scale
+	active.rest = if speed < Bike.Rest.Speed then active.rest + dt * scale else 0
 	if active.rest >= Bike.Rest.Time or active.time >= Bike.Rest.MaxTime or active.core.Position.Y < active.floorY - Bike.Rest.FallBelowMap then
 		finish()
 	end

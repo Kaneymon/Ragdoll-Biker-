@@ -3,6 +3,8 @@
 --  * contact: sliding/rolling along a surface hurts a share of your speed (Injuries.Contact),
 --  * blasts: an exploder hurts as much as the speed it gives you.
 -- Each hurt is scored locally (live HUD) and sent to the server in small batches (real payout).
+-- Hits also send the part's speed just before and after (concussions and limb pops, server side).
+-- Under slow motion (State.timeScale) every speed is turned back into the real speed first.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -11,6 +13,7 @@ local Ground = require(Shared.Logic.Ground)
 local Injuries = require(Shared.Config.Injuries)
 local InjuryModel = require(Shared.Logic.InjuryModel)
 local Ragdoll = require(Shared.Logic.Ragdoll)
+local ImpactRules = require(Shared.Logic.ImpactRules)
 local Net = require(Shared.Net)
 local State = require(script.Parent.Parent.State)
 
@@ -41,11 +44,30 @@ function DamageDetector.reset()
 end
 
 -- Scores one hurt and queues it for the server. kind = nil (hit), "contact" or "blast".
-local function hurt(part, speed, kind)
+-- before / after = the part's real speed either side of a hit.
+local function hurt(part, speed, kind, before, after)
 	local result = InjuryModel.applyImpact(State.run.report, part.Name, speed, State.stats.bonesPerHit, State.stats.endlessBones)
 	if result then
-		table.insert(pending, { part = part.Name, speed = speed, kind = kind })
+		table.insert(pending, { part = part.Name, speed = speed, kind = kind, before = before, after = after })
 		State.Impact:Fire(part, speed, result, kind)
+	end
+end
+
+-- A popped limb flies off on its own: it no longer hurts the rider.
+local function forgetLimb(limbId)
+	local limb = ImpactRules.limb(limbId)
+	if not limb then
+		return
+	end
+	local gone = {}
+	for _, name in limb.parts do
+		gone[name] = true
+	end
+	for i = #parts, 1, -1 do
+		if gone[parts[i].Name] then
+			lastVelocity[parts[i]] = nil
+			table.remove(parts, i)
+		end
 	end
 end
 
@@ -72,7 +94,7 @@ local function checkHit(part, gravityStep, now, dt)
 		return
 	end
 	local change = velocity - (previous + gravityStep)
-	local amount = change.Magnitude
+	local amount = change.Magnitude / State.timeScale
 	if amount < MIN_SPEED_CHANGE or now < ignoreUntil or now - (lastHit[part] or 0) < T.Cooldown then
 		return
 	end
@@ -81,14 +103,14 @@ local function checkHit(part, gravityStep, now, dt)
 		return
 	end
 	lastHit[part] = now
-	hurt(part, amount)
+	hurt(part, amount, nil, previous.Magnitude / State.timeScale, velocity.Magnitude / State.timeScale)
 end
 
 -- Sliding: the fastest body part touching the ground takes a share of its speed as damage.
 local function checkContact()
 	local best, bestSpeed = nil, C.MinSpeed
 	for _, part in parts do
-		local speed = part.AssemblyLinearVelocity.Magnitude
+		local speed = part.AssemblyLinearVelocity.Magnitude / State.timeScale
 		if speed > bestSpeed and worldWithin(part, -Vector3.yAxis, 0) then
 			best, bestSpeed = part, speed
 		end
@@ -102,12 +124,13 @@ local function step(dt)
 	if State.phase ~= "Ragdoll" then
 		return
 	end
-	local gravityStep = Vector3.new(0, -State.gravity * dt, 0)
+	local scale = State.timeScale
+	local gravityStep = Vector3.new(0, -State.gravity * scale * scale * dt, 0)
 	local now = os.clock()
 	for _, part in parts do
 		checkHit(part, gravityStep, now, dt)
 	end
-	contactTimer += dt
+	contactTimer += dt * scale
 	if contactTimer >= C.Interval then
 		contactTimer = 0
 		checkContact()
@@ -147,6 +170,18 @@ function DamageDetector.start()
 	RunService.Heartbeat:Connect(step)
 	State.PhaseChanged:Connect(onPhase)
 	State.Exploded:Connect(onExploded)
+	-- Slow motion rescales every velocity on purpose: rescale the remembered ones to match.
+	State.TimeScaleChanged:Connect(function(scale, previous)
+		local ratio = scale / previous
+		for part, velocity in lastVelocity do
+			lastVelocity[part] = velocity * ratio
+		end
+	end)
+	State.Status:Connect(function(id, limbId)
+		if id == "limb" then
+			forgetLimb(limbId)
+		end
+	end)
 	State.Bailed:Connect(function(reason)
 		if reason == "crash" then
 			ignoreUntil = 0 -- a crash IS the hit, so count it straight away

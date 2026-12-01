@@ -162,6 +162,15 @@ local Text = {
 	LUCKY_SPINE = "Spine Snapped!",
 	LUCKY_NOTE = "{1}  x{2} money  +{3}",
 	PAY_LUCKY_LINE = "{1} x{2}",
+	PAY_BONUS = "Crash bonus",
+	PAY_BONUS_CONCUSSION = "Concussion bonus",
+	PAY_BONUS_LIMB = "Limbs popped off: {1}",
+	CONCUSSION_NOTE = "CONCUSSION!  x{1} money",
+	LIMB_NOTE = "{1} popped off!  x{2} money",
+	LIMB_LEFT_ARM = "Left arm",
+	LIMB_RIGHT_ARM = "Right arm",
+	LIMB_LEFT_LEG = "Left leg",
+	LIMB_RIGHT_LEG = "Right leg",
 
 	-- Offer popup
 	OFFER_ITEM = "{1}!",

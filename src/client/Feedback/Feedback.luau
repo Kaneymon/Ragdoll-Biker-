@@ -6,8 +6,13 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Sfx = require(Shared.Services.Sfx)
 local Vfx = require(Shared.Services.Vfx)
 local Flashes = require(Shared.Config.Flashes)
+local Bones = require(Shared.Config.Bones)
+local BreakSounds = require(Shared.Config.BreakSounds)
+local ImpactRules = require(Shared.Logic.ImpactRules)
 local State = require(script.Parent.Parent.State)
 local ScreenFlash = require(script.Parent.ScreenFlash)
+local SpeedLines = require(script.Parent.SpeedLines)
+local Concussion = require(script.Parent.Concussion)
 local BikeController = require(script.Parent.Parent.Controllers.BikeController)
 local CameraController = require(script.Parent.Parent.Controllers.CameraController)
 
@@ -16,6 +21,25 @@ local Feedback = {}
 local GROAN_CHANCE = 0.35
 local NOTICE_SOUNDS = { NOTE_BOUGHT = "Purchase", NOTE_NO_MONEY = "Error", NOTE_MAX = "Error", NOTE_ERROR = "Error" }
 local boost = { sound = nil, flame = nil }
+local boneGroup = {}
+for _, bone in Bones.list do
+	boneGroup[bone.id] = bone.group
+end
+
+-- The break sound for a bone-breaking hit (Config/BreakSounds): shattered, dislocated, or by the
+-- body area of the first bone it reached.
+local function breakSound(result)
+	local report = State.run.report
+	local hook = nil
+	for _, bone in result.bones do
+		if (report.bones[bone] or 0) >= BreakSounds.ShatterMph then
+			hook = "Shatter"
+			break
+		end
+	end
+	hook = hook or (result.injury and BreakSounds.injuries[result.injury.id]) or BreakSounds.groups[boneGroup[result.bones[1]]]
+	return if hook and Sfx.has(hook) then hook else BreakSounds.Fallback
+end
 
 local function injuryFx()
 	return State.profile == nil or State.profile.settings.injuryFx
@@ -31,7 +55,7 @@ local function onImpact(part, _speed, result, kind)
 		Vfx.burst("Impact", part.Position, 0.5)
 		return
 	end
-	Sfx.play(if severity >= 1 then "BoneCrack" elseif severity >= 0.5 then "Squelch" else "Thud", part)
+	Sfx.play(if severity >= BreakSounds.MinSeverity then breakSound(result) elseif severity >= 0.5 then "Squelch" else "Thud", part)
 	if severity >= 0.5 and math.random() < GROAN_CHANCE then
 		Sfx.play("Groan", part)
 	end
@@ -44,6 +68,26 @@ local function onLucky(lucky)
 	Sfx.play(if lucky.mult >= 10 then "LuckyBig" else "Lucky")
 	if Vfx.enabled then
 		ScreenFlash.flash(Flashes[lucky.flash])
+	end
+end
+
+-- Special impacts the server confirmed (Config/ImpactFx).
+local function onStatus(id, limbId)
+	local character = State.character
+	if id == "concussion" then
+		Sfx.play("Concussed")
+		CameraController.shake(3)
+	elseif id == "limb" and character then
+		local part = ImpactRules.popLimb(character, limbId) -- the server already did; this is instant
+		local limb = ImpactRules.limb(limbId)
+		for _, name in if part or not limb then {} else limb.parts do
+			part = part or character:FindFirstChild(name)
+		end
+		if part then
+			Sfx.play("LimbPop", part)
+			Vfx.burst("LimbPop", part.Position)
+		end
+		CameraController.shake(2)
 	end
 end
 
@@ -98,6 +142,12 @@ local function onProfile(profile)
 end
 
 function Feedback.start()
+	SpeedLines.start()
+	Concussion.start()
+	State.Status:Connect(onStatus)
+	State.SlowMo:Connect(function(on)
+		Sfx.play(if on then "SlowMoIn" else "SlowMoOut")
+	end)
 	State.ProfileChanged:Connect(onProfile)
 	State.Impact:Connect(onImpact)
 	State.Trick:Connect(onTrick)

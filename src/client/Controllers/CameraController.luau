@@ -1,4 +1,7 @@
 -- Chase camera for bike and ragdoll: follows travel direction, widens with speed, can shake.
+-- FOV overshoot (Config/ImpactFx Fov): sudden speed gains kick the FOV wider and impacts kick it
+-- narrower, on a spring that overshoots and settles. It also sways while concussed (setWave) and
+-- zooms in a little during slow motion.
 -- Hold right mouse button to look around (like the default Roblox camera); the view eases back
 -- behind the rider shortly after letting go while moving.
 local RunService = game:GetService("RunService")
@@ -10,6 +13,7 @@ local BikeController = require(script.Parent.BikeController)
 local RagdollController = require(script.Parent.RagdollController)
 local Ragdoll = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Logic.Ragdoll)
 local Ground = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Logic.Ground)
+local ImpactFx = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.ImpactFx)
 
 local CameraController = {}
 
@@ -33,6 +37,10 @@ local lookYaw, lookPitch = 0, 0 -- extra rotation added on top of the chase dire
 local sinceLook = math.huge
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Include
+local F = ImpactFx.Fov
+local kick = { offset = 0, velocity = 0, lastSpeed = nil, lastTarget = nil }
+local realSpeed = 0 -- the followed part's speed, slow motion taken out
+local wave = { weight = 0, time = 0 } -- concussion sway
 
 -- What to follow: the bailed body, else the bike, else the character (never a part that's gone).
 local function subject()
@@ -98,18 +106,65 @@ function CameraController.shake(amount: number)
 	shake = math.max(shake, amount)
 end
 
+-- Real speed (studs/s) of whatever the camera follows.
+function CameraController.speed(): number
+	return realSpeed
+end
+
+-- 0..1 strength of the concussion sway.
+function CameraController.setWave(weight: number)
+	wave.weight = weight
+end
+
+-- FOV overshoot spring: kicked by sudden real speed changes, pulled back to 0.
+local function stepKick(dt, target, speed)
+	if kick.lastTarget ~= target then -- new subject (bail, respawn): no fake jump
+		kick.lastTarget, kick.lastSpeed = target, speed
+	end
+	local change = speed - kick.lastSpeed
+	kick.lastSpeed = speed
+	local rate = change / math.max(dt, 1e-3)
+	if rate > F.AccelRate then
+		kick.velocity += change * F.UpGain
+	elseif rate < -F.DecelRate then
+		kick.velocity += change * F.DownGain
+	end
+	local damping = 2 * math.sqrt(F.Stiffness) * F.Damping
+	kick.velocity += (-F.Stiffness * kick.offset - damping * kick.velocity) * dt
+	kick.offset = math.clamp(kick.offset + kick.velocity * dt, -F.MaxNarrower, F.MaxWider)
+	return kick.offset
+end
+
+-- Concussion sway: a slow roll, yaw and FOV wave.
+local function stepWave(dt)
+	if wave.weight <= 0 then
+		wave.time = 0
+		return CFrame.identity, 0
+	end
+	local W = ImpactFx.Concussion.Wave
+	wave.time += dt
+	local t = wave.time * W.Speed * math.pi * 2
+	local w = wave.weight
+	local roll = math.rad(W.Roll) * math.sin(t) * w
+	local yaw = math.rad(W.Yaw) * math.sin(t * 0.63 + 1.3) * w
+	return CFrame.Angles(0, yaw, roll), W.Fov * math.sin(t * 1.37) * w
+end
+
 local function step(dt)
 	local camera = workspace.CurrentCamera
 	local target = subject()
 	if not target or State.phase == "Loading" then
 		camera.CameraType = Enum.CameraType.Custom
 		lookYaw, lookPitch = 0, 0
+		kick.offset, kick.velocity, kick.lastTarget = 0, 0, nil
+		realSpeed = 0
 		return
 	end
 	camera.CameraType = Enum.CameraType.Scriptable
 
 	local velocity = target.AssemblyLinearVelocity
-	local speed = velocity.Magnitude
+	local speed = velocity.Magnitude / State.timeScale -- slow motion keeps the camera where it was
+	realSpeed = speed
 	-- Follow the travel direction including slope, so the camera rides above ramps instead of inside them.
 	if speed > 5 then
 		direction = direction:Lerp(limitPitch(velocity.Unit), math.min(1, dt * 2)).Unit
@@ -130,8 +185,11 @@ local function step(dt)
 		cf *= CFrame.Angles((math.random() - 0.5) * shake * 0.05, (math.random() - 0.5) * shake * 0.05, 0)
 		shake *= math.exp(-dt * SHAKE_DECAY)
 	end
-	camera.CFrame = cf
-	camera.FieldOfView = BASE.fov + math.min(speed * PER_SPEED.fov, MAX_FOV_BONUS)
+	local sway, swayFov = stepWave(dt)
+	camera.CFrame = cf * sway
+	local slow = (1 - State.timeScale) / (1 - ImpactFx.SlowMo.Scale) * ImpactFx.SlowMo.Fov
+	local fov = BASE.fov + math.min(speed * PER_SPEED.fov, MAX_FOV_BONUS) + stepKick(dt, target, speed) + swayFov + slow
+	camera.FieldOfView = math.clamp(fov, 20, 115)
 end
 
 function CameraController.start()

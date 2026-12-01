@@ -11,5 +11,6 @@ return {
 	BoostBig = { rate = 120, Color = ColorSequence.new(P.Sun, P.Orange), Size = NumberSequence.new(3, 0), Lifetime = NumberRange.new(0.2, 0.4), Speed = NumberRange.new(35, 50), SpreadAngle = Vector2.new(10, 10), LightEmission = 1, EmissionDirection = Enum.NormalId.Back },
 	BoostHuge = { rate = 160, Color = ColorSequence.new(P.White, P.Sky), Size = NumberSequence.new(4.5, 0.5), Lifetime = NumberRange.new(0.25, 0.45), Speed = NumberRange.new(45, 60), SpreadAngle = Vector2.new(8, 8), LightEmission = 1, EmissionDirection = Enum.NormalId.Back },
 	Explosion = { count = 60, Color = ColorSequence.new(P.Sun, P.Coral), Size = NumberSequence.new(5, 0), Lifetime = NumberRange.new(0.4, 0.9), Speed = NumberRange.new(40, 90), SpreadAngle = Vector2.new(180, 180), Drag = 3, LightEmission = 1 },
+	LimbPop = { count = 40, Color = ColorSequence.new(P.White, P.Sun), Size = NumberSequence.new(2.4, 0), Lifetime = NumberRange.new(0.3, 0.6), Speed = NumberRange.new(20, 45), SpreadAngle = Vector2.new(180, 180), Drag = 5, LightEmission = 0.6 },
 	Confetti = { count = 80, Color = ColorSequence.new(P.Sun, P.Sky), Size = NumberSequence.new(0.6), Lifetime = NumberRange.new(1, 2), Speed = NumberRange.new(30, 50), SpreadAngle = Vector2.new(60, 60), Acceleration = Vector3.new(0, -40, 0), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-200, 200) },
 }

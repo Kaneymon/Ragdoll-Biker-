@@ -8,7 +8,9 @@ local Shared = ReplicatedStorage.Shared
 local Bike = require(Shared.Config.Bike)
 local Economy = require(Shared.Config.Economy)
 local Tricks = require(Shared.Config.Tricks)
+local ImpactFx = require(Shared.Config.ImpactFx)
 local InjuryModel = require(Shared.Logic.InjuryModel)
+local ImpactRules = require(Shared.Logic.ImpactRules)
 local TrickScore = require(Shared.Logic.TrickScore)
 local Progression = require(Shared.Logic.Progression)
 local Ragdoll = require(Shared.Logic.Ragdoll)
@@ -40,6 +42,9 @@ local function newRun(player)
 		tricks = {},
 		ragdollTricks = {},
 		maxSpeed = 0,
+		concussed = false,
+		limbsLost = {}, -- limbId -> true
+		lostParts = {}, -- body part name -> true (popped limbs don't hurt any more)
 		startPos = corePosition(player),
 	}
 end
@@ -68,6 +73,11 @@ local function buildSheet(player, run)
 	local map = Progression.map(profile.maps.selected)
 	local multiplier = TrickScore.multiplier(run.tricks, stats.trickBonus, run.ragdollTricks)
 	local summary = InjuryModel.summary(run.report, multiplier, map.payoutMult)
+	local limbs = 0
+	for _ in run.limbsLost do
+		limbs += 1
+	end
+	local bonuses, bonusMult = ImpactRules.bonuses(run.concussed, limbs)
 	local finalPos = corePosition(player) or run.bailPos
 	local injuries = {}
 	for _, id in run.report.injuryOrder do
@@ -83,7 +93,9 @@ local function buildSheet(player, run)
 		multiplier = multiplier,
 		mapMult = map.payoutMult,
 		moneyMult = stats.payoutMult, -- 2x Money pass (and the 2x MONEY button, see doublePayout)
-		total = math.min(summary.total, Economy.MaxPayoutPerRun) * stats.payoutMult,
+		bonuses = bonuses, -- concussion / limb pop earnings bonuses: { id, mult, count }
+		bonusMult = bonusMult,
+		total = math.min(math.floor(summary.total * bonusMult), Economy.MaxPayoutPerRun) * stats.payoutMult,
 		bonesHurt = summary.bonesHurt,
 		statuses = summary.statuses,
 		injuryCount = summary.injuryCount,
@@ -147,6 +159,33 @@ local function rollLucky(player, run, speed, result)
 	end
 end
 
+local function number(value, max)
+	return if type(value) == "number" and value == value then math.clamp(value, 0, max) else 0
+end
+
+-- Concussion and limb pops (Config/ImpactFx), checked before the hit can set a new record.
+-- before / after = the part's speed either side of the hit, as the client measured it.
+local function specialImpact(player, run, partName, speed, before, after)
+	local profile = DataService.get(player)
+	local rawMph = InjuryModel.rawMph(speed)
+	if not run.concussed and ImpactRules.isConcussion(partName, rawMph, profile.stats.recordImpact, before, after) then
+		run.concussed = true
+		Net.event("Status"):FireClient(player, "concussion")
+	end
+	local limbId = ImpactRules.limbOf(partName)
+	local top = ImpactRules.topSpeed(profile.stats.highestSpeed, run.maxSpeed)
+	if limbId and not run.limbsLost[limbId] and ImpactRules.canPopLimb(partName, before, top) and luckRng:NextNumber() < ImpactFx.Limb.Chance then
+		run.limbsLost[limbId] = true
+		for _, name in ImpactRules.limb(limbId).parts do
+			run.lostParts[name] = true
+		end
+		if player.Character then
+			ImpactRules.popLimb(player.Character, limbId)
+		end
+		Net.event("Status"):FireClient(player, "limb", limbId)
+	end
+end
+
 local function onImpacts(player, batch)
 	local run = runs[player]
 	if not run or run.phase ~= "Ragdoll" or type(batch) ~= "table" then
@@ -156,10 +195,11 @@ local function onImpacts(player, batch)
 		if i > MAX_IMPACTS_PER_BATCH then
 			break
 		end
-		if type(impact) == "table" and type(impact.part) == "string" and type(impact.speed) == "number" and impact.speed == impact.speed then
+		if type(impact) == "table" and type(impact.part) == "string" and type(impact.speed) == "number" and impact.speed == impact.speed and not run.lostParts[impact.part] then
 			local speed = math.clamp(impact.speed, 0, Bike.MaxSpeed * 4)
 			local result = InjuryModel.applyImpact(run.report, impact.part, speed, run.bonesPerHit, run.endlessBones)
 			if result and impact.kind == nil then -- only real hits set records and roll lucky hits
+				specialImpact(player, run, impact.part, speed, number(impact.before, Bike.MaxSpeed * 4), number(impact.after, Bike.MaxSpeed * 4))
 				rollLucky(player, run, speed, result)
 			end
 		end

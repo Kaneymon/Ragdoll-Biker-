@@ -33,4 +33,27 @@ return {
 	Offer = { ids = ids("72774655718013"), volume = 0.6 }, -- UI Popup Open
 	Lucky = { ids = ids("108250426852713"), volume = 0.8 }, -- Magic_Shatter
 	LuckyBig = { ids = ids("87535083560358"), volume = 0.9 }, -- Arena_Roar
+
+	-- Impact feel (Config/ImpactFx)
+	SlowMoIn = { ids = ids("98663860953691"), volume = 0.8, pitch = { 0.8, 0.8 } }, -- Arena_Slow_Motion
+	SlowMoOut = { ids = ids("120617048502957"), volume = 0.6 }, -- Magic_Whoosh
+	Ringing = { ids = {}, volume = 0.55, loop = true }, -- assets/sound effects/generated/concussion_ring.wav
+	Concussed = { ids = ids("117467964555413"), volume = 1, pitch = { 0.7, 0.75 } }, -- Battle_Impact_Heavy, low
+	LimbPop = { ids = ids("108250426852713"), volume = 0.9, pitch = { 0.9, 1.1 } }, -- Magic_Shatter
+
+	-- Break sounds per body area (Config/BreakSounds picks one for each bone-breaking hit).
+	-- Empty hooks fall back to BoneCrack.
+	BreakSkull = { ids = {}, volume = 0.9, pitch = { 0.95, 1.05 } },
+	BreakJaw = { ids = {}, volume = 0.9, pitch = { 0.95, 1.05 } },
+	BreakNeck = { ids = {}, volume = 0.9, pitch = { 0.95, 1.05 } },
+	BreakRibs = { ids = {}, volume = 0.9, pitch = { 0.95, 1.05 } },
+	BreakSpine = { ids = {}, volume = 0.9, pitch = { 0.95, 1.05 } },
+	BreakCollar = { ids = {}, volume = 0.9, pitch = { 0.95, 1.05 } },
+	BreakPelvis = { ids = {}, volume = 0.9, pitch = { 0.95, 1.05 } },
+	BreakArm = { ids = {}, volume = 0.9, pitch = { 0.95, 1.05 } },
+	BreakHand = { ids = {}, volume = 0.9, pitch = { 0.95, 1.05 } },
+	BreakLeg = { ids = {}, volume = 0.9, pitch = { 0.95, 1.05 } },
+	BreakFoot = { ids = {}, volume = 0.9, pitch = { 0.95, 1.05 } },
+	Dislocation = { ids = {}, volume = 0.9, pitch = { 0.95, 1.05 } },
+	Shatter = { ids = {}, volume = 1, pitch = { 0.95, 1.05 } },
 }

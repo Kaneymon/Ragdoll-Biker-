@@ -21,7 +21,7 @@ local StoreWindow = require(script.Parent.StoreWindow)
 local PayoutSheet = {}
 
 local ROW_HEIGHT = 30
-local TOTALS_HEIGHT = 180
+local TOTALS_HEIGHT = 210
 local BUTTONS_HEIGHT = 140
 
 local root, list, totals, setBones, bonesLabel, cashButton, doubleButton
@@ -47,6 +47,11 @@ local function show(sheet)
 	setBones(sheet.bones)
 	UiKit.setText(bonesLabel, "PAY_BONES", sheet.bonesHurt, #Bones.list)
 	local order = 0
+	for _, bonus in sheet.bonuses or {} do -- concussion / limbs popped off (Config/ImpactFx)
+		order += 1
+		local name = if bonus.id == "concussion" then Localize.get("PAY_BONUS_CONCUSSION") else Localize.get("PAY_BONUS_LIMB", bonus.count)
+		line(list, order, "- " .. name, "x" .. Format.mult(bonus.mult), P.Money)
+	end
 	if sheet.impactMoney > 0 then
 		order += 1
 		line(list, order, "- " .. Localize.get("PAY_HITS"), Format.money(sheet.impactMoney), P.Money)
@@ -72,10 +77,13 @@ local function show(sheet)
 	line(totals, 1, Localize.get("PAY_BILL"), Format.money(sheet.bill), P.Money)
 	line(totals, 2, Localize.get("PAY_TRICKS"), "x" .. Format.mult(sheet.multiplier))
 	line(totals, 3, Localize.get("PAY_MAP"), "x" .. Format.mult(sheet.mapMult))
-	if sheet.moneyMult > 1 then -- 2x Money pass / 2x MONEY button
-		line(totals, 4, Localize.get("PAY_MONEY_BONUS"), "x" .. Format.mult(sheet.moneyMult))
+	if (sheet.bonusMult or 1) > 1 then
+		line(totals, 4, Localize.get("PAY_BONUS"), "x" .. Format.mult(sheet.bonusMult))
 	end
-	line(totals, 5, Localize.get("PAY_TOTAL"), Format.money(sheet.total), P.Money, "Heading")
+	if sheet.moneyMult > 1 then -- 2x Money pass / 2x MONEY button
+		line(totals, 5, Localize.get("PAY_MONEY_BONUS"), "x" .. Format.mult(sheet.moneyMult))
+	end
+	line(totals, 6, Localize.get("PAY_TOTAL"), Format.money(sheet.total), P.Money, "Heading")
 	doubleButton.Visible = not sheet.doubled
 	UiKit.setText(doubleButton, if StoreWindow.isTesting() then "BTN_DOUBLE_FREE" else "BTN_DOUBLE", Economy.DoubleMoneyRobux)
 	cashButton:SetAttribute("Disabled", false)

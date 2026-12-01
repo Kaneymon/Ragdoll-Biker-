@@ -9,6 +9,7 @@ return {
 		"BombUsed", -- client -> server: an exploder bomb went off (hide one from the belt)
 		"PayoutReady", -- server -> client: insurance sheet
 		"Notify", -- server -> client: short message key
+		"Status", -- server -> client: special impact ("concussion") or ("limb", limbId), Config/ImpactFx
 	},
 	Functions = {
 		"GetProfile",

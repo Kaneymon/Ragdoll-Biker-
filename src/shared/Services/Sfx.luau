@@ -21,6 +21,12 @@ local function create(name, parent)
 	return sound
 end
 
+-- Does this hook have any sound to play?
+function Sfx.has(name: string): boolean
+	local def = Sounds[name]
+	return def ~= nil and #def.ids > 0
+end
+
 -- One-shot. parent = a part/attachment for 3D sound, nil for 2D.
 function Sfx.play(name: string, parent: Instance?)
 	if not Sfx.enabled then

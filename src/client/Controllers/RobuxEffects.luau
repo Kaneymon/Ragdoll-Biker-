@@ -2,7 +2,8 @@
 -- gravity power-up) and the stats, which are refreshed the moment a timed power-up runs out.
 -- Gravity is set on this client only: the rider's own bike and ragdoll are simulated here.
 -- Roblox caps workspace.Gravity at ENGINE_MAX_GRAVITY, so anything above that is added to the
--- rider's own parts every physics step.
+-- rider's own parts every physics step. Slow motion (State.timeScale) scales gravity by the
+-- time scale squared, so falls slow down as much as everything else.
 local RunService = game:GetService("RunService")
 
 local State = require(script.Parent.Parent.State)
@@ -12,12 +13,17 @@ local RobuxEffects = {}
 local CHECK_INTERVAL = 1 -- seconds between power-up expiry checks
 local ENGINE_MAX_GRAVITY = 1000
 local normalGravity = workspace.Gravity
-local extraGravity = 0 -- the part of State.gravity the engine can't do
+local extraGravity = 0 -- the part of the gravity the engine can't do
+
+local function updateWorkspace()
+	local gravity = State.gravity * State.timeScale ^ 2
+	workspace.Gravity = math.min(gravity, ENGINE_MAX_GRAVITY)
+	extraGravity = gravity - workspace.Gravity
+end
 
 local function applyGravity(stats)
 	State.gravity = normalGravity * stats.gravity
-	workspace.Gravity = math.min(State.gravity, ENGINE_MAX_GRAVITY)
-	extraGravity = State.gravity - workspace.Gravity
+	updateWorkspace()
 end
 
 -- Pulls every loose assembly of the rider (body, ragdoll limbs, bike) down by the extra gravity.
@@ -61,6 +67,7 @@ end
 
 function RobuxEffects.start()
 	State.StatsChanged:Connect(applyGravity)
+	State.TimeScaleChanged:Connect(updateWorkspace)
 	RunService.Stepped:Connect(pullRider)
 	task.spawn(watchExpiry)
 end
