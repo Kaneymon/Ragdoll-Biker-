@@ -47,6 +47,55 @@ def slab(m, top, thick, key, shade=0.0, **kw):
     m.add_bm(bm, key, shade=shade, **kw)
 
 
+def lquad(m, F, pts, want, key, shade=0.0, **kw):
+    """Quad in facade coordinates, wound so its normal points along `want` (u, z, d)."""
+    p = [Vector(q) for q in pts]
+    if (p[1] - p[0]).cross(p[2] - p[1]).dot(Vector(want)) < 0:
+        pts = list(reversed(pts))
+    m.poly(pts, key, shade, T=F.T, **kw)
+
+
+def tile_rect(m, F, rect, d, base, inserts=(), holes=(), jit=0.0):
+    """Covers rect (u0, u1, z0, z1) at depth d with quads that never overlap: `inserts` [(rect, key, shade)]
+    are painted in (first match wins), `holes` are left open and `base` (key, shade) fills the rest.
+    Every quad sits on one shared grid, so there are no stacked faces (no z-fighting) and no T-junctions."""
+    u0, u1, z0, z1 = rect
+    us, zs = {round(u0, 5), round(u1, 5)}, {round(z0, 5), round(z1, 5)}
+    for r in [i[0] for i in inserts] + list(holes):
+        us.update(round(min(max(v, u0), u1), 5) for v in r[:2])
+        zs.update(round(min(max(v, z0), z1), 5) for v in r[2:])
+    us, zs = sorted(us), sorted(zs)
+    for a, b in zip(us, us[1:]):
+        for c, e in zip(zs, zs[1:]):
+            cu, cz = (a + b) / 2, (c + e) / 2
+            if any(h[0] < cu < h[1] and h[2] < cz < h[3] for h in holes):
+                continue
+            key, shade = base
+            for r, k, sh in inserts:
+                if r[0] < cu < r[1] and r[2] < cz < r[3]:
+                    key, shade = k, sh
+                    break
+            m.poly(((a, c, d), (b, c, d), (b, e, d), (a, e, d)), key, shade, T=F.T, jit=jit)
+
+
+REVEAL = 0.3  # how far glass and doors sit back inside the wall opening
+
+
+def opening(m, F, r, holes, key, depth=REVEAL):
+    """Registers r as a hole in the wall and lines its sides (the reveal) back to the recessed pane."""
+    holes.append(r)
+    u0, u1, z0, z1 = r
+    d = -depth
+    lquad(m, F, [(u0, z0, d), (u0, z0, 0), (u0, z1, 0), (u0, z1, d)], (1, 0, 0), key, -0.06)
+    lquad(m, F, [(u1, z0, d), (u1, z0, 0), (u1, z1, 0), (u1, z1, d)], (-1, 0, 0), key, -0.06)
+    lquad(m, F, [(u0, z0, d), (u1, z0, d), (u1, z0, 0), (u0, z0, 0)], (0, 1, 0), key, 0.04)
+    lquad(m, F, [(u0, z1, d), (u1, z1, d), (u1, z1, 0), (u0, z1, 0)], (0, -1, 0), key, -0.14)
+    return d
+
+
+PANE = 0.12  # stand-alone parts (no wall to cut): pane distance in front of the wall they are stuck on
+
+
 # --- facade parts ----------------------------------------------------------------------------------
 class WinStyle:
     def __init__(self, frame="trim_white", sill="trim_white", lintel="trim_white", shutter=None, bars="cross",
@@ -55,35 +104,44 @@ class WinStyle:
         self.curtain, self.planter, self.glass, self.pediment = curtain, planter, glass, pediment
 
 
-def window(m, rng, F, u, z0, w, h, st):
-    t = 0.28
-    fquad(m, F, u - w / 2, u + w / 2, z0, z0 + h, 0.04, st.glass, rng.uniform(-0.08, 0.08))
-    fquad(m, F, u - w / 2 + 0.15, u - w / 2 + w * 0.35, z0 + h * 0.55, z0 + h - 0.15, 0.06, "glass_light", -0.15)  # sky reflection
+def window(m, rng, F, u, z0, w, h, st, holes=None):
+    """Window centred at u. With `holes` (a list) the wall gets an opening and the glass sits REVEAL back
+    inside it; without (stand-alone part) the glass sits PANE in front of whatever wall it is put on.
+    Glass, sky reflection and curtain are tiled side by side in one plane, never stacked."""
+    t, fd = 0.28, 0.3
+    r = (u - w / 2, u + w / 2, z0, z0 + h)
+    dg = opening(m, F, r, holes, st.frame) if holes is not None else PANE
+    inserts = [((u - w / 2 + 0.15, u - w / 2 + w * 0.35, z0 + h * 0.55, z0 + h - 0.15), "glass_light", -0.15)]  # sky reflection
+    glass_shade = rng.uniform(-0.08, 0.08)
     if rng.random() < st.curtain:
         cz = z0 + h * rng.uniform(0.55, 0.75)
-        fquad(m, F, u - w / 2, u + w / 2, cz, z0 + h, 0.05, "curtain", -0.1)
+        inserts.append(((u - w / 2, u + w / 2, cz, z0 + h), "curtain", -0.1))
+    tile_rect(m, F, r, dg, (st.glass, glass_shade), inserts)
     fk = st.frame
-    fbox(m, F, u - w / 2 - t, u - w / 2, z0 - t, z0 + h + t, 0, 0.22, fk)
-    fbox(m, F, u + w / 2, u + w / 2 + t, z0 - t, z0 + h + t, 0, 0.22, fk)
-    fbox(m, F, u - w / 2, u + w / 2, z0 + h, z0 + h + t, 0, 0.22, fk)
-    fbox(m, F, u - w / 2, u + w / 2, z0 - t, z0, 0, 0.22, fk)
-    if st.bars in ("cross", "vert"):
-        fbox(m, F, u - 0.08, u + 0.08, z0, z0 + h, 0, 0.12, fk)
+    fbox(m, F, u - w / 2 - t, u - w / 2, z0 - t, z0 + h + t, 0, fd, fk)
+    fbox(m, F, u + w / 2, u + w / 2 + t, z0 - t, z0 + h + t, 0, fd, fk)
+    fbox(m, F, u - w / 2, u + w / 2, z0 + h, z0 + h + t, 0, fd, fk)
+    fbox(m, F, u - w / 2, u + w / 2, z0 - t, z0, 0, fd, fk)
+    zt = z0 + h * (0.62 if st.bars == "cross" else 0.5)
+    if st.bars in ("cross", "vert"):  # glazing bars stand on the glass; the upright stops at the cross bar
+        spans = ((z0, zt - 0.09), (zt + 0.09, z0 + h)) if st.bars == "cross" else ((z0, z0 + h),)
+        for a, b in spans:
+            fbox(m, F, u - 0.08, u + 0.08, a, b, dg, dg + 0.14, fk)
     if st.bars in ("cross", "sash"):
-        zt = z0 + h * (0.62 if st.bars == "cross" else 0.5)
-        fbox(m, F, u - w / 2, u + w / 2, zt - 0.09, zt + 0.09, 0, 0.14, fk)
+        fbox(m, F, u - w / 2, u + w / 2, zt - 0.09, zt + 0.09, dg, dg + 0.16, fk)
     fbox(m, F, u - w / 2 - 0.55, u + w / 2 + 0.55, z0 - t - 0.32, z0 - t, 0, 0.62, st.sill, shades={"+y": 0.08})
     if st.pediment:
         top = z0 + h + t
-        m.poly(((u - w / 2 - 0.7, top, 0.3), (u + w / 2 + 0.7, top, 0.3), (u, top + 1.1, 0.3)), st.lintel, 0.05, T=F.T)
-        fbox(m, F, u - w / 2 - 0.7, u + w / 2 + 0.7, top - 0.05, top + 0.1, 0, 0.42, st.lintel)
+        pd = 0.6
+        m.poly(((u - w / 2 - 0.7, top, pd), (u + w / 2 + 0.7, top, pd), (u, top + 1.1, pd)), st.lintel, 0.05, T=F.T)
+        fbox(m, F, u - w / 2 - 0.7, u + w / 2 + 0.7, top - 0.05, top + 0.1, 0, 0.72, st.lintel)
         for side in (-1, 1):
-            p0, p1 = (u + side * (w / 2 + 0.7), top, 0.3), (u, top + 1.1, 0.3)
+            p0, p1 = (u + side * (w / 2 + 0.7), top, pd), (u, top + 1.1, pd)
             q0, q1 = (p0[0], p0[1], 0.0), (p1[0], p1[1], 0.0)
             pts = (p0, p1, q1, q0) if side < 0 else (p1, p0, q0, q1)
             m.poly(pts, st.lintel, 0.1, T=F.T)
     elif st.lintel:
-        fbox(m, F, u - w / 2 - 0.45, u + w / 2 + 0.45, z0 + h + t, z0 + h + t + 0.5, 0, 0.32, st.lintel, shades={"+y": 0.06})
+        fbox(m, F, u - w / 2 - 0.45, u + w / 2 + 0.45, z0 + h + t, z0 + h + t + 0.5, 0, 0.42, st.lintel, shades={"+y": 0.06})
     if st.shutter:
         sw = w * 0.5
         for side in (-1, 1):
@@ -91,7 +149,7 @@ def window(m, rng, F, u, z0, w, h, st):
             u0, u1 = (a - sw, a) if side < 0 else (a, a + sw)
             n = 6
             for k in range(n):  # louvres: alternating steps
-                fbox(m, F, u0, u1, z0 + h * k / n, z0 + h * (k + 1) / n, 0, 0.16 if k % 2 else 0.22, st.shutter, -0.04 * (k % 2))
+                fbox(m, F, u0, u1, z0 + h * k / n, z0 + h * (k + 1) / n, 0, 0.26 if k % 2 else 0.34, st.shutter, -0.04 * (k % 2))
     if st.planter and rng.random() < st.planter:
         pz = z0 - t - 0.32
         fbox(m, F, u - w / 2, u + w / 2, pz - 0.85, pz, 0.05, 0.85, "roof_orange", -0.05)
@@ -102,26 +160,31 @@ def window(m, rng, F, u, z0, w, h, st):
             m.ico(rng.uniform(0.3, 0.42), key, T=TRS(c), rng=rng, jit_amt=0.15, squash=0.9)
 
 
-def door(m, rng, F, u, w, h, key, frame="trim_white", z0=1.0, fanlight=True, canopy=None, step="concrete"):
-    fquad(m, F, u - w / 2, u + w / 2, z0, z0 + h, 0.04, key)
+def door(m, rng, F, u, w, h, key, frame="trim_white", z0=1.0, fanlight=True, canopy=None, step="concrete", holes=None):
+    r = (u - w / 2, u + w / 2, z0, z0 + h)
+    dd = opening(m, F, r, holes, frame) if holes is not None else PANE
+    fquad(m, F, *r, dd, key)
     pw, ph = w * 0.32, h * 0.32
     for i in (-1, 1):  # raised panels
         for j, (pz0, pz1) in enumerate(((z0 + h * 0.1, z0 + h * 0.42), (z0 + h * 0.52, z0 + h * 0.9))):
-            fbox(m, F, u + i * w * 0.25 - pw / 2, u + i * w * 0.25 + pw / 2, pz0, pz1, 0.04, 0.12, key, 0.05)
-    fbox(m, F, u + w * 0.32, u + w * 0.42, z0 + h * 0.46, z0 + h * 0.52, 0.04, 0.25, "gold", 0.1)
+            fbox(m, F, u + i * w * 0.25 - pw / 2, u + i * w * 0.25 + pw / 2, pz0, pz1, dd, dd + 0.12, key, 0.05)
+    fbox(m, F, u + w * 0.32, u + w * 0.42, z0 + h * 0.46, z0 + h * 0.52, dd, dd + 0.24, "gold", 0.1)
     t = 0.35
     top = z0 + h
     if fanlight:
-        fquad(m, F, u - w / 2, u + w / 2, top + t, top + t + 1.1, 0.04, "glass")
-        fbox(m, F, u - w / 2, u + w / 2, top, top + t, 0, 0.25, frame)
+        fr = (u - w / 2, u + w / 2, top + t, top + t + 1.1)
+        fl = opening(m, F, fr, holes, frame) if holes is not None else PANE
+        fquad(m, F, *fr, fl, "glass")
+        fbox(m, F, u - w / 2, u + w / 2, top, top + t, 0, 0.3, frame)
         top += t + 1.1
-    fbox(m, F, u - w / 2 - t, u - w / 2, z0, top + t, 0, 0.3, frame)
-    fbox(m, F, u + w / 2, u + w / 2 + t, z0, top + t, 0, 0.3, frame)
+    fbox(m, F, u - w / 2 - t, u - w / 2, z0, top, 0, 0.3, frame)  # posts stop under the head
+    fbox(m, F, u + w / 2, u + w / 2 + t, z0, top, 0, 0.3, frame)
     fbox(m, F, u - w / 2 - t - 0.2, u + w / 2 + t + 0.2, top, top + t + 0.2, 0, 0.4, frame)
-    if step:
-        fbox(m, F, u - w / 2 - 0.7, u + w / 2 + 0.7, 0, z0, 0, 1.5, step, shades={"+y": 0.05})
+    if step:  # on a building the step starts at the plinth face, so its top never lies on the plinth top
+        s0 = 0.3 if holes is not None else 0.0
+        fbox(m, F, u - w / 2 - 0.7, u + w / 2 + 0.7, 0, z0, s0, 1.5, step, shades={"+y": 0.05})
         if z0 > 0.6:
-            fbox(m, F, u - w / 2 - 0.5, u + w / 2 + 0.5, 0, z0 * 0.5, 1.5, 2.3, step, back=True, shades={"+y": 0.05})
+            fbox(m, F, u - w / 2 - 0.5, u + w / 2 + 0.5, 0, z0 * 0.5, 1.5, 2.3, step, shades={"+y": 0.05})
     if canopy:
         cz = top + t + 0.3
         m.poly(((u - w / 2 - 1.1, cz + 0.8, 0), (u + w / 2 + 1.1, cz + 0.8, 0), (u + w / 2 + 1.1, cz, 2.0), (u - w / 2 - 1.1, cz, 2.0)), canopy, 0.05, T=F.T)
@@ -147,28 +210,39 @@ def awning(m, F, u0, u1, z_top, drop=2.0, out=4.0, keys=("awning_yellow", "trim_
         m.tube(F.at(u, z_top - drop - 0.6, 0.0), F.at(u, z_top - drop + 0.05, out - 0.15), 0.07, 4, "metal_dark")
 
 
-def shopfront(m, rng, F, u0, u1, z0, z1, awn_keys, sign_key="trim_dark", frame="trim_dark"):
-    fbox(m, F, u0, u1, z0, z0 + 1.3, 0, 0.35, frame, shades={"+y": 0.05})
-    fquad(m, F, u0, u1, z0 + 1.3, z1, 0.05, "glass", 0.04)
-    for k in range(3):  # shelves and goods behind the glass
-        fquad(m, F, u0 + 0.5, u1 - 0.5, z0 + 2.2 + k * 1.5, z0 + 2.35 + k * 1.5, 0.08, "trim_cream", -0.2)
-    n = max(2, int((u1 - u0) / 3.5))
-    for k in range(n + 1):
-        u = u0 + (u1 - u0) * k / n
-        fbox(m, F, u - 0.18, u + 0.18, z0 + 1.3, z1, 0, 0.25, frame)
+def shopfront(m, rng, F, u0, u1, z0, z1, awn_keys, sign_key="trim_dark", frame="trim_dark", holes=None):
+    """Two display windows either side of a glazed door. Panes are recessed into wall openings
+    when `holes` is given, otherwise they sit PANE in front (stand-alone part)."""
     door_u = (u0 + u1) / 2
-    fquad(m, F, door_u - 1.6, door_u + 1.6, z0, z1 - 1.0, 0.1, "glass_light", -0.1)
-    for s in (-1, 1):
-        fbox(m, F, door_u + s * 1.6 - 0.2, door_u + s * 1.6 + 0.2, z0, z1 - 0.9, 0, 0.3, frame)
-    fbox(m, F, door_u - 1.8, door_u + 1.8, z1 - 1.0, z1 - 0.7, 0, 0.3, frame)
+    dl, dr = door_u - 2.0, door_u + 2.0  # outer edges of the door posts
+    for a, b in ((u0, dl), (dr, u1)):
+        fbox(m, F, a, b, z0, z0 + 1.3, 0, 0.35, frame, shades={"+y": 0.05})  # stall riser
+        r = (a, b, z0 + 1.3, z1)
+        dg = opening(m, F, r, holes, frame) if holes is not None else PANE
+        shelves = [((a + 0.5, b - 0.5, z0 + 2.2 + k * 1.5, z0 + 2.35 + k * 1.5), "trim_cream", -0.2) for k in range(3)]
+        tile_rect(m, F, r, dg, ("glass", 0.04), shelves)  # goods shelves tiled into the glass, not over it
+        n = max(1, int((b - a) / 3.5))
+        for k in range(1, n):
+            u = a + (b - a) * k / n
+            fbox(m, F, u - 0.18, u + 0.18, z0 + 1.3, z1, dg, 0.3, frame)
+    dr_ = (door_u - 1.6, door_u + 1.6, z0, z1 - 1.0)
+    dd = opening(m, F, dr_, holes, frame) if holes is not None else PANE
+    fquad(m, F, *dr_, dd, "glass_light", -0.1)
+    tr = (door_u - 1.6, door_u + 1.6, z1 - 0.7, z1)
+    dt = opening(m, F, tr, holes, frame) if holes is not None else PANE
+    fquad(m, F, *tr, dt, "glass", 0.04)
+    for s in (-1, 1):  # door posts, just outside the door opening
+        a, b = (dl, door_u - 1.6) if s < 0 else (door_u + 1.6, dr)
+        fbox(m, F, a, b, z0, z1, 0, 0.36, frame)
+    fbox(m, F, door_u - 1.6, door_u + 1.6, z1 - 1.0, z1 - 0.7, 0, 0.36, frame)
     fbox(m, F, u0 - 0.9, u0, z0 - 1.0, z1 + 2.4, 0, 0.55, frame, shades={"+y": 0.05})
     fbox(m, F, u1, u1 + 0.9, z0 - 1.0, z1 + 2.4, 0, 0.55, frame, shades={"+y": 0.05})
-    fbox(m, F, u0 - 0.9, u1 + 0.9, z1, z1 + 2.4, 0, 0.5, sign_key, shades={"+y": 0.05})
+    fbox(m, F, u0, u1, z1, z1 + 2.4, 0, 0.5, sign_key, shades={"+y": 0.05})
     fbox(m, F, u0 - 1.1, u1 + 1.1, z1 + 2.4, z1 + 2.8, 0, 0.75, frame, shades={"+y": 0.08})
     x = u0 + 1.5
     while x < u1 - 2.5:  # abstract sign lettering
         lw = rng.uniform(0.6, 1.2)
-        fbox(m, F, x, x + lw, z1 + 0.7, z1 + 1.7, 0.5, 0.6, rng.choice(("trim_white", "awning_yellow")), 0.1)
+        fbox(m, F, x, x + lw, z1 + 0.7, z1 + 1.7, 0.5, 0.66, rng.choice(("trim_white", "awning_yellow")), 0.1)
         x += lw + 0.35
     awning(m, F, u0 + 0.2, u1 - 0.2, z1 - 0.2, keys=awn_keys)
 
@@ -176,18 +250,19 @@ def shopfront(m, rng, F, u0, u1, z0, z1, awn_keys, sign_key="trim_dark", frame="
 def balcony(m, F, u, z, w, depth=2.4, key="concrete", rail="metal_dark"):
     fbox(m, F, u - w / 2, u + w / 2, z - 0.45, z, 0, depth, key, shades={"+y": 0.05, "-y": -0.15})
     rh = 2.4
-    fbox(m, F, u - w / 2, u + w / 2, z + rh - 0.15, z + rh, depth - 0.25, depth - 0.05, rail, back=True)
-    fbox(m, F, u - w / 2, u + w / 2, z + 0.25, z + 0.4, depth - 0.22, depth - 0.08, rail, back=True)
+    fbox(m, F, u - w / 2 + 0.2, u + w / 2 - 0.2, z + rh - 0.15, z + rh, depth - 0.25, depth - 0.05, rail, back=True)
+    fbox(m, F, u - w / 2 + 0.2, u + w / 2 - 0.2, z + 0.25, z + 0.4, depth - 0.22, depth - 0.08, rail, back=True)
     n = max(3, int(w / 0.7))
-    for k in range(n + 1):
+    for k in range(1, n):  # balusters between the rails, not through them
         pu = u - w / 2 + 0.1 + (w - 0.2) * k / n
-        fbox(m, F, pu - 0.06, pu + 0.06, z, z + rh, depth - 0.2, depth - 0.1, rail, back=True)
+        for a, b in ((z, z + 0.25), (z + 0.4, z + rh - 0.15)):
+            fbox(m, F, pu - 0.06, pu + 0.06, a, b, depth - 0.2, depth - 0.1, rail, back=True)
     for s in (-1, 1):
         su = u + s * (w / 2 - 0.1)
-        fbox(m, F, su - 0.08, su + 0.08, z + rh - 0.15, z + rh, 0, depth, rail)
-        for k in range(1, 4):
-            pd = depth * k / 4
-            fbox(m, F, su - 0.06, su + 0.06, z, z + rh, pd - 0.05, pd + 0.05, rail, back=True)
+        fbox(m, F, su - 0.1, su + 0.1, z + rh - 0.15, z + rh + 0.12, 0, depth, rail)
+        for k in range(2, 5):  # (none near the wall, where window sills stick out)
+            pd = depth * k / 4 - (0.1 if k == 4 else 0.0)
+            fbox(m, F, su - 0.06, su + 0.06, z, z + rh - 0.15, pd - 0.05, pd + 0.05, rail, back=True)
     for k, x in enumerate((-0.25, 0.25)):  # potted plants
         c = F.at(u + x * w, z + 0.5, depth * 0.55)
         m.cyl(0.4, 0.3, 0.7, 6, "roof_orange", T=TRS(c - Vector((0, 0, 0.5))))
@@ -196,25 +271,29 @@ def balcony(m, F, u, z, w, depth=2.4, key="concrete", rail="metal_dark"):
 
 def ac_unit(m, F, u, z, d0=0.25):
     fbox(m, F, u - 1.25, u + 1.25, z, z + 1.55, d0, d0 + 1.05, "metal_light", shades={"+y": 0.05, "-x": -0.05})
-    T = F.T @ Matrix.Translation((u + 0.35, z + 0.78, d0 + 1.03))
-    m.cyl(0.6, 0.6, 0.06, 10, "metal_dark", T=T)
-    for k in range(4):
-        fbox(m, F, u - 0.3, u + 1.0, z + 0.3 + k * 0.33, z + 0.36 + k * 0.33, d0 + 1.05, d0 + 1.12, "metal", back=True)
+    T = F.T @ Matrix.Translation((u + 0.35, z + 0.78, d0 + 0.95))
+    m.cyl(0.6, 0.6, 0.22, 10, "metal_dark", T=T)  # fan face 0.12 proud of the casing
+    for k in range(4):  # grille bars 0.1 in front of the fan
+        fbox(m, F, u - 0.3, u + 1.0, z + 0.3 + k * 0.33, z + 0.36 + k * 0.33, d0 + 1.05, d0 + 1.35, "metal")
     for k in range(3):
-        fbox(m, F, u - 1.1, u - 0.55, z + 0.35 + k * 0.35, z + 0.45 + k * 0.35, d0 + 1.05, d0 + 1.1, "metal_dark", back=True)
+        fbox(m, F, u - 1.1, u - 0.55, z + 0.35 + k * 0.35, z + 0.45 + k * 0.35, d0 + 1.05, d0 + 1.2, "metal_dark")
     for s in (-0.9, 0.9):
         fbox(m, F, u + s - 0.08, u + s + 0.08, z - 0.4, z, 0, d0 + 1.0, "metal_dark")
-    fbox(m, F, u - 1.45, u - 1.3, z - 3.0, z + 0.5, 0, 0.18, "trim_white")
+    fbox(m, F, u - 1.45, u - 1.3, z - 1.2, z + 0.5, 0, 0.4, "trim_white")  # short drip pipe, stops above the window below
 
 
 def drainpipe(m, F, u, z_top, key="metal_dark"):
-    fbox(m, F, u - 0.17, u + 0.17, 0.4, z_top, 0.12, 0.46, key)
-    fbox(m, F, u - 0.3, u + 0.3, z_top - 0.6, z_top + 0.1, 0.05, 0.6, key)
-    fbox(m, F, u - 0.22, u + 0.22, 0.0, 0.45, 0.12, 0.9, key)
-    z = 2.5
+    """Pipe in lengths between brackets (no face runs inside another), hopper on top, shoe at the foot."""
+    fbox(m, F, u - 0.32, u + 0.32, z_top - 0.6, z_top + 0.1, 0.05, 0.62, key)  # hopper
+    fbox(m, F, u - 0.3, u + 0.3, 0.0, 0.45, 0.12, 0.9, key)  # shoe
+    z, cuts = 2.5, [0.45]
     while z < z_top - 1:
-        fbox(m, F, u - 0.24, u + 0.24, z, z + 0.18, 0.0, 0.52, key, 0.05)
+        fbox(m, F, u - 0.21, u + 0.21, z, z + 0.18, 0.0, 0.6, key, 0.05)
+        cuts += [z, z + 0.18]
         z += 3.5
+    cuts.append(z_top - 0.6)
+    for a, b in zip(cuts[0::2], cuts[1::2]):
+        fbox(m, F, u - 0.17, u + 0.17, a, b, 0.12, 0.46, key)
 
 
 def sat_dish(m, T, r=1.3):
@@ -261,8 +340,9 @@ def chimney(m, x, y, z0, z1, w=2.4, d=1.7, key="wall_brick", pots=2, cap="concre
     m.box(x - w / 2 - 0.25, x + w / 2 + 0.25, y - d / 2 - 0.25, y + d / 2 + 0.25, z1, z1 + 0.35, cap, 0.05)
     for k in range(pots):
         px = x + (k - (pots - 1) / 2) * (w / max(pots, 1)) * 0.9
-        m.cyl(0.36, 0.3, 1.1, 7, "roof_orange", T=TRS((px, y, z1 + 0.35)))
-        m.cyl(0.4, 0.4, 0.18, 7, "roof_orange", T=TRS((px, y, z1 + 1.3)), shade=0.05)
+        up = 0.25 * (k % 2)  # neighbouring pots at different heights: rims never share a plane
+        m.cyl(0.36, 0.3, 1.0 + up, 7, "roof_orange", T=TRS((px, y, z1 + 0.35)))  # top hidden inside the rim
+        m.cyl(0.4, 0.4, 0.18, 7, "roof_orange", T=TRS((px, y, z1 + 1.3 + up)), shade=0.05)
     return Vector((x, y, z1 + 0.35))
 
 
@@ -306,8 +386,9 @@ def hip_roof(m, W, D, z0, h, o, key, fascia="trim_white", band=1.1):
 def gable_roof(m, W, D, z0, h, o, key, wall_key, fascia="trim_white", band=1.1, side_o=0.8):
     X, Y = W / 2 + side_o, D / 2 + o
     thick = 0.5
-    for sgn in (-1, 1):  # front and back slopes
-        pts = [(-X, sgn * Y, z0), (X, sgn * Y, z0), (X, 0, z0 + h), (-X, 0, z0 + h)]
+    for sgn in (-1, 1):  # front and back slopes (back one 0.12 longer each end: end faces never coplanar)
+        Xs = X + (0.12 if sgn > 0 else 0.0)
+        pts = [(-Xs, sgn * Y, z0), (Xs, sgn * Y, z0), (Xs, 0, z0 + h), (-Xs, 0, z0 + h)]
         if sgn > 0:
             pts = [pts[1], pts[0], pts[3], pts[2]]
         bm = bmesh.new()
@@ -322,7 +403,7 @@ def gable_roof(m, W, D, z0, h, o, key, wall_key, fascia="trim_white", band=1.1, 
             bm.faces.new((b[i], b[j], a[j], a[i]))
         bands(bm, (0, 0, 1), z0 + band, band, int(h / band))
         m.add_bm(bm, key, keyfn=lambda f: fascia if f.normal.z < 0.3 and abs(f.normal.x) < 0.5 else None, shadefn=banded(z0, band), jit=0.03)
-    m.tube((-X, 0, z0 + h + 0.1), (X, 0, z0 + h + 0.1), 0.35, 4, key, shade=-0.1)
+    m.tube((-X - 0.3, 0, z0 + h + 0.1), (X + 0.3, 0, z0 + h + 0.1), 0.35, 4, key, shade=-0.1)
     gh = h * (D / 2) / Y
     for sx in (-1, 1):  # gable end walls
         x = sx * W / 2
@@ -334,7 +415,7 @@ def gable_roof(m, W, D, z0, h, o, key, wall_key, fascia="trim_white", band=1.1, 
 
 
 def flat_roof(m, rng, W, D, z0, wall_key, coping="trim_white", parapet=1.4, extras=True):
-    m.box(-W / 2 + 0.3, W / 2 - 0.3, -D / 2 + 0.3, D / 2 - 0.3, z0 - 0.4, z0 + 0.1, "roof_slate", skip=("-z",))
+    m.box(-W / 2 + 0.3, W / 2 - 0.3, -D / 2 + 0.3, D / 2 - 0.3, z0 - 0.2, z0 + 0.4, "roof_slate", skip=("-z",))  # well clear of the wall top
     t = 0.6
     for (x0, x1, y0, y1) in ((-W / 2, W / 2, -D / 2, -D / 2 + t), (-W / 2, W / 2, D / 2 - t, D / 2), (-W / 2, -W / 2 + t, -D / 2 + t, D / 2 - t), (W / 2 - t, W / 2, -D / 2 + t, D / 2 - t)):
         m.box(x0, x1, y0, y1, z0, z0 + parapet, wall_key, skip=("-z",))
@@ -347,7 +428,7 @@ def flat_roof(m, rng, W, D, z0, wall_key, coping="trim_white", parapet=1.4, extr
         m.box(hx - 2.2, hx + 2.2, hy - 1.8, hy + 1.8, z0, z0 + 4.2, wall_key, skip=("-z",))  # stair hut
         m.box(hx - 2.5, hx + 2.5, hy - 2.1, hy + 2.1, z0 + 4.2, z0 + 4.6, coping, 0.05)
         F = Facade((hx, hy - 1.8, 0), (1, 0, 0), (0, -1, 0))
-        fquad(m, F, -0.9, 0.9, z0, z0 + 3.2, 0.04, "door_wood", -0.05)
+        fbox(m, F, -0.9, 0.9, z0 + 0.1, z0 + 3.2, 0, 0.15, "door_wood", -0.05)
         for k in range(2):  # vents
             vx, vy = -W * 0.25 + k * 3, -D * 0.1
             m.cyl(0.35, 0.35, 1.6, 6, "metal", T=TRS((vx, vy, z0)))
@@ -356,14 +437,19 @@ def flat_roof(m, rng, W, D, z0, wall_key, coping="trim_white", parapet=1.4, extr
 
 
 # --- buildings -------------------------------------------------------------------------------------
-def quoins(m, F, width, z0, z1, key, size=1.0):
+def quoins(m, F, width, z0, z1, key, size=1.0, keepout=()):
+    """Corner stones up both edges; blocks are trimmed back from `keepout` rects (shutters) so they never sit inside them."""
     z, k = z0, 0
     while z + size * 0.6 < z1:
         long = k % 2 == 0
         for side in (-1, 1):
             u = side * width / 2
             u0, u1 = (u - (1.6 if long else 1.0), u) if side > 0 else (u, u + (1.6 if long else 1.0))
-            fbox(m, F, u0, u1, z, z + size * 0.85, 0, 0.14, key, 0.03 * (k % 2))
+            for (a, b, c, e) in keepout:
+                if c < z + size * 0.85 and e > z and a < u1 and b > u0:
+                    u0, u1 = (max(u0, b + 0.15), u1) if side > 0 else (u0, min(u1, a - 0.15))
+            if u1 - u0 > 0.3:
+                fbox(m, F, u0, u1, z, z + size * 0.85, 0, 0.12, key, 0.03 * (k % 2))
         z += size
         k += 1
 
@@ -379,9 +465,13 @@ def building(name, W, D, floors, fh, wall, trim, roof, roof_key, *, roof_h=8.0, 
     side_style = side_style or WinStyle(style.frame, style.sill, style.lintel, None, style.bars, style.curtain, 0.0, style.glass)
     plinth = 1.0
     H = plinth + floors * fh
-    m.box(-W / 2 - 0.3, W / 2 + 0.3, -D / 2 - 0.3, D / 2 + 0.3, 0, plinth, plinth_key, skip=("-z",))
-    m.box(-W / 2, W / 2, -D / 2, D / 2, plinth, H, wall, skip=("-z",), shades={"+x": -0.04, "-x": -0.02, "+y": -0.06})
+    m.box(-W / 2 - 0.3, W / 2 + 0.3, -D / 2 - 0.3, D / 2 + 0.3, 0, plinth, plinth_key, skip=("-z", "+z"))
+    for (x0, x1, y0, y1) in ((-W / 2 - 0.3, W / 2 + 0.3, -D / 2 - 0.3, -D / 2), (-W / 2 - 0.3, W / 2 + 0.3, D / 2, D / 2 + 0.3),
+                             (-W / 2 - 0.3, -W / 2, -D / 2, D / 2), (W / 2, W / 2 + 0.3, -D / 2, D / 2)):  # plinth top: a ring round the walls
+        m.poly(((x0, y0, plinth), (x1, y0, plinth), (x1, y1, plinth), (x0, y1, plinth)), plinth_key, 0.0)
+    m.box(-W / 2, W / 2, -D / 2, D / 2, plinth, H, wall, skip=("-z", "-x", "+x", "-y", "+y"))  # top; sides tiled below
     F = facades(W, D)
+    holes = {face: [] for face in F}
     if courses:
         for k in range(1, floors):
             z = plinth + k * fh
@@ -396,11 +486,8 @@ def building(name, W, D, floors, fh, wall, trim, roof, roof_key, *, roof_h=8.0, 
                 for k in range(n):
                     u = -width / 2 + 0.7 + k * (width - 1.4) / max(n - 1, 1)
                     fbox(m, Fc, u - 0.28, u + 0.28, H - 1.5, H - 0.9, 0, 0.4, trim, -0.03)
-    if quoin:
-        for face in ("front", "back"):
-            Fc, width = F[face]
-            quoins(m, Fc, width, plinth, H - 1.0, quoin)
     ww, wh = win
+    shutters = {face: [] for face in F}
     # windows on every floor
     for face, (Fc, width) in F.items():
         n = {"front": front_n, "back": back_n}.get(face, 0 if blank_sides else side_n)
@@ -414,18 +501,29 @@ def building(name, W, D, floors, fh, wall, trim, roof, roof_key, *, roof_h=8.0, 
                 if face == "front" and f == 0 and ground != "windows":
                     continue
                 if face == "back" and f == 0 and abs(u) < ww:
-                    door(m, rng, Fc, u, 3.4, 6.8, "door_wood", trim, z0=plinth, fanlight=False)
+                    door(m, rng, Fc, u, 3.4, 6.8, "door_wood", trim, z0=plinth, fanlight=False, holes=holes[face])
                     continue
-                window(m, rng, Fc, u, z0, ww, wh * (0.85 if f == 0 and face == "front" else 1.0), st)
+                hh = wh * (0.85 if f == 0 and face == "front" else 1.0)
+                window(m, rng, Fc, u, z0, ww, hh, st, holes=holes[face])
+                if st.shutter:
+                    shutters[face].append((u - ww - 0.28, u + ww + 0.28, z0, z0 + hh))
     Ff, _ = F["front"]
     if ground == "door":
-        door(m, rng, Ff, door_u, 3.6, 7.0, door_key, trim, z0=plinth, canopy=door_canopy)
+        door(m, rng, Ff, door_u, 3.6, 7.0, door_key, trim, z0=plinth, canopy=door_canopy, holes=holes["front"])
         for k in range(front_n):
             u = -W / 2 + W * (k + 0.5) / front_n
             if abs(u - door_u) > ww:
-                window(m, rng, Ff, u, plinth + fh * 0.25, ww, wh * 0.85, style)
+                window(m, rng, Ff, u, plinth + fh * 0.25, ww, wh * 0.85, style, holes=holes["front"])
     elif ground == "shop":
-        shopfront(m, rng, Ff, -W / 2 + 1.6, W / 2 - 1.6, plinth, plinth + fh * 0.72, awn, sign)
+        shopfront(m, rng, Ff, -W / 2 + 1.6, W / 2 - 1.6, plinth, plinth + fh * 0.72, awn, sign, holes=holes["front"])
+    if quoin:
+        for face in ("front", "back"):
+            Fc, width = F[face]
+            q0 = plinth + fh if (face == "front" and ground == "shop") else plinth  # not through the shop pilasters
+            quoins(m, Fc, width, q0, H - 1.0, quoin, keepout=shutters[face])
+    face_shade = {"front": 0.0, "right": -0.04, "back": -0.06, "left": -0.02}
+    for face, (Fc, width) in F.items():  # walls: one plane per side with the openings cut out
+        tile_rect(m, Fc, (-width / 2, width / 2, plinth, H), 0.0, (wall, face_shade[face]), holes=holes[face])
     for f in balconies:
         bw = balcony_w or (ww + 2.6)
         for k in range(front_n):
@@ -438,7 +536,7 @@ def building(name, W, D, floors, fh, wall, trim, roof, roof_key, *, roof_h=8.0, 
         ac_unit(m, Fc, u, plinth + f * fh + fh * 0.12)
     for (face, u) in drainpipes:
         Fc, width = F[face]
-        drainpipe(m, Fc, u * width / 2, H - 0.5)
+        drainpipe(m, Fc, u * width / 2, H - (1.7 if cornice else 0.5))  # hopper below the cornice
     for (face, f, u) in dishes:
         if face == "roof":
             continue
@@ -463,16 +561,19 @@ def building(name, W, D, floors, fh, wall, trim, roof, roof_key, *, roof_h=8.0, 
         depth = (dh + 2.0 + 0.6) / pitch + 0.5
         for k in range(dormers):
             x = (k - (dormers - 1) / 2) * (W / (dormers + 0.6))
-            m.box(x - dw / 2, x + dw / 2, yf, yf + depth, zb, zb + dh, wall, skip=("-z",))
+            m.box(x - dw / 2, x + dw / 2, yf, yf + depth, zb, zb + dh, wall, skip=("-z", "-y"))
             Fd = Facade((x, yf, 0), (1, 0, 0), (0, -1, 0))
-            window(m, rng, Fd, 0, zb + 0.9, 2.2, 2.6, WinStyle(style.frame, style.sill, None, None, "vert", 0.4, 0.0, style.glass))
+            dholes = []
+            window(m, rng, Fd, 0, zb + 0.9, 2.2, 2.6, WinStyle(style.frame, style.sill, None, None, "vert", 0.4, 0.0, style.glass), holes=dholes)
+            tile_rect(m, Fd, (-dw / 2, dw / 2, zb, zb + dh), 0.0, (wall, 0.0), holes=dholes)
             rz = zb + dh
             for s in (-1, 1):
-                pts = [(x + s * (dw / 2 + 0.5), yf - 0.5, rz - 0.1), (x + s * (dw / 2 + 0.5), yf + depth, rz - 0.1), (x, yf + depth, rz + 2.0), (x, yf - 0.5, rz + 2.0)]
+                e = 0.5 if s < 0 else 0.62  # stagger the two slab ends so they never share a plane
+                pts = [(x + s * (dw / 2 + 0.5), yf - e, rz - 0.1), (x + s * (dw / 2 + 0.5), yf + depth + e - 0.5, rz - 0.1), (x, yf + depth + e - 0.5, rz + 2.0), (x, yf - e, rz + 2.0)]
                 if s < 0:
                     pts = [pts[1], pts[0], pts[3], pts[2]]
                 slab(m, pts, 0.35, roof_key, jit=0.03)
-            m.poly(((x - dw / 2, yf - 0.02, rz), (x + dw / 2, yf - 0.02, rz), (x, yf - 0.02, rz + 1.9)), wall)
+            m.poly(((x - dw / 2, yf, rz), (x + dw / 2, yf, rz), (x, yf, rz + 1.9)), wall)
     tops = []
     for (cx, cy, pots) in chimneys:
         tops.append(chimney(m, cx, cy, H - 1.0, H + roof_h * (0.9 if roof != "flat" else 0) + 3.5, key="wall_brick" if wall != "wall_brick" else "trim_cream", pots=pots))
@@ -532,7 +633,7 @@ def Building_TerraceCream():
     return building("Building_TerraceCream", 18, 16, 2, 10, "wall_cream", "trim_white", "gable", "roof_red",
                     roof_h=7, win=(3.0, 5.0), front_n=2, side_n=0, back_n=2, door_key="door_red", door_u=-4.5,
                     style=WinStyle("trim_white", "trim_white", "trim_white", None, "sash", 0.6, 0.4),
-                    chimneys=((-8.4, 0, 3), (8.4, 0, 3)), aerial="chimney", dishes=(("front", 1, 6.5),),
+                    chimneys=((-8.4, 0, 3), (8.4, 0, 3)), aerial="chimney", dishes=(("front", 1, 7.4),),
                     drainpipes=(("front", 0.98),), dentils=False, cornice=False, door_canopy="roof_red", blank_sides=True)
 
 
@@ -549,7 +650,7 @@ def Building_BrickTerrace():
 def Building_CornerShop():
     return building("Building_CornerShop", 20, 16, 1, 12, "wall_mint", "trim_white", "flat", "roof_slate",
                     win=(3.0, 4.8), front_n=3, side_n=2, back_n=2, ground="shop", awn=("awning_green", "trim_white"),
-                    sign="awning_green", acs=(("right", 0, -3),), dentils=False, courses=False, roof_extras=False,
+                    sign="awning_green", acs=(("right", 0, 0.0),), dentils=False, courses=False, roof_extras=False,
                     dishes=(("roof", 5, 3),))
 
 

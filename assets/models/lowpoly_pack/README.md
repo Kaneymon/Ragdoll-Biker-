@@ -63,10 +63,22 @@ Set small decorative pieces (grass, flowers, ferns, pebbles, petals, wires, aeri
 props. Use `Default` or `PreciseConvexDecomposition` only where the bike rides on the
 surface: road tiles, pavements, paths, cliffs, boulders the player can jump.
 
+## Windows, doors and z-fighting
+
+Building windows, doors and shop windows sit in real openings cut into the wall. The glass and door
+leaves are set 0.3 studs back inside the opening, so no face lies on top of the wall. Glass, sky
+reflection, curtains and shop shelves are tiled side by side in one plane, never stacked. Every other
+overlay (frames, sills, shutters, quoins, pipes, AC units, balconies) stands at least about 0.1 studs
+clear of any face it covers, so nothing flickers at a distance.
+
+The stand-alone parts (`Part_Window`, `Part_WindowArched`, `Part_FrontDoor`, `Part_Shopfront`) have no
+wall of their own. Their glass sits 0.12 studs in front of the part's back plane. Put the part flush
+against your wall, not sunk into it.
+
 ## Tri counts
 
 All assets are under Roblox's 20,000-triangle MeshPart limit. Biggest: Building_ApartmentGrey
-11.4k, Building_CornerTerracotta 10.7k, Building_TownhouseOchre 8.9k. Trees are 0.4k–1.6k, props
+14.9k, Building_CornerTerracotta 13.2k, Building_TownhouseOchre 10.8k. Trees are 0.4k–1.6k, props
 mostly under 0.5k. `asset_index.json` lists every asset's category, triangles, size (studs) and parts.
 
 ## The assets

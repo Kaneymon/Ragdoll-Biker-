@@ -701,9 +701,9 @@
  },
  "Building_TownhouseOchre": {
   "cat": "Buildings",
-  "tris": 8868,
+  "tris": 10818,
   "size": [
-   26.4,
+   26.6,
    24.6,
    59.6
   ],
@@ -713,9 +713,9 @@
  },
  "Building_NarrowBlue": {
   "cat": "Buildings",
-  "tris": 4790,
+  "tris": 6206,
   "size": [
-   15.2,
+   15.4,
    21.6,
    53.7
   ],
@@ -725,9 +725,9 @@
  },
  "Building_RoseShop": {
   "cat": "Buildings",
-  "tris": 4976,
+  "tris": 6508,
   "size": [
-   24.4,
+   24.6,
    24.3,
    48.2
   ],
@@ -737,11 +737,11 @@
  },
  "Building_CornerTerracotta": {
   "cat": "Buildings",
-  "tris": 10660,
+  "tris": 13216,
   "size": [
-   32.4,
+   32.6,
    32.3,
-   57.0
+   57.2
   ],
   "parts": [
    "Building_CornerTerracotta"
@@ -749,9 +749,9 @@
  },
  "Building_TerraceCream": {
   "cat": "Buildings",
-  "tris": 1722,
+  "tris": 2082,
   "size": [
-   20.4,
+   20.6,
    19.8,
    35.8
   ],
@@ -761,9 +761,9 @@
  },
  "Building_BrickTerrace": {
   "cat": "Buildings",
-  "tris": 1684,
+  "tris": 2214,
   "size": [
-   20.3,
+   20.6,
    19.3,
    46.2
   ],
@@ -773,11 +773,11 @@
  },
  "Building_CornerShop": {
   "cat": "Buildings",
-  "tris": 1290,
+  "tris": 1670,
   "size": [
-   22.2,
+   22.4,
    20.8,
-   17.2
+   16.6
   ],
   "parts": [
    "Building_CornerShop"
@@ -785,9 +785,9 @@
  },
  "Building_ApartmentGrey": {
   "cat": "Buildings",
-  "tris": 11400,
+  "tris": 14920,
   "size": [
-   28.7,
+   29.2,
    25.1,
    69.2
   ],
@@ -821,11 +821,11 @@
  },
  "Part_ACUnit": {
   "cat": "BuildingParts",
-  "tris": 160,
+  "tris": 146,
   "size": [
    2.7,
-   1.4,
-   4.6
+   1.6,
+   2.8
   ],
   "parts": [
    "Part_ACUnit"
@@ -837,7 +837,7 @@
   "size": [
    2.9,
    2.2,
-   6.5
+   6.7
   ],
   "parts": [
    "Part_Chimney"
@@ -845,7 +845,7 @@
  },
  "Part_Window": {
   "cat": "BuildingParts",
-  "tris": 316,
+  "tris": 344,
   "size": [
    7.0,
    0.9,
@@ -857,10 +857,10 @@
  },
  "Part_WindowArched": {
   "cat": "BuildingParts",
-  "tris": 89,
+  "tris": 113,
   "size": [
    4.4,
-   0.6,
+   0.7,
    7.4
   ],
   "parts": [
@@ -869,7 +869,7 @@
  },
  "Part_FrontDoor": {
   "cat": "BuildingParts",
-  "tris": 152,
+  "tris": 150,
   "size": [
    5.8,
    2.3,
@@ -881,11 +881,11 @@
  },
  "Part_Balcony": {
   "cat": "BuildingParts",
-  "tris": 302,
+  "tris": 350,
   "size": [
    5.0,
    2.4,
-   2.9
+   3.0
   ],
   "parts": [
    "Part_Balcony"
@@ -905,7 +905,7 @@
  },
  "Part_Shopfront": {
   "cat": "BuildingParts",
-  "tris": 360,
+  "tris": 398,
   "size": [
    18.2,
    4.0,
@@ -917,7 +917,7 @@
  },
  "Part_Drainpipe": {
   "cat": "BuildingParts",
-  "tris": 80,
+  "tris": 130,
   "size": [
    0.6,
    0.9,
