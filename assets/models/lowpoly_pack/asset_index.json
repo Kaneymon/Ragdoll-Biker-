@@ -1,0 +1,1432 @@
+{
+ "PineTree_Tall": {
+  "cat": "Nature",
+  "tris": 1584,
+  "size": [
+   23.0,
+   22.5,
+   50.6
+  ],
+  "parts": [
+   "PineTree_Tall"
+  ]
+ },
+ "PineTree_Medium": {
+  "cat": "Nature",
+  "tris": 1146,
+  "size": [
+   17.2,
+   17.3,
+   34.6
+  ],
+  "parts": [
+   "PineTree_Medium"
+  ]
+ },
+ "PineTree_Small": {
+  "cat": "Nature",
+  "tris": 678,
+  "size": [
+   10.7,
+   10.8,
+   18.6
+  ],
+  "parts": [
+   "PineTree_Small"
+  ]
+ },
+ "PineTree_Young": {
+  "cat": "Nature",
+  "tris": 426,
+  "size": [
+   7.2,
+   7.4,
+   10.6
+  ],
+  "parts": [
+   "PineTree_Young"
+  ]
+ },
+ "PineTree_Snowy": {
+  "cat": "Nature",
+  "tris": 1392,
+  "size": [
+   20.1,
+   20.5,
+   44.6
+  ],
+  "parts": [
+   "PineTree_Snowy"
+  ]
+ },
+ "PineTree_SnowySmall": {
+  "cat": "Nature",
+  "tris": 702,
+  "size": [
+   12.8,
+   12.6,
+   22.6
+  ],
+  "parts": [
+   "PineTree_SnowySmall"
+  ]
+ },
+ "RoundTree_Large": {
+  "cat": "Nature",
+  "tris": 760,
+  "size": [
+   24.7,
+   24.6,
+   30.6
+  ],
+  "parts": [
+   "RoundTree_Large"
+  ]
+ },
+ "RoundTree_Small": {
+  "cat": "Nature",
+  "tris": 680,
+  "size": [
+   13.8,
+   13.4,
+   18.4
+  ],
+  "parts": [
+   "RoundTree_Small"
+  ]
+ },
+ "RoundTree_Autumn": {
+  "cat": "Nature",
+  "tris": 760,
+  "size": [
+   22.8,
+   20.2,
+   27.1
+  ],
+  "parts": [
+   "RoundTree_Autumn"
+  ]
+ },
+ "BirchTree": {
+  "cat": "Nature",
+  "tris": 688,
+  "size": [
+   12.9,
+   12.0,
+   29.8
+  ],
+  "parts": [
+   "BirchTree"
+  ]
+ },
+ "DeadTree": {
+  "cat": "Nature",
+  "tris": 424,
+  "size": [
+   7.8,
+   9.1,
+   14.5
+  ],
+  "parts": [
+   "DeadTree"
+  ]
+ },
+ "DeadShrub": {
+  "cat": "Nature",
+  "tris": 372,
+  "size": [
+   5.2,
+   5.7,
+   5.4
+  ],
+  "parts": [
+   "DeadShrub"
+  ]
+ },
+ "Bush_Large": {
+  "cat": "Nature",
+  "tris": 400,
+  "size": [
+   8.5,
+   9.5,
+   4.5
+  ],
+  "parts": [
+   "Bush_Large"
+  ]
+ },
+ "Bush_Small": {
+  "cat": "Nature",
+  "tris": 240,
+  "size": [
+   4.7,
+   4.7,
+   2.9
+  ],
+  "parts": [
+   "Bush_Small"
+  ]
+ },
+ "Bush_Flowering": {
+  "cat": "Nature",
+  "tris": 536,
+  "size": [
+   7.3,
+   8.1,
+   4.2
+  ],
+  "parts": [
+   "Bush_Flowering"
+  ]
+ },
+ "Bush_Berry": {
+  "cat": "Nature",
+  "tris": 504,
+  "size": [
+   5.9,
+   6.2,
+   3.6
+  ],
+  "parts": [
+   "Bush_Berry"
+  ]
+ },
+ "Hedge_Straight": {
+  "cat": "Nature",
+  "tris": 400,
+  "size": [
+   17.9,
+   4.0,
+   4.9
+  ],
+  "parts": [
+   "Hedge_Straight"
+  ]
+ },
+ "Grass_Tuft": {
+  "cat": "Nature",
+  "tris": 144,
+  "size": [
+   3.2,
+   2.9,
+   2.0
+  ],
+  "parts": [
+   "Grass_Tuft"
+  ]
+ },
+ "Grass_TuftTall": {
+  "cat": "Nature",
+  "tris": 234,
+  "size": [
+   3.4,
+   5.0,
+   3.6
+  ],
+  "parts": [
+   "Grass_TuftTall"
+  ]
+ },
+ "Grass_Patch": {
+  "cat": "Nature",
+  "tris": 756,
+  "size": [
+   4.1,
+   7.5,
+   2.3
+  ],
+  "parts": [
+   "Grass_Patch"
+  ]
+ },
+ "Grass_Dry": {
+  "cat": "Nature",
+  "tris": 198,
+  "size": [
+   2.9,
+   3.8,
+   3.0
+  ],
+  "parts": [
+   "Grass_Dry"
+  ]
+ },
+ "Reeds": {
+  "cat": "Nature",
+  "tris": 286,
+  "size": [
+   4.3,
+   5.7,
+   6.6
+  ],
+  "parts": [
+   "Reeds"
+  ]
+ },
+ "Flower_Daisy": {
+  "cat": "Nature",
+  "tris": 408,
+  "size": [
+   2.9,
+   3.1,
+   2.5
+  ],
+  "parts": [
+   "Flower_Daisy"
+  ]
+ },
+ "Flower_Buttercup": {
+  "cat": "Nature",
+  "tris": 412,
+  "size": [
+   2.6,
+   2.7,
+   2.6
+  ],
+  "parts": [
+   "Flower_Buttercup"
+  ]
+ },
+ "Flower_Tulip": {
+  "cat": "Nature",
+  "tris": 352,
+  "size": [
+   3.0,
+   2.2,
+   3.2
+  ],
+  "parts": [
+   "Flower_Tulip"
+  ]
+ },
+ "Flower_Bluebell": {
+  "cat": "Nature",
+  "tris": 652,
+  "size": [
+   2.6,
+   3.0,
+   2.5
+  ],
+  "parts": [
+   "Flower_Bluebell"
+  ]
+ },
+ "FlowerPatch_Mixed": {
+  "cat": "Nature",
+  "tris": 1436,
+  "size": [
+   6.9,
+   6.4,
+   3.2
+  ],
+  "parts": [
+   "FlowerPatch_Mixed"
+  ]
+ },
+ "Mushrooms": {
+  "cat": "Nature",
+  "tris": 568,
+  "size": [
+   2.6,
+   2.2,
+   1.8
+  ],
+  "parts": [
+   "Mushrooms"
+  ]
+ },
+ "Fern": {
+  "cat": "Nature",
+  "tris": 324,
+  "size": [
+   7.6,
+   7.5,
+   2.1
+  ],
+  "parts": [
+   "Fern"
+  ]
+ },
+ "TreeStump": {
+  "cat": "Nature",
+  "tris": 230,
+  "size": [
+   7.9,
+   7.5,
+   3.1
+  ],
+  "parts": [
+   "TreeStump"
+  ]
+ },
+ "TreeStump_Mossy": {
+  "cat": "Nature",
+  "tris": 330,
+  "size": [
+   7.9,
+   7.5,
+   3.4
+  ],
+  "parts": [
+   "TreeStump_Mossy"
+  ]
+ },
+ "Log_Long": {
+  "cat": "Nature",
+  "tris": 302,
+  "size": [
+   14.2,
+   3.3,
+   3.7
+  ],
+  "parts": [
+   "Log_Long"
+  ]
+ },
+ "Log_Short": {
+  "cat": "Nature",
+  "tris": 252,
+  "size": [
+   6.2,
+   3.0,
+   2.7
+  ],
+  "parts": [
+   "Log_Short"
+  ]
+ },
+ "Log_Mossy": {
+  "cat": "Nature",
+  "tris": 490,
+  "size": [
+   11.2,
+   3.2,
+   3.1
+  ],
+  "parts": [
+   "Log_Mossy"
+  ]
+ },
+ "LogPile": {
+  "cat": "Nature",
+  "tris": 1984,
+  "size": [
+   10.0,
+   9.8,
+   7.8
+  ],
+  "parts": [
+   "LogPile"
+  ]
+ },
+ "Boulder_Large": {
+  "cat": "Rocks",
+  "tris": 144,
+  "size": [
+   14.7,
+   11.6,
+   7.0
+  ],
+  "parts": [
+   "Boulder_Large"
+  ]
+ },
+ "Boulder_Tall": {
+  "cat": "Rocks",
+  "tris": 112,
+  "size": [
+   6.8,
+   6.7,
+   10.6
+  ],
+  "parts": [
+   "Boulder_Tall"
+  ]
+ },
+ "Boulder_Flat": {
+  "cat": "Rocks",
+  "tris": 120,
+  "size": [
+   16.3,
+   12.6,
+   3.5
+  ],
+  "parts": [
+   "Boulder_Flat"
+  ]
+ },
+ "Boulder_Cluster": {
+  "cat": "Rocks",
+  "tris": 616,
+  "size": [
+   19.0,
+   13.2,
+   6.8
+  ],
+  "parts": [
+   "Boulder_Cluster"
+  ]
+ },
+ "Boulder_Snowy": {
+  "cat": "Rocks",
+  "tris": 296,
+  "size": [
+   15.0,
+   10.1,
+   7.2
+  ],
+  "parts": [
+   "Boulder_Snowy"
+  ]
+ },
+ "RockCliff": {
+  "cat": "Rocks",
+  "tris": 2384,
+  "size": [
+   43.5,
+   18.2,
+   16.4
+  ],
+  "parts": [
+   "RockCliff"
+  ]
+ },
+ "RockCliff_Snowy": {
+  "cat": "Rocks",
+  "tris": 2616,
+  "size": [
+   47.9,
+   17.3,
+   21.4
+  ],
+  "parts": [
+   "RockCliff_Snowy"
+  ]
+ },
+ "RockPile_Scree": {
+  "cat": "Rocks",
+  "tris": 796,
+  "size": [
+   11.7,
+   12.1,
+   2.9
+  ],
+  "parts": [
+   "RockPile_Scree"
+  ]
+ },
+ "Rock_Meadow_A": {
+  "cat": "Rocks",
+  "tris": 96,
+  "size": [
+   3.9,
+   3.3,
+   2.1
+  ],
+  "parts": [
+   "Rock_Meadow_A"
+  ]
+ },
+ "Rock_Meadow_B": {
+  "cat": "Rocks",
+  "tris": 104,
+  "size": [
+   2.4,
+   2.3,
+   1.5
+  ],
+  "parts": [
+   "Rock_Meadow_B"
+  ]
+ },
+ "Rock_Meadow_C": {
+  "cat": "Rocks",
+  "tris": 184,
+  "size": [
+   6.5,
+   5.1,
+   1.5
+  ],
+  "parts": [
+   "Rock_Meadow_C"
+  ]
+ },
+ "Rock_Meadow_Big": {
+  "cat": "Rocks",
+  "tris": 112,
+  "size": [
+   8.9,
+   7.1,
+   4.0
+  ],
+  "parts": [
+   "Rock_Meadow_Big"
+  ]
+ },
+ "Pebbles": {
+  "cat": "Rocks",
+  "tris": 234,
+  "size": [
+   3.8,
+   4.8,
+   0.6
+  ],
+  "parts": [
+   "Pebbles"
+  ]
+ },
+ "Pebbles_Warm": {
+  "cat": "Rocks",
+  "tris": 238,
+  "size": [
+   6.0,
+   5.4,
+   0.6
+  ],
+  "parts": [
+   "Pebbles_Warm"
+  ]
+ },
+ "MountainPeak_Snowy": {
+  "cat": "Rocks",
+  "tris": 1375,
+  "size": [
+   420.0,
+   360.0,
+   264.0
+  ],
+  "parts": [
+   "MountainPeak_Snowy"
+  ]
+ },
+ "MountainRange_Snowy": {
+  "cat": "Rocks",
+  "tris": 1664,
+  "size": [
+   800.0,
+   300.0,
+   270.5
+  ],
+  "parts": [
+   "MountainRange_Snowy"
+  ]
+ },
+ "Stream_Straight": {
+  "cat": "Water",
+  "tris": 618,
+  "size": [
+   17.0,
+   40.0,
+   2.2
+  ],
+  "parts": [
+   "Stream_Straight_Main",
+   "Stream_Straight_Water"
+  ]
+ },
+ "Stream_Bend": {
+  "cat": "Water",
+  "tris": 812,
+  "size": [
+   34.5,
+   34.5,
+   2.1
+  ],
+  "parts": [
+   "Stream_Bend_Main",
+   "Stream_Bend_Water"
+  ]
+ },
+ "Stream_Wide": {
+  "cat": "Water",
+  "tris": 614,
+  "size": [
+   26.0,
+   40.0,
+   2.0
+  ],
+  "parts": [
+   "Stream_Wide_Main",
+   "Stream_Wide_Water"
+  ]
+ },
+ "Pond": {
+  "cat": "Water",
+  "tris": 648,
+  "size": [
+   28.6,
+   30.0,
+   2.4
+  ],
+  "parts": [
+   "Pond_Main",
+   "Pond_Water"
+  ]
+ },
+ "Path_Cobble_Straight": {
+  "cat": "Paths",
+  "tris": 2411,
+  "size": [
+   10.6,
+   32.0,
+   0.3
+  ],
+  "parts": [
+   "Path_Cobble_Straight"
+  ]
+ },
+ "Path_Cobble_Bend": {
+  "cat": "Paths",
+  "tris": 2474,
+  "size": [
+   27.3,
+   27.3,
+   0.3
+  ],
+  "parts": [
+   "Path_Cobble_Bend"
+  ]
+ },
+ "Path_SteppingStones": {
+  "cat": "Paths",
+  "tris": 114,
+  "size": [
+   7.2,
+   27.2,
+   0.5
+  ],
+  "parts": [
+   "Path_SteppingStones"
+  ]
+ },
+ "Building_TownhouseOchre": {
+  "cat": "Buildings",
+  "tris": 8868,
+  "size": [
+   26.4,
+   24.6,
+   59.6
+  ],
+  "parts": [
+   "Building_TownhouseOchre"
+  ]
+ },
+ "Building_NarrowBlue": {
+  "cat": "Buildings",
+  "tris": 4790,
+  "size": [
+   15.2,
+   21.6,
+   53.7
+  ],
+  "parts": [
+   "Building_NarrowBlue"
+  ]
+ },
+ "Building_RoseShop": {
+  "cat": "Buildings",
+  "tris": 4976,
+  "size": [
+   24.4,
+   24.3,
+   48.2
+  ],
+  "parts": [
+   "Building_RoseShop"
+  ]
+ },
+ "Building_CornerTerracotta": {
+  "cat": "Buildings",
+  "tris": 10660,
+  "size": [
+   32.4,
+   32.3,
+   57.0
+  ],
+  "parts": [
+   "Building_CornerTerracotta"
+  ]
+ },
+ "Building_TerraceCream": {
+  "cat": "Buildings",
+  "tris": 1722,
+  "size": [
+   20.4,
+   19.8,
+   35.8
+  ],
+  "parts": [
+   "Building_TerraceCream"
+  ]
+ },
+ "Building_BrickTerrace": {
+  "cat": "Buildings",
+  "tris": 1684,
+  "size": [
+   20.3,
+   19.3,
+   46.2
+  ],
+  "parts": [
+   "Building_BrickTerrace"
+  ]
+ },
+ "Building_CornerShop": {
+  "cat": "Buildings",
+  "tris": 1290,
+  "size": [
+   22.2,
+   20.8,
+   17.2
+  ],
+  "parts": [
+   "Building_CornerShop"
+  ]
+ },
+ "Building_ApartmentGrey": {
+  "cat": "Buildings",
+  "tris": 11400,
+  "size": [
+   28.7,
+   25.1,
+   69.2
+  ],
+  "parts": [
+   "Building_ApartmentGrey"
+  ]
+ },
+ "Part_TVAerial": {
+  "cat": "BuildingParts",
+  "tris": 228,
+  "size": [
+   3.9,
+   2.6,
+   5.5
+  ],
+  "parts": [
+   "Part_TVAerial"
+  ]
+ },
+ "Part_SatelliteDish": {
+  "cat": "BuildingParts",
+  "tris": 100,
+  "size": [
+   2.3,
+   3.0,
+   2.3
+  ],
+  "parts": [
+   "Part_SatelliteDish"
+  ]
+ },
+ "Part_ACUnit": {
+  "cat": "BuildingParts",
+  "tris": 160,
+  "size": [
+   2.7,
+   1.4,
+   4.6
+  ],
+  "parts": [
+   "Part_ACUnit"
+  ]
+ },
+ "Part_Chimney": {
+  "cat": "BuildingParts",
+  "tris": 180,
+  "size": [
+   2.9,
+   2.2,
+   6.5
+  ],
+  "parts": [
+   "Part_Chimney"
+  ]
+ },
+ "Part_Window": {
+  "cat": "BuildingParts",
+  "tris": 316,
+  "size": [
+   7.0,
+   0.9,
+   7.4
+  ],
+  "parts": [
+   "Part_Window"
+  ]
+ },
+ "Part_WindowArched": {
+  "cat": "BuildingParts",
+  "tris": 89,
+  "size": [
+   4.4,
+   0.6,
+   7.4
+  ],
+  "parts": [
+   "Part_WindowArched"
+  ]
+ },
+ "Part_FrontDoor": {
+  "cat": "BuildingParts",
+  "tris": 152,
+  "size": [
+   5.8,
+   2.3,
+   10.9
+  ],
+  "parts": [
+   "Part_FrontDoor"
+  ]
+ },
+ "Part_Balcony": {
+  "cat": "BuildingParts",
+  "tris": 302,
+  "size": [
+   5.0,
+   2.4,
+   2.9
+  ],
+  "parts": [
+   "Part_Balcony"
+  ]
+ },
+ "Part_Awning": {
+  "cat": "BuildingParts",
+  "tris": 88,
+  "size": [
+   10.0,
+   4.0,
+   2.7
+  ],
+  "parts": [
+   "Part_Awning"
+  ]
+ },
+ "Part_Shopfront": {
+  "cat": "BuildingParts",
+  "tris": 360,
+  "size": [
+   18.2,
+   4.0,
+   11.3
+  ],
+  "parts": [
+   "Part_Shopfront"
+  ]
+ },
+ "Part_Drainpipe": {
+  "cat": "BuildingParts",
+  "tris": 80,
+  "size": [
+   0.6,
+   0.9,
+   20.1
+  ],
+  "parts": [
+   "Part_Drainpipe"
+  ]
+ },
+ "Road_Straight": {
+  "cat": "Roads",
+  "tris": 182,
+  "size": [
+   32.0,
+   32.0,
+   0.3
+  ],
+  "parts": [
+   "Road_Straight"
+  ]
+ },
+ "Road_Crossing": {
+  "cat": "Roads",
+  "tris": 238,
+  "size": [
+   32.0,
+   32.2,
+   0.3
+  ],
+  "parts": [
+   "Road_Crossing"
+  ]
+ },
+ "Road_Junction": {
+  "cat": "Roads",
+  "tris": 284,
+  "size": [
+   32.0,
+   32.0,
+   0.3
+  ],
+  "parts": [
+   "Road_Junction"
+  ]
+ },
+ "Road_TJunction": {
+  "cat": "Roads",
+  "tris": 212,
+  "size": [
+   32.0,
+   32.0,
+   0.3
+  ],
+  "parts": [
+   "Road_TJunction"
+  ]
+ },
+ "Road_Corner": {
+  "cat": "Roads",
+  "tris": 200,
+  "size": [
+   32.0,
+   32.0,
+   0.3
+  ],
+  "parts": [
+   "Road_Corner"
+  ]
+ },
+ "Pavement_Straight": {
+  "cat": "Roads",
+  "tris": 410,
+  "size": [
+   12.0,
+   32.0,
+   1.0
+  ],
+  "parts": [
+   "Pavement_Straight"
+  ]
+ },
+ "Pavement_Corner": {
+  "cat": "Roads",
+  "tris": 190,
+  "size": [
+   12.0,
+   12.0,
+   1.0
+  ],
+  "parts": [
+   "Pavement_Corner"
+  ]
+ },
+ "Paving_Plaza": {
+  "cat": "Roads",
+  "tris": 170,
+  "size": [
+   16.0,
+   16.0,
+   0.9
+  ],
+  "parts": [
+   "Paving_Plaza"
+  ]
+ },
+ "Kerb_Straight": {
+  "cat": "Roads",
+  "tris": 80,
+  "size": [
+   0.8,
+   31.9,
+   1.0
+  ],
+  "parts": [
+   "Kerb_Straight"
+  ]
+ },
+ "StormDrain": {
+  "cat": "Roads",
+  "tris": 104,
+  "size": [
+   2.4,
+   3.6,
+   0.9
+  ],
+  "parts": [
+   "StormDrain"
+  ]
+ },
+ "ManholeCover": {
+  "cat": "Roads",
+  "tris": 160,
+  "size": [
+   3.0,
+   3.0,
+   0.1
+  ],
+  "parts": [
+   "ManholeCover"
+  ]
+ },
+ "LampPost_Classic": {
+  "cat": "StreetProps",
+  "tris": 374,
+  "size": [
+   3.1,
+   3.1,
+   19.5
+  ],
+  "parts": [
+   "LampPost_Classic_Glow",
+   "LampPost_Classic_Main"
+  ]
+ },
+ "LampPost_Modern": {
+  "cat": "StreetProps",
+  "tris": 142,
+  "size": [
+   7.8,
+   1.6,
+   20.3
+  ],
+  "parts": [
+   "LampPost_Modern_Glow",
+   "LampPost_Modern_Main"
+  ]
+ },
+ "TelephonePole": {
+  "cat": "StreetProps",
+  "tris": 844,
+  "size": [
+   7.6,
+   4.0,
+   29.1
+  ],
+  "parts": [
+   "TelephonePole"
+  ]
+ },
+ "PowerLines_Span": {
+  "cat": "StreetProps",
+  "tris": 360,
+  "size": [
+   6.1,
+   40.0,
+   4.2
+  ],
+  "parts": [
+   "PowerLines_Span"
+  ]
+ },
+ "TrafficLight": {
+  "cat": "StreetProps",
+  "tris": 322,
+  "size": [
+   2.3,
+   2.1,
+   11.8
+  ],
+  "parts": [
+   "TrafficLight_Lens_Amber",
+   "TrafficLight_Lens_Green",
+   "TrafficLight_Lens_Red",
+   "TrafficLight_Main"
+  ]
+ },
+ "TrafficLight_Arm": {
+  "cat": "StreetProps",
+  "tris": 500,
+  "size": [
+   14.0,
+   2.1,
+   17.0
+  ],
+  "parts": [
+   "TrafficLight_Arm_Lens_Amber",
+   "TrafficLight_Arm_Lens_Green",
+   "TrafficLight_Arm_Lens_Red",
+   "TrafficLight_Arm_Main"
+  ]
+ },
+ "BelishaBeacon": {
+  "cat": "StreetProps",
+  "tris": 412,
+  "size": [
+   1.5,
+   1.6,
+   9.9
+  ],
+  "parts": [
+   "BelishaBeacon_Glow",
+   "BelishaBeacon_Main"
+  ]
+ },
+ "PostBox_Pillar": {
+  "cat": "StreetProps",
+  "tris": 348,
+  "size": [
+   2.6,
+   2.6,
+   6.0
+  ],
+  "parts": [
+   "PostBox_Pillar"
+  ]
+ },
+ "Mailbox_Post": {
+  "cat": "StreetProps",
+  "tris": 88,
+  "size": [
+   1.1,
+   2.3,
+   5.0
+  ],
+  "parts": [
+   "Mailbox_Post"
+  ]
+ },
+ "PhoneBox_Red": {
+  "cat": "StreetProps",
+  "tris": 928,
+  "size": [
+   4.2,
+   4.2,
+   10.4
+  ],
+  "parts": [
+   "PhoneBox_Red"
+  ]
+ },
+ "Bin_Wheelie": {
+  "cat": "StreetProps",
+  "tris": 162,
+  "size": [
+   2.2,
+   2.9,
+   4.0
+  ],
+  "parts": [
+   "Bin_Wheelie"
+  ]
+ },
+ "Bin_WheelieBlue": {
+  "cat": "StreetProps",
+  "tris": 162,
+  "size": [
+   2.2,
+   2.9,
+   4.0
+  ],
+  "parts": [
+   "Bin_WheelieBlue"
+  ]
+ },
+ "Bin_Litter": {
+  "cat": "StreetProps",
+  "tris": 168,
+  "size": [
+   1.8,
+   1.9,
+   3.9
+  ],
+  "parts": [
+   "Bin_Litter"
+  ]
+ },
+ "Dumpster": {
+  "cat": "StreetProps",
+  "tris": 176,
+  "size": [
+   8.0,
+   5.5,
+   4.8
+  ],
+  "parts": [
+   "Dumpster"
+  ]
+ },
+ "FireHydrant": {
+  "cat": "StreetProps",
+  "tris": 212,
+  "size": [
+   1.7,
+   1.5,
+   2.9
+  ],
+  "parts": [
+   "FireHydrant"
+  ]
+ },
+ "Bench_Street": {
+  "cat": "StreetProps",
+  "tris": 204,
+  "size": [
+   6.4,
+   1.8,
+   3.6
+  ],
+  "parts": [
+   "Bench_Street"
+  ]
+ },
+ "Sign_NoEntry": {
+  "cat": "StreetProps",
+  "tris": 112,
+  "size": [
+   2.8,
+   0.5,
+   8.4
+  ],
+  "parts": [
+   "Sign_NoEntry"
+  ]
+ },
+ "Sign_GiveWay": {
+  "cat": "StreetProps",
+  "tris": 49,
+  "size": [
+   3.2,
+   0.5,
+   7.9
+  ],
+  "parts": [
+   "Sign_GiveWay"
+  ]
+ },
+ "Sign_AheadOnly": {
+  "cat": "StreetProps",
+  "tris": 113,
+  "size": [
+   2.8,
+   0.5,
+   8.4
+  ],
+  "parts": [
+   "Sign_AheadOnly"
+  ]
+ },
+ "Sign_StreetName": {
+  "cat": "StreetProps",
+  "tris": 156,
+  "size": [
+   5.4,
+   0.3,
+   3.6
+  ],
+  "parts": [
+   "Sign_StreetName"
+  ]
+ },
+ "Bollard": {
+  "cat": "StreetProps",
+  "tris": 112,
+  "size": [
+   1.1,
+   1.1,
+   3.3
+  ],
+  "parts": [
+   "Bollard"
+  ]
+ },
+ "TrafficCone": {
+  "cat": "StreetProps",
+  "tris": 88,
+  "size": [
+   1.7,
+   1.7,
+   2.7
+  ],
+  "parts": [
+   "TrafficCone"
+  ]
+ },
+ "RoadBarrier": {
+  "cat": "StreetProps",
+  "tris": 180,
+  "size": [
+   8.0,
+   2.0,
+   3.3
+  ],
+  "parts": [
+   "RoadBarrier"
+  ]
+ },
+ "BusStop": {
+  "cat": "StreetProps",
+  "tris": 304,
+  "size": [
+   12.9,
+   5.0,
+   10.5
+  ],
+  "parts": [
+   "BusStop_Glass",
+   "BusStop_Main"
+  ]
+ },
+ "StreetCabinet": {
+  "cat": "StreetProps",
+  "tris": 132,
+  "size": [
+   3.6,
+   1.6,
+   4.3
+  ],
+  "parts": [
+   "StreetCabinet"
+  ]
+ },
+ "GritBin": {
+  "cat": "StreetProps",
+  "tris": 36,
+  "size": [
+   3.3,
+   3.0,
+   2.8
+  ],
+  "parts": [
+   "GritBin"
+  ]
+ },
+ "Planter_Street": {
+  "cat": "StreetProps",
+  "tris": 764,
+  "size": [
+   5.1,
+   4.2,
+   4.7
+  ],
+  "parts": [
+   "Planter_Street"
+  ]
+ },
+ "BikeRack": {
+  "cat": "StreetProps",
+  "tris": 300,
+  "size": [
+   6.3,
+   3.1,
+   3.0
+  ],
+  "parts": [
+   "BikeRack"
+  ]
+ },
+ "Railing_Iron": {
+  "cat": "StreetProps",
+  "tris": 336,
+  "size": [
+   8.4,
+   0.4,
+   4.4
+  ],
+  "parts": [
+   "Railing_Iron"
+  ]
+ },
+ "Fence_Picket": {
+  "cat": "StreetProps",
+  "tris": 246,
+  "size": [
+   8.5,
+   0.5,
+   3.4
+  ],
+  "parts": [
+   "Fence_Picket"
+  ]
+ }
+}
