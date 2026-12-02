@@ -4,6 +4,8 @@ local Sounds = require(script.Parent.Parent.Config.Sounds)
 
 local Sfx = { enabled = true }
 
+local playing = {} -- group -> sounds of that group playing right now (Config/Sounds Groups)
+
 local function create(name, parent)
 	local def = Sounds[name]
 	if not def or #def.ids == 0 then
@@ -28,12 +30,25 @@ function Sfx.has(name: string): boolean
 end
 
 -- One-shot. parent = a part/attachment for 3D sound, nil for 2D.
+-- Sounds in a group stop at the group's limit: extra plays are skipped until one finishes.
 function Sfx.play(name: string, parent: Instance?)
 	if not Sfx.enabled then
 		return
 	end
+	local def = Sounds[name]
+	local group = def and def.group
+	local limit = group and Sounds.Groups[group]
+	if limit and (playing[group] or 0) >= limit then
+		return
+	end
 	local sound = create(name, parent)
 	if sound then
+		if limit then
+			playing[group] = (playing[group] or 0) + 1
+			sound.Destroying:Once(function()
+				playing[group] -= 1
+			end)
+		end
 		sound.Ended:Once(function()
 			sound:Destroy()
 		end)

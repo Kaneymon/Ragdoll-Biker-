@@ -82,4 +82,13 @@ return {
 		Tint = Color3.fromRGB(215, 230, 255),
 		Saturation = -0.25,
 	},
+
+	-- Rushing wind loop (Feedback/Wind): silent below MinSpeed, full at FullSpeed (real studs/s).
+	Wind = {
+		MinSpeed = 25,
+		FullSpeed = 260,
+		MaxVolume = 0.55,
+		Pitch = { 0.7, 1.35 }, -- at MinSpeed and FullSpeed
+		Response = 6, -- how fast the volume follows the speed (higher = snappier)
+	},
 }
