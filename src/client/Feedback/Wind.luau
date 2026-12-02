@@ -1,5 +1,8 @@
 -- Rushing wind loop: volume and pitch follow how fast you're really going (Config/ImpactFx Wind),
 -- so it's silent standing still and roars at top speed. Slow motion lowers the pitch with time.
+-- Also removes Roblox's default character sounds (RbxCharacterSounds): its footstep and falling-wind
+-- loops follow the humanoid state, not real speed, so they played while sitting still on the bike.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -37,7 +40,35 @@ local function step(dt)
 	sound.Volume = volume
 end
 
+-- The sounds RbxCharacterSounds puts on the root part.
+local DEFAULT_SOUNDS = { "Climbing", "Died", "FreeFalling", "GettingUp", "Jumping", "Landing", "Running", "Splash", "Swimming" }
+
+local function removeDefaultSounds(character)
+	local root = character:WaitForChild("HumanoidRootPart", 10)
+	if not root then
+		return
+	end
+	task.wait() -- the default script adds them a moment after the character spawns
+	for _, name in DEFAULT_SOUNDS do
+		local sound = root:FindFirstChild(name)
+		if sound and sound:IsA("Sound") then
+			sound:Destroy()
+		end
+	end
+end
+
 function Wind.start()
+	local player = Players.LocalPlayer
+	task.spawn(function()
+		local defaults = player:WaitForChild("PlayerScripts"):WaitForChild("RbxCharacterSounds", 10)
+		if defaults then
+			defaults:Destroy()
+		end
+		if player.Character then
+			removeDefaultSounds(player.Character)
+		end
+	end)
+	player.CharacterAdded:Connect(removeDefaultSounds)
 	loop = Sfx.loop("Wind")
 	RunService.RenderStepped:Connect(step)
 end
