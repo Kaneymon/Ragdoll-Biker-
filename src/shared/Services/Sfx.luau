@@ -1,9 +1,11 @@
 -- Sound service: every sound in the game goes through here by name (see Config/Sounds).
 local SoundService = game:GetService("SoundService")
+local Debris = game:GetService("Debris")
 local Sounds = require(script.Parent.Parent.Config.Sounds)
 
 local Sfx = { enabled = true }
 
+local MAX_ONE_SHOT = 15 -- seconds; no one-shot is longer than this
 local playing = {} -- group -> sounds of that group playing right now (Config/Sounds Groups)
 
 local function create(name, parent)
@@ -52,6 +54,8 @@ function Sfx.play(name: string, parent: Instance?)
 		sound.Ended:Once(function()
 			sound:Destroy()
 		end)
+		-- safety net: a sound that never loads never ends, and would hold its group's slot forever
+		Debris:AddItem(sound, MAX_ONE_SHOT)
 		sound:Play()
 	end
 end
