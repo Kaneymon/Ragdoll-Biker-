@@ -159,21 +159,22 @@ end
 -- Posed (a ragdoll pose held, Controllers/TrickController): the stick turns the body instead of
 -- pushing it, round the body's own axes (the upper torso's), so W always rolls it forwards whichever
 -- way it faces: W/S roll forwards/backwards, A/D spin it round its own up axis, at Glide.PosedSpin
--- of the bike's air flip speed. A tap turns it one full turn; holding keeps it turning, and letting
--- go finishes the turn it's on, then it stops. Each turn starts with a whoosh (State.PosedTurn,
--- Feedback). The stick is the only thing turning the body while it's posed in the air: the body's
--- own tumble is cancelled, so between turns it holds still. Landing ends it.
+-- of the bike's air flip speed (x the pose's Tricks spin). A tap turns it one full turn, faster
+-- (Glide.PosedTapBoost); holding keeps it turning, and letting go finishes the turn it's on, then
+-- it stops. Each turn starts with a whoosh (State.PosedTurn, Feedback). The stick is the only
+-- thing turning the body while it's posed in the air: the body's own tumble is cancelled, so
+-- between turns it holds still. Landing ends it.
 local FULL_TURN = 2 * math.pi
 local STICK = 0.5 -- how far the stick must be pushed to start a turn
-local turns = {} -- pitch / yaw: { dir = 1 or -1, turned = radians, target = radians once let go }
+local turns = {} -- pitch / yaw: { dir = 1 or -1, turned = radians, target = radians once let go, tap }
 
 local function stickDir(value: number)
 	return if value > STICK then 1 elseif value < -STICK then -1 else 0
 end
 
--- One axis for one frame: held = -1/0/1, step = the radians a full-speed frame turns. Returns the
--- signed share of full speed to turn at this frame (0 = not turning).
-local function turnAxis(name: string, held: number, step: number)
+-- One axis for one frame: held = -1/0/1, rate = full turning speed (radians/s), dt = game seconds.
+-- Returns the signed speed to turn at this frame (0 = not turning).
+local function turnAxis(name: string, held: number, rate: number, dt: number)
 	local turn = turns[name]
 	if held ~= 0 and (not turn or turn.dir ~= held) then
 		turn = { dir = held, turned = 0 } -- pushed (or reversed): a fresh turn
@@ -184,25 +185,29 @@ local function turnAxis(name: string, held: number, step: number)
 		return 0
 	end
 	if held ~= 0 then
-		turn.target = nil
+		turn.target, turn.tap = nil, nil
 	elseif not turn.target then
 		turn.target = math.max(1, math.ceil(turn.turned / FULL_TURN)) * FULL_TURN -- finish this turn
+		turn.tap = turn.turned < FULL_TURN -- let go during the first turn: a tap, which turns faster
 	end
 	local left = if turn.target then turn.target - turn.turned else math.huge
 	if left <= 1e-4 then
 		turns[name] = nil
 		return 0
 	end
-	if step <= 0 then
-		return turn.dir
+	if turn.tap then
+		rate *= Bike.Glide.PosedTapBoost
 	end
-	local this = math.min(step, left) -- the last frame only turns what's left
+	if dt <= 0 then
+		return turn.dir * rate
+	end
+	local this = math.min(rate * dt, left) -- the last frame only turns what's left
 	local before = turn.turned
 	turn.turned += this
 	if math.floor(turn.turned / FULL_TURN) > math.floor(before / FULL_TURN) and turn.turned < (turn.target or math.huge) then
 		State.PosedTurn:Fire(name, active.core) -- held on into another turn
 	end
-	return turn.dir * this / step
+	return turn.dir * this / dt
 end
 
 local function posedSpin(dt)
@@ -211,14 +216,13 @@ local function posedSpin(dt)
 		return
 	end
 	local move = Input.move()
-	local rate = State.stats.spinSpeed * Bike.Glide.PosedSpin
-	local pitchRate, yawRate = Bike.AirSpin.Pitch * rate, Bike.AirSpin.Yaw * rate
-	local pitch = turnAxis("pitch", stickDir(move.Z), pitchRate * dt)
-	local yaw = turnAxis("yaw", stickDir(move.X), yawRate * dt)
+	local rate = State.stats.spinSpeed * Bike.Glide.PosedSpin * State.run.posedSpin
+	local pitch = turnAxis("pitch", stickDir(move.Z), Bike.AirSpin.Pitch * rate, dt)
+	local yaw = turnAxis("yaw", stickDir(move.X), Bike.AirSpin.Yaw * rate, dt)
 	-- W (move.Z < 0) turns round -right: the head goes the way the chest faces, a forward roll.
 	-- With no turn going the spin is zero, so the body holds still.
 	local body = active.core.CFrame
-	local spin = (body.RightVector * (pitch * pitchRate) - body.UpVector * (yaw * yawRate)) * State.timeScale
+	local spin = (body.RightVector * pitch - body.UpVector * yaw) * State.timeScale
 	local roots, mass, centre = {}, 0, Vector3.zero
 	for _, part in attachedParts(active.character, active.core) do
 		local root = part.AssemblyRootPart

@@ -98,6 +98,7 @@ function State.resetRun()
 		maxSpeed = 0,
 		trickBusy = false,
 		posed = false, -- a ragdoll pose is held (the stick turns the body, Controllers/RagdollController)
+		posedSpin = 1, -- how much faster it turns in that pose (Config/Tricks spin)
 		report = InjuryModel.new(),
 	}
 	State.RunReset:Fire()

@@ -137,6 +137,7 @@ local function stopActive()
 	active = nil
 	State.run.trickBusy = false
 	State.run.posed = false
+	State.run.posedSpin = 1
 end
 
 -- action = the button holding it (a ragdoll pose is held by whichever pose button started it).
@@ -144,6 +145,7 @@ local function start(def, ragdoll, action)
 	active = { def = def, t = 0, ragdoll = ragdoll, action = action or def.action }
 	State.run.trickBusy = true
 	State.run.posed = ragdoll == true
+	State.run.posedSpin = if ragdoll then def.spin or 1 else 1
 	State.TrickStarted:Fire(def, ragdoll == true)
 end
 

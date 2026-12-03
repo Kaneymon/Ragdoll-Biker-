@@ -6,6 +6,7 @@
 -- ragdoll = true: a ragdoll pose. Any pose button pressed while flying limp holds one of these,
 -- picked at random (never the same twice running), and the stick turns the body instead of
 -- pushing it (Config/Bike Glide.PosedSpin). They score like grabs, at RagdollShare.
+-- spin = how much faster the stick turns the body in this pose (default 1).
 return {
 	StartMultiplier = 1,
 	FullTurnTolerance = 0.88, -- fraction of 360 that counts as a full flip
@@ -28,6 +29,6 @@ return {
 		{ id = "rag_superman", nameKey = "TRICK_SUPERMAN", kind = "grab", ragdoll = true, pose = "RagSuperman", bonus = 0.04 },
 		{ id = "jesus_cross", nameKey = "TRICK_JESUS_CROSS", kind = "grab", ragdoll = true, pose = "JesusCross", bonus = 0.04 },
 		{ id = "starfish", nameKey = "TRICK_STARFISH", kind = "grab", ragdoll = true, pose = "Starfish", bonus = 0.04 },
-		{ id = "ball_tuck", nameKey = "TRICK_BALL_TUCK", kind = "grab", ragdoll = true, pose = "BallTuck", bonus = 0.04 },
+		{ id = "ball_tuck", nameKey = "TRICK_BALL_TUCK", kind = "grab", ragdoll = true, pose = "BallTuck", bonus = 0.04, spin = 2 },
 	},
 }
