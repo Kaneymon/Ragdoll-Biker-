@@ -50,13 +50,13 @@ local function breakSound(result)
 end
 
 -- High-speed breaks get an extra crunch, higher and louder the faster the hit (Config/BreakSounds Crunch).
-local function breakCrunch(part, speed)
+local function breakCrunch(speed)
 	local C = BreakSounds.Crunch
 	if speed < C.MinSpeed then
 		return
 	end
 	local share = math.clamp((speed - C.MinSpeed) / (C.FullAt - C.MinSpeed), 0, 1)
-	Sfx.play("BreakCrunch", part, {
+	Sfx.play("BreakCrunch", nil, {
 		pitch = C.Pitch[1] + (C.Pitch[2] - C.Pitch[1]) * share,
 		volume = C.Volume[1] + (C.Volume[2] - C.Volume[1]) * share,
 	})
@@ -122,9 +122,11 @@ local function onImpact(part, speed, result, kind, surface)
 	if kind ~= "blast" then
 		surfaceHit(part, surface, volume, severity)
 	end
-	Sfx.play(if severity >= BreakSounds.MinSeverity then breakSound(result) elseif severity >= 0.5 then "Squelch" else "Thud", part)
-	if severity >= BreakSounds.MinSeverity then
-		breakCrunch(part, speed)
+	if severity >= BreakSounds.MinSeverity then -- breaks play flat so they're loud wherever the camera is
+		Sfx.play(breakSound(result))
+		breakCrunch(speed)
+	else
+		Sfx.play(if severity >= 0.5 then "Squelch" else "Thud", part)
 	end
 	if severity >= 0.5 and math.random() < GROAN_CHANCE then
 		Sfx.play("Groan", part)
