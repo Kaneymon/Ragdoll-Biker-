@@ -107,7 +107,9 @@ return {
 	-- the long recorded slow-mo whoosh (7.5 s) runs through the slow-down and fades out when it ends
 	SlowMoIn = { clips = clips("sfx_fx", "slomo_whoosh"), volume = 0.9 }, -- was Arena_Slow_Motion 98663860953691
 	SlowMoOut = { ids = ids("120617048502957"), volume = 0.4 }, -- Magic_Whoosh
-	SlowMoHit = { clips = clips("sfx_fx", "cinematic_boom"), volume = 0.9 }, -- the hit the slow-down was waiting for
+	-- The hit the slow-down was waiting for: the recorded cinematic boom (sfx_fx cinematic_boom), muffled
+	-- as if heard through a wall (tools/sfx_synth.py muffle). Plays flat so it's always heard.
+	SlowMoHit = { ids = ids("106824763869727"), volume = 1 },
 	Ringing = { clips = clips("sfx_fx", "tinnitus"), volume = 0.4, loop = true }, -- recorded tinnitus whine (~4.2 kHz); was concussion_ring 101422431566945
 	Concussed = { ids = ids("117467964555413"), volume = 1, pitch = INJURY_PITCH, group = "Injury" }, -- Battle_Impact_Heavy, low
 	LimbPop = { ids = ids("122449234141719", "85215879845242", "75235528514424"), volume = 0.9, pitch = INJURY_PITCH, group = "Injury" }, -- gore foley: long wet tearing, slow flesh rip, Wett peeling tear

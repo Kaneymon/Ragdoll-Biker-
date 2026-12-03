@@ -8,11 +8,13 @@ sfx_synth.py - sounds made from scratch (no recording) for Ragdoll Biker.
   magic_offer       a shimmer riser into a bright chord (the offer menu pops up)
 
 Usage:  python3 sfx_synth.py outdir
+        python3 sfx_synth.py muffle in.ogg out.wav [cutoff_hz]   (a recording, low-passed and
+        given a little room, as if heard through a wall: the slow-motion hit)
 Writes outdir/<name>.wav (44.1 kHz mono, peak -1 dBFS) and outdir/sfx_gen.json, a sheet spec for
 sfx_sheet.py:  python3 sfx_sheet.py outdir/sfx_gen.json sheets/
 Needs numpy and scipy. Every sound is seeded, so a rerun gives the same files.
 """
-import json, sys, wave
+import json, subprocess, sys, wave
 from pathlib import Path
 import numpy as np
 from scipy import signal
@@ -165,6 +167,20 @@ def magic_offer(seed=47):
     return peak(fade_out(filt(reverb(out, rng), "low", 11000)))
 
 
+def muffle(path, cutoff=420.0):
+    """Low-pass a recording hard (24 dB/oct at cutoff Hz), keep a trace of the mids so the hit
+    still reads, and add a dark room tail; as if heard underwater or through a wall."""
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-vn", "-ac", "1", "-ar", str(SR),
+                          "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    x = np.frombuffer(raw, dtype=np.float32).astype(np.float64)
+    low = filt(x, "low", cutoff, 4)
+    mids = filt(filt(x, "band", [cutoff, cutoff * 4], 2), "low", cutoff * 4, 2)
+    y = low + 0.12 * mids
+    y = reverb(y, np.random.default_rng(5), 1.8, 0.5, 0.25)
+    y = filt(y, "high", 25)
+    return peak(fade_out(y, 0.4))
+
+
 SOUNDS = {
     "bass_impact_1": lambda: bass_impact(1, 140, 42, 0.04, 0.24, 1.0, 1.6, 0.35, 0.12),
     "bass_impact_2": lambda: bass_impact(2, 120, 38, 0.05, 0.3, 1.2, 1.8, 0.25, 0.15),
@@ -187,6 +203,9 @@ def write_wav(path, x):
 
 
 if __name__ == "__main__":
+    if sys.argv[1] == "muffle":
+        write_wav(sys.argv[3], muffle(sys.argv[2], float(sys.argv[4]) if len(sys.argv) > 4 else 420.0))
+        sys.exit()
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
     clips = []

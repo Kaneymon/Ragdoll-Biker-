@@ -17,7 +17,8 @@ return {
 		-- times stronger, it can swing out to MaxWider / in to MaxNarrower degrees, springs back
 		-- slower (Stiffness) and wobbles more (Damping). It eases off over FadeTime seconds after
 		-- you slow down, so the wobble from a fast crash stays big.
-		Dramatic = { FullAt = 2000, Gain = 2.5, MaxWider = 38, MaxNarrower = 40, Stiffness = 70, Damping = 0.2, FadeTime = 1.5 },
+		-- (The FOV itself stays within 20..120, Roblox's limit, so the widest swing tops out there.)
+		Dramatic = { FullAt = 2000, Gain = 7.5, MaxWider = 114, MaxNarrower = 120, Stiffness = 70, Damping = 0.2, FadeTime = 1.5 },
 	},
 
 	-- 2) Speed lines when you're within Within (35%) of your top speed.
@@ -75,7 +76,7 @@ return {
 		MinLevel = 8, -- player level needed (test mode skips it)
 		Scale = 0.25, -- speed of time while slowed
 		MinSpeed = 80, -- studs/s needed (so tiny tumbles never trigger it)
-		Lookahead = 1, -- seconds of flight path checked
+		Lookahead = 0.5, -- seconds of flight path checked (so at most Lookahead / Scale real seconds before the hit)
 		Steps = 12, -- ray segments along that path
 		MinImpactSpeed = 50, -- speed into the surface (studs/s) that counts as an impact, not a slide
 		After = 3, -- seconds after the hit
