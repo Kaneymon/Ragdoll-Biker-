@@ -2,6 +2,8 @@
 -- so it's silent standing still and roars at top speed. Slow motion lowers the pitch with time.
 -- Also removes Roblox's default character sounds (RbxCharacterSounds): its footstep and falling-wind
 -- loops follow the humanoid state, not real speed, so they played while sitting still on the bike.
+-- An empty StarterPlayerScripts.RbxCharacterSounds (src/overrides) already replaces the default
+-- script for every character; this is the backup if that override is ever missing.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")

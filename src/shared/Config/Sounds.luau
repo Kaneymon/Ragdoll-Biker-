@@ -6,6 +6,10 @@
 -- group and a wide random pitch so a pile-up of hits doesn't turn into a wall of the same noise.
 local INJURY_PITCH = { 0.6, 1.4 }
 
+local Sheets = require(script.Parent.SoundSheets)
+
+local BIKE_PITCH = { 0.85, 1.15 } -- bike jumps and landings: varied, still recognisable
+
 local function ids(...)
 	local list = {}
 	for _, id in { ... } do
@@ -14,10 +18,25 @@ local function ids(...)
 	return list
 end
 
+-- Clips cut from one sound sheet (Config/SoundSheets): clips("sfx_bike", "land_1", "land_2").
+-- A hook can mix ids and clips; each play picks one at random.
+local function clips(sheetName, ...)
+	local sheet = Sheets[sheetName]
+	local list = {}
+	for _, name in { ... } do
+		local region = sheet.clips[name]
+		assert(region, sheetName .. " has no clip " .. name)
+		table.insert(list, { id = sheet.id, region = region })
+	end
+	return list
+end
+
 return {
 	-- Most sounds of a group playing at the same time; extra ones are skipped.
 	Groups = {
 		Injury = 4,
+		Body = 3, -- body-slam foley
+		Surface = 3, -- what the body or bike hit (Config/Surfaces)
 	},
 
 	Click = { ids = ids("105755889781423"), volume = 0.5 }, -- UI Select 1
@@ -25,11 +44,35 @@ return {
 	Error = { ids = ids("91648768815102"), volume = 0.5 }, -- UI Error 1
 	WindowOpen = { ids = ids("72774655718013"), volume = 0.5 }, -- UI Popup Open
 	WindowClose = { ids = ids("130418978017978"), volume = 0.5 }, -- UI Popup Close
-	Pedal = { ids = {}, volume = 0.4, loop = true },
+	-- Bike (Feedback/BikeAudio, tuning in Config/BikeAudio). Recorded BMX audio from the project's sfx/ folder.
+	Pedal = { ids = ids("7453582428"), volume = 0.5, loop = true }, -- Bicycle Pedalling
+	-- freewheel ticking while rolling with no pedalling; one option picked per coast
+	Coast = { ids = ids("6981595176"), clips = clips("sfx_bike", "tick_a", "tick_b", "tick_c"), volume = 0.45, loop = true }, -- BMX bike idle + recorded ticks
+	BikeJump = { clips = clips("sfx_bike", "takeoff_1", "takeoff_2"), volume = 0.8, pitch = BIKE_PITCH }, -- tyre pop leaving the ground
+	BikeLand = { clips = clips("sfx_bike", "land_1", "land_2", "land_3", "land_4", "land_double"), volume = 0.8, pitch = BIKE_PITCH },
+	BikeLandHeavy = { clips = clips("sfx_bike", "land_heavy_1", "land_heavy_2"), volume = 1, pitch = BIKE_PITCH },
+	BikeLandSoft = { clips = clips("sfx_bike", "bump_1", "bump_2", "bump_3", "bump_4"), volume = 0.7, pitch = BIKE_PITCH },
+
+	-- What got hit (Config/Surfaces picks the kind). Hit* = the body hitting it, Land* = a layer under
+	-- the bike landing on it. Recorded object impacts from the project's sfx/ folder.
+	HitMetal = { clips = clips("sfx_surfaces", "metal_tink_01", "metal_hit_01", "metal_ping_01", "metal_ting_01", "metal_ting_02", "metal_crash_01", "metal_crash_02", "hollow_knock_01"), volume = 0.7, pitch = INJURY_PITCH, group = "Surface" },
+	HitWood = { clips = clips("sfx_surfaces", "double_knock_01", "soft_wood_knock_01", "wood_thud_01", "wood_crack_01", "soft_knock_01"), volume = 0.8, pitch = INJURY_PITCH, group = "Surface" },
+	HitGlass = { clips = clips("sfx_surfaces", "bright_clinks_01", "glass_debris_01", "glass_smash_01", "glass_clink_01", "bright_crack_01"), volume = 0.7, pitch = INJURY_PITCH, group = "Surface" },
+	HitDirt = { clips = clips("sfx_surfaces", "gravel_crunch_01", "low_tumble_01", "soft_thud_01", "soft_thud_02", "soft_thump_01", "soft_thump_02"), volume = 0.8, pitch = INJURY_PITCH, group = "Surface" },
+	HitHard = { clips = clips("sfx_surfaces", "thud_01", "thud_02", "heavy_thud_01", "heavy_thump_01", "double_thud_01"), volume = 0.8, pitch = INJURY_PITCH, group = "Surface" }, -- also the default list
+	HitBig = { clips = clips("sfx_surfaces", "double_crash_01", "big_crash_01", "clatter_01", "clatter_02", "debris_tumble_01"), volume = 0.8, pitch = INJURY_PITCH, group = "Surface" }, -- very hard hits on anything
+	LandMetal = { clips = clips("sfx_surfaces", "metal_tink_01", "metal_hit_01", "hollow_knock_01", "soft_metal_knock_01"), volume = 0.45, pitch = BIKE_PITCH, group = "Surface" },
+	LandWood = { clips = clips("sfx_surfaces", "double_knock_01", "wood_thud_01", "soft_wood_knock_01"), volume = 0.45, pitch = BIKE_PITCH, group = "Surface" },
+	LandGlass = { clips = clips("sfx_surfaces", "glass_clink_01", "bright_clinks_01"), volume = 0.4, pitch = BIKE_PITCH, group = "Surface" },
+	LandDirt = { clips = clips("sfx_surfaces", "gravel_crunch_01", "soft_thud_01"), volume = 0.5, pitch = BIKE_PITCH, group = "Surface" },
+	LandHard = { ids = {}, volume = 0.4 }, -- concrete etc.: the tyre landing on its own is enough
+
+	-- Body-slam foley: one random pick on every hit (Feedback onImpact), on top of the break sounds.
+	BodySlam = { clips = clips("sfx_body", "deep_thud_01", "deep_thud_02", "deep_thud_03", "deep_thud_04", "deep_thud_05", "deep_thump_01", "deep_thump_02", "heavy_punch_01", "heavy_punch_02", "slap_01", "slap_02", "slap_03", "slap_04", "slap_05", "slap_06", "hit_with_cracks_01"), volume = 0.8, pitch = INJURY_PITCH, group = "Body" },
 	-- Rushing air: volume and pitch follow your real speed (Config/ImpactFx Wind), silent when still.
 	Wind = { ids = ids("78670048950508"), volume = 0, loop = true }, -- Magic_Wind_Loop
-	Launch = { ids = ids("120617048502957"), volume = 0.5 }, -- Magic_Whoosh
-	Land = { ids = ids("130723557063484"), volume = 0.6 }, -- Arena_Skid
+	Launch = { ids = ids("120617048502957"), volume = 0.4 }, -- Magic_Whoosh, under BikeJump off kickers
+	Land = { ids = {}, volume = 0.6 }, -- replaced by BikeLand* (was Arena_Skid 130723557063484)
 	Crash = { ids = ids("117467964555413"), volume = 0.8 }, -- Battle_Impact_Heavy
 	Trick = { ids = ids("115404170242618"), volume = 0.6 }, -- Arena_Whoosh
 	Bail = { ids = ids("98663860953691"), volume = 0.7 }, -- Arena_Slow_Motion
@@ -46,9 +89,11 @@ return {
 	LuckyBig = { ids = ids("87535083560358"), volume = 0.9 }, -- Arena_Roar
 
 	-- Impact feel (Config/ImpactFx)
-	SlowMoIn = { ids = ids("98663860953691"), volume = 0.8, pitch = { 0.8, 0.8 } }, -- Arena_Slow_Motion
-	SlowMoOut = { ids = ids("120617048502957"), volume = 0.6 }, -- Magic_Whoosh
-	Ringing = { ids = ids("101422431566945"), volume = 0.55, loop = true }, -- concussion_ring (assets/sound effects/generated/concussion_ring.wav)
+	-- the long recorded slow-mo whoosh (7.5 s) runs through the slow-down and fades out when it ends
+	SlowMoIn = { clips = clips("sfx_fx", "slomo_whoosh"), volume = 0.9 }, -- was Arena_Slow_Motion 98663860953691
+	SlowMoOut = { ids = ids("120617048502957"), volume = 0.4 }, -- Magic_Whoosh
+	SlowMoHit = { clips = clips("sfx_fx", "cinematic_boom"), volume = 0.9 }, -- the hit the slow-down was waiting for
+	Ringing = { clips = clips("sfx_fx", "tinnitus"), volume = 0.4, loop = true }, -- recorded tinnitus whine (~4.2 kHz); was concussion_ring 101422431566945
 	Concussed = { ids = ids("117467964555413"), volume = 1, pitch = INJURY_PITCH, group = "Injury" }, -- Battle_Impact_Heavy, low
 	LimbPop = { ids = ids("122449234141719", "85215879845242", "75235528514424"), volume = 0.9, pitch = INJURY_PITCH, group = "Injury" }, -- gore foley: long wet tearing, slow flesh rip, Wett peeling tear
 

@@ -158,9 +158,10 @@ function SlowMo.start()
 		record = math.max(State.recordSpeed(), State.run.maxSpeed)
 	end)
 	-- The first real hit after the slow-down started is the impact it was waiting for.
-	State.Impact:Connect(function(_part, _speed, _result, kind)
+	State.Impact:Connect(function(part, _speed, _result, kind)
 		if event and not event.hitAt and kind == nil then
 			event.hitAt = os.clock()
+			State.SlowMoHit:Fire(part)
 		end
 	end)
 end

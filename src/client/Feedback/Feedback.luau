@@ -9,11 +9,15 @@ local Flashes = require(Shared.Config.Flashes)
 local Bones = require(Shared.Config.Bones)
 local BreakSounds = require(Shared.Config.BreakSounds)
 local ImpactRules = require(Shared.Logic.ImpactRules)
+local Surface = require(Shared.Logic.Surface)
+local Surfaces = require(Shared.Config.Surfaces)
+local BikeSounds = require(Shared.Config.BikeAudio)
 local State = require(script.Parent.Parent.State)
 local ScreenFlash = require(script.Parent.ScreenFlash)
 local SpeedLines = require(script.Parent.SpeedLines)
 local Concussion = require(script.Parent.Concussion)
 local Wind = require(script.Parent.Wind)
+local BikeAudio = require(script.Parent.BikeAudio)
 local BikeController = require(script.Parent.Parent.Controllers.BikeController)
 local CameraController = require(script.Parent.Parent.Controllers.CameraController)
 
@@ -22,6 +26,7 @@ local Feedback = {}
 local GROAN_CHANCE = 0.35
 local NOTICE_SOUNDS = { NOTE_BOUGHT = "Purchase", NOTE_NO_MONEY = "Error", NOTE_MAX = "Error", NOTE_ERROR = "Error" }
 local boost = { sound = nil, flame = nil }
+local slowMoSound = nil -- the long whoosh running through a slow-down
 local boneGroup = {}
 for _, bone in Bones.list do
 	boneGroup[bone.id] = bone.group
@@ -46,15 +51,37 @@ local function injuryFx()
 	return State.profile == nil or State.profile.settings.injuryFx
 end
 
-local function onImpact(part, _speed, result, kind)
+-- Severity to a volume multiplier for the foley and surface layers (Config/BikeAudio Hit).
+local function hitVolume(severity)
+	local H = BikeSounds.Hit
+	return H.MinVolume + (H.MaxVolume - H.MinVolume) * math.clamp(severity / H.FullAtSeverity, 0, 1)
+end
+
+-- What the body hit, as a sound (Config/Surfaces registry, default list when it isn't in there).
+local function surfaceHit(part, surface, volume, severity)
+	local sounds = Surface.sounds(surface and surface.Instance, surface and surface.Material)
+	Sfx.play(sounds.hit, part, { volume = volume })
+	if severity >= Surfaces.BigHitSeverity then
+		Sfx.play("HitBig", part, { volume = volume })
+	end
+end
+
+local function onImpact(part, _speed, result, kind, surface)
 	if not injuryFx() then
 		return
 	end
 	local severity = result.severity
 	if kind == "contact" then -- sliding: a soft scrape, no crunch or shake
 		Sfx.play("Thud", part)
+		surfaceHit(part, surface, 0.4, 0)
 		Vfx.burst("Impact", part.Position, 0.5)
 		return
+	end
+	-- every hit: a random body-slam, what it hit, then the bone sound
+	local volume = hitVolume(severity)
+	Sfx.play("BodySlam", part, { volume = volume })
+	if kind ~= "blast" then
+		surfaceHit(part, surface, volume, severity)
 	end
 	Sfx.play(if severity >= BreakSounds.MinSeverity then breakSound(result) elseif severity >= 0.5 then "Squelch" else "Thud", part)
 	if severity >= 0.5 and math.random() < GROAN_CHANCE then
@@ -137,6 +164,39 @@ local function onPhase(phase)
 	end
 end
 
+-- The long whoosh starts with the slow-down and fades out as time speeds back up.
+local function onSlowMo(on)
+	if on then
+		Sfx.fadeOut(slowMoSound, 0.2)
+		slowMoSound = Sfx.play("SlowMoIn")
+	else
+		Sfx.fadeOut(slowMoSound, 0.8)
+		slowMoSound = nil
+		Sfx.play("SlowMoOut")
+	end
+end
+
+-- Leaving the ground: the tyre pop for every jump (bunnyhops too), plus a whoosh off kickers.
+local function onLaunched(how)
+	local chassis = BikeController.chassis()
+	if how ~= "edge" then
+		Sfx.play("BikeJump", chassis)
+	end
+	if how == "kicker" then
+		Sfx.play("Launch")
+	end
+end
+
+-- Landing: soft / normal / heavy by how hard it hit, plus a layer for what it landed on.
+local function onLanded(impact, instance, material)
+	local L = BikeSounds.Land
+	local chassis = BikeController.chassis()
+	local hook = if impact >= L.HeavyAbove then "BikeLandHeavy" elseif impact < L.SoftBelow then "BikeLandSoft" else "BikeLand"
+	Sfx.play(hook, chassis)
+	local t = math.clamp((impact - L.SoftBelow) / (L.HeavyAbove - L.SoftBelow), 0, 1)
+	Sfx.play(Surface.sounds(instance, material).land, chassis, { volume = L.LayerVolume[1] + (L.LayerVolume[2] - L.LayerVolume[1]) * t })
+end
+
 local function onProfile(profile)
 	Sfx.enabled = profile.settings.sfx
 	Vfx.enabled = profile.settings.vfx
@@ -146,9 +206,11 @@ function Feedback.start()
 	SpeedLines.start()
 	Concussion.start()
 	Wind.start()
+	BikeAudio.start()
 	State.Status:Connect(onStatus)
-	State.SlowMo:Connect(function(on)
-		Sfx.play(if on then "SlowMoIn" else "SlowMoOut")
+	State.SlowMo:Connect(onSlowMo)
+	State.SlowMoHit:Connect(function(part)
+		Sfx.play("SlowMoHit", part)
 	end)
 	State.ProfileChanged:Connect(onProfile)
 	State.Impact:Connect(onImpact)
@@ -157,12 +219,8 @@ function Feedback.start()
 	State.Exploded:Connect(onExploded)
 	State.BoostChanged:Connect(onBoost)
 	State.PhaseChanged:Connect(onPhase)
-	State.Launched:Connect(function()
-		Sfx.play("Launch")
-	end)
-	State.Landed:Connect(function()
-		Sfx.play("Land")
-	end)
+	State.Launched:Connect(onLaunched)
+	State.Landed:Connect(onLanded)
 	State.Bailed:Connect(function(reason)
 		Sfx.play(if reason == "crash" then "Crash" else "Bail")
 	end)

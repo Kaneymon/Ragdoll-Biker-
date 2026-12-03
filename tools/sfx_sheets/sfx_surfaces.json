@@ -1,0 +1,145 @@
+{
+ "sheet": "sfx_surfaces",
+ "clips": [
+  {
+   "name": "metal_tink_01",
+   "file": "sfx/clips/object_impact/object_impact_metal_tink_01.ogg"
+  },
+  {
+   "name": "metal_hit_01",
+   "file": "sfx/clips/object_impact/object_impact_metal_hit_01.ogg"
+  },
+  {
+   "name": "metal_ping_01",
+   "file": "sfx/clips/object_impact/object_impact_metal_ping_01.ogg"
+  },
+  {
+   "name": "metal_ting_01",
+   "file": "sfx/clips/object_impact/object_impact_metal_ting_01.ogg"
+  },
+  {
+   "name": "metal_ting_02",
+   "file": "sfx/clips/object_impact/object_impact_metal_ting_02.ogg"
+  },
+  {
+   "name": "metal_crash_01",
+   "file": "sfx/clips/object_impact/object_impact_metal_crash_01.ogg"
+  },
+  {
+   "name": "metal_crash_02",
+   "file": "sfx/clips/object_impact/object_impact_metal_crash_02.ogg"
+  },
+  {
+   "name": "hollow_knock_01",
+   "file": "sfx/clips/object_impact/object_impact_hollow_knock_01.ogg"
+  },
+  {
+   "name": "soft_metal_knock_01",
+   "file": "sfx/clips/object_impact/object_impact_soft_metal_knock_01.ogg"
+  },
+  {
+   "name": "double_knock_01",
+   "file": "sfx/clips/object_impact/object_impact_double_knock_01.ogg"
+  },
+  {
+   "name": "soft_wood_knock_01",
+   "file": "sfx/clips/object_impact/object_impact_soft_wood_knock_01.ogg"
+  },
+  {
+   "name": "wood_thud_01",
+   "file": "sfx/clips/object_impact/object_impact_wood_thud_01.ogg"
+  },
+  {
+   "name": "wood_crack_01",
+   "file": "sfx/clips/object_impact/object_impact_wood_crack_01.ogg"
+  },
+  {
+   "name": "soft_knock_01",
+   "file": "sfx/clips/object_impact/object_impact_soft_knock_01.ogg"
+  },
+  {
+   "name": "bright_clinks_01",
+   "file": "sfx/clips/object_impact/object_impact_bright_clinks_01.ogg"
+  },
+  {
+   "name": "glass_debris_01",
+   "file": "sfx/clips/object_impact/object_impact_glass_debris_01.ogg"
+  },
+  {
+   "name": "glass_smash_01",
+   "file": "sfx/clips/object_impact/object_impact_glass_smash_01.ogg"
+  },
+  {
+   "name": "glass_clink_01",
+   "file": "sfx/clips/object_impact/object_impact_glass_clink_01.ogg"
+  },
+  {
+   "name": "bright_crack_01",
+   "file": "sfx/clips/object_impact/object_impact_bright_crack_01.ogg"
+  },
+  {
+   "name": "gravel_crunch_01",
+   "file": "sfx/clips/object_impact/object_impact_gravel_crunch_01.ogg"
+  },
+  {
+   "name": "low_tumble_01",
+   "file": "sfx/clips/object_impact/object_impact_low_tumble_01.ogg"
+  },
+  {
+   "name": "soft_thud_01",
+   "file": "sfx/clips/object_impact/object_impact_soft_thud_01.ogg"
+  },
+  {
+   "name": "soft_thud_02",
+   "file": "sfx/clips/object_impact/object_impact_soft_thud_02.ogg"
+  },
+  {
+   "name": "soft_thump_01",
+   "file": "sfx/clips/object_impact/object_impact_soft_thump_01.ogg"
+  },
+  {
+   "name": "soft_thump_02",
+   "file": "sfx/clips/object_impact/object_impact_soft_thump_02.ogg"
+  },
+  {
+   "name": "thud_01",
+   "file": "sfx/clips/object_impact/object_impact_thud_01.ogg"
+  },
+  {
+   "name": "thud_02",
+   "file": "sfx/clips/object_impact/object_impact_thud_02.ogg"
+  },
+  {
+   "name": "heavy_thud_01",
+   "file": "sfx/clips/object_impact/object_impact_heavy_thud_01.ogg"
+  },
+  {
+   "name": "heavy_thump_01",
+   "file": "sfx/clips/object_impact/object_impact_heavy_thump_01.ogg"
+  },
+  {
+   "name": "double_thud_01",
+   "file": "sfx/clips/object_impact/object_impact_double_thud_01.ogg"
+  },
+  {
+   "name": "double_crash_01",
+   "file": "sfx/clips/object_impact/object_impact_double_crash_01.ogg"
+  },
+  {
+   "name": "big_crash_01",
+   "file": "sfx/clips/object_impact/object_impact_big_crash_01.ogg"
+  },
+  {
+   "name": "clatter_01",
+   "file": "sfx/clips/object_impact/object_impact_clatter_01.ogg"
+  },
+  {
+   "name": "clatter_02",
+   "file": "sfx/clips/object_impact/object_impact_clatter_02.ogg"
+  },
+  {
+   "name": "debris_tumble_01",
+   "file": "sfx/clips/object_impact/object_impact_debris_tumble_01.ogg"
+  }
+ ]
+}

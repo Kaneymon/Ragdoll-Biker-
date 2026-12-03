@@ -1,0 +1,81 @@
+{
+ "sheet": "sfx_body",
+ "clips": [
+  {
+   "name": "deep_thud_01",
+   "file": "sfx/clips/body_impact/body_impact_deep_thud_01.ogg"
+  },
+  {
+   "name": "deep_thud_02",
+   "file": "sfx/clips/body_impact/body_impact_deep_thud_02.ogg"
+  },
+  {
+   "name": "deep_thud_03",
+   "file": "sfx/clips/body_impact/body_impact_deep_thud_03.ogg"
+  },
+  {
+   "name": "deep_thud_04",
+   "file": "sfx/clips/body_impact/body_impact_deep_thud_04.ogg"
+  },
+  {
+   "name": "deep_thud_05",
+   "file": "sfx/clips/body_impact/body_impact_deep_thud_05.ogg"
+  },
+  {
+   "name": "deep_thump_01",
+   "file": "sfx/clips/body_impact/body_impact_deep_thump_01.ogg"
+  },
+  {
+   "name": "deep_thump_02",
+   "file": "sfx/clips/body_impact/body_impact_deep_thump_02.ogg"
+  },
+  {
+   "name": "heavy_punch_01",
+   "file": "sfx/clips/body_impact/body_impact_heavy_punch_01.ogg"
+  },
+  {
+   "name": "heavy_punch_02",
+   "file": "sfx/clips/body_impact/body_impact_heavy_punch_02.ogg"
+  },
+  {
+   "name": "slap_01",
+   "file": "sfx/clips/body_impact/body_impact_slap_01.ogg"
+  },
+  {
+   "name": "slap_02",
+   "file": "sfx/clips/body_impact/body_impact_slap_02.ogg"
+  },
+  {
+   "name": "slap_03",
+   "file": "sfx/clips/body_impact/body_impact_slap_03.ogg"
+  },
+  {
+   "name": "slap_04",
+   "file": "sfx/clips/body_impact/body_impact_slap_04.ogg"
+  },
+  {
+   "name": "slap_05",
+   "file": "sfx/clips/body_impact/body_impact_slap_05.ogg"
+  },
+  {
+   "name": "slap_06",
+   "file": "sfx/clips/body_impact/body_impact_slap_06.ogg"
+  },
+  {
+   "name": "hit_with_cracks_01",
+   "file": "sfx/clips/body_impact/body_impact_hit_with_cracks_01.ogg"
+  },
+  {
+   "name": "swing_punch_01",
+   "file": "sfx/clips/body_impact/body_impact_swing_punch_01.ogg"
+  },
+  {
+   "name": "swing_punch_02",
+   "file": "sfx/clips/body_impact/body_impact_swing_punch_02.ogg"
+  },
+  {
+   "name": "swing_punch_03",
+   "file": "sfx/clips/body_impact/body_impact_swing_punch_03.ogg"
+  }
+ ]
+}

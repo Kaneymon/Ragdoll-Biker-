@@ -43,6 +43,16 @@ function BikeController.speed()
 	return ride and ride.chassis.AssemblyLinearVelocity.Magnitude or 0
 end
 
+-- Riding speed along the ground (studs/s), 0 off the bike.
+function BikeController.groundSpeed(): number
+	return ride and ride.speed or 0
+end
+
+-- Pedalling on the ground right now (the cranks turn; Feedback/BikeAudio plays the pedal loop).
+function BikeController.pedalling(): boolean
+	return ride ~= nil and State.phase == "Riding" and Input.move().Z < -0.1
+end
+
 -- Stopped on the bike: waiting at the top of the ramp, or barely moving and not pedalling or
 -- crouching for a hop. The rider puts a foot down (Config/Poses Stand).
 function BikeController.standing(): boolean
@@ -94,7 +104,7 @@ local function land(hit)
 		ride.charge = if State.rules().hop and Input.isDown("Hop") then 0 else nil
 		ride.chargeMove = Input.move()
 		State.setPhase("Riding")
-		State.Landed:Fire(impact)
+		State.Landed:Fire(impact, hit.Instance, hit.Material)
 	else
 		State.RequestBail:Fire("crash")
 	end
@@ -172,7 +182,7 @@ local function leaveGround(popNormal, fromKicker)
 		ride.chassis.AssemblyLinearVelocity += popNormal * pop
 	end
 	State.setPhase("Air")
-	State.Launched:Fire()
+	State.Launched:Fire(if fromKicker then "kicker" else "edge")
 end
 
 local function checkBlocked(forward, dt)
@@ -227,7 +237,7 @@ local function popHop(forward, n)
 	ride.hop = { nose = spec.NoseTime, lockPitch = move.Z * held.Z > 0.01, lockRoll = move.X * held.X > 0.01 }
 	ride.chassis.AssemblyLinearVelocity = forward * ride.speed + n * pop
 	State.setPhase("Air")
-	State.Launched:Fire()
+	State.Launched:Fire("hop")
 end
 
 local function stepGround(dt)
@@ -306,7 +316,7 @@ local function spinWheels(dt)
 	ride.joints.FrontSpin.Transform = roll
 	ride.joints.RearSpin.Transform = roll
 	-- pedals turn only while pedalling on the ground (BMX freewheel)
-	if State.phase == "Riding" and Input.move().Z < -0.1 then
+	if BikeController.pedalling() then
 		local pedalSpin = math.min(math.max(wheelSpin, 4) / Bike.PedalGearRatio, Bike.PedalMaxSpin)
 		ride.crankAngle = (ride.crankAngle + pedalSpin * dt) % (math.pi * 2)
 	end

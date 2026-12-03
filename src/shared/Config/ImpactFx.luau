@@ -43,7 +43,7 @@ return {
 		Contrast = 0.35,
 		Blur = 7, -- BlurEffect size (pulses with the wave)
 		Wave = { Roll = 7, Yaw = 3, Fov = 6, Speed = 1.6 }, -- camera sway in degrees, waves per second
-		RingVolume = 0.55,
+		RingVolume = 0.3, -- the recorded tinnitus whine (Config/Sounds Ringing) is sharper than the old tone
 	},
 
 	-- 4) Limb pop: a hit while going within Within (10%) of your top speed has Chance to pop the

@@ -27,12 +27,13 @@ local State = {
 	ProfileChanged = Signal.new(), -- (profile)
 	StatsChanged = Signal.new(), -- (stats) upgrades, passes or power-ups changed
 	RunReset = Signal.new(),
-	Launched = Signal.new(), -- left the ground
-	Landed = Signal.new(), -- (impactSpeed)
+	Launched = Signal.new(), -- (how) left the ground: "hop" (bunnyhop), "kicker" (launch ramp) or "edge" (rolled off)
+	Landed = Signal.new(), -- (impactSpeed, instance, material) what the wheels landed on
 	Trick = Signal.new(), -- (def, bonus, multiplier)
 	RequestBail = Signal.new(), -- (reason, extraVelocity?)
 	Bailed = Signal.new(), -- (reason)
-	Impact = Signal.new(), -- (part, speedChange, result, kind) kind = nil (hit), "contact" or "blast"
+	Impact = Signal.new(), -- (part, speedChange, result, kind, surface) kind = nil (hit), "contact" or "blast";
+	-- surface = the RaycastResult of what was hit, when known (Config/Surfaces sounds)
 	Exploded = Signal.new(), -- (position, force)
 	BoostChanged = Signal.new(), -- (boosting, fuelFraction)
 	LuckyHit = Signal.new(), -- (luckyDef, nameKey, extraMoney) server rolled a lucky hit
@@ -42,6 +43,7 @@ local State = {
 	Status = Signal.new(), -- (id, ...) server confirmed a special impact: "concussion" or "limb" (limbId)
 	TimeScaleChanged = Signal.new(), -- (scale, previous) slow motion
 	SlowMo = Signal.new(), -- (on) slow motion started / finished
+	SlowMoHit = Signal.new(), -- (part) the hit a slow-down was waiting for just happened
 }
 
 function State.setPhase(phase)
