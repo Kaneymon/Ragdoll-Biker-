@@ -1,5 +1,6 @@
 -- Spin whooshes (Config/ImpactFx Spin): while the ragdoll spins fast, a whoosh plays every
--- TurnsPerWhoosh turns, so a faster spin whooshes more often, louder and higher.
+-- TurnsPerWhoosh turns, so a faster spin whooshes more often, higher, and louder (volume = turns
+-- a second / FullVolumeTurns, 0 to 1).
 -- The spin is the body core's angular speed with slow motion taken out, smoothed so a single
 -- jolt from a hit doesn't count as spinning.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -44,7 +45,7 @@ local function step(dt)
 		lastWhoosh = now
 		local share = math.clamp((rate - S.MinRate) / (S.FullRate - S.MinRate), 0, 1)
 		Sfx.play("SpinWhoosh", nil, {
-			volume = S.Volume[1] + (S.Volume[2] - S.Volume[1]) * share,
+			volume = math.clamp(rate / TURN / S.FullVolumeTurns, 0, 1),
 			pitch = (S.Pitch[1] + (S.Pitch[2] - S.Pitch[1]) * share) * State.timeScale ^ 0.5,
 		})
 	end

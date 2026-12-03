@@ -120,7 +120,7 @@ return {
 	-- as if heard through a wall (tools/sfx_synth.py muffle). Plays flat so it's always heard.
 	SlowMoHit = { ids = ids("106824763869727"), volume = 1 },
 	-- Whoosh as the ragdoll spins round (Feedback/SpinWhoosh, Config/ImpactFx Spin). PSE Whoosh Fast Swish By 1/2/4/5.
-	SpinWhoosh = { ids = ids("9120718279", "9120716440", "9120714365", "9120718689"), volume = 0.8, pitch = { 0.92, 1.08 }, group = "Spin" },
+	SpinWhoosh = { ids = ids("9120718279", "9120716440", "9120714365", "9120718689"), volume = 1, pitch = { 0.92, 1.08 }, group = "Spin" },
 	Ringing = { clips = clips("sfx_fx", "tinnitus"), volume = 0.4, loop = true }, -- recorded tinnitus whine (~4.2 kHz); was concussion_ring 101422431566945
 	Concussed = { ids = ids("117467964555413"), volume = 1, pitch = INJURY_PITCH, group = "Injury" }, -- Battle_Impact_Heavy, low
 	LimbPop = { ids = ids("122449234141719", "85215879845242", "75235528514424"), volume = 0.9, pitch = INJURY_PITCH, group = "Injury" }, -- gore foley: long wet tearing, slow flesh rip, Wett peeling tear

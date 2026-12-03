@@ -100,10 +100,12 @@ return {
 
 	-- Spin whooshes (Feedback/SpinWhoosh): while the ragdoll spins faster than MinRate (radians/s,
 	-- slow motion taken out; 6.3 = one turn a second) a whoosh plays every TurnsPerWhoosh turns, so
-	-- faster spins whoosh more often (never closer than MinGap seconds). Volume and pitch rise from
-	-- MinRate to FullRate. Response = how fast the measured spin follows the body (filters out jitter).
-	-- Ragdoll steering caps the spin at Config/Bike Glide.MaxSpin (20) x air control, so FullRate = 20.
-	Spin = { MinRate = 6, FullRate = 20, TurnsPerWhoosh = 1, MinGap = 0.15, Volume = { 0.4, 1 }, Pitch = { 0.9, 1.35 }, Response = 10 },
+	-- faster spins whoosh more often (never closer than MinGap seconds). Volume follows the spin
+	-- straight from 0 (still) to 1 at FullVolumeTurns turns a second. Pitch rises from MinRate to
+	-- FullRate. Response = how fast the measured spin follows the body (filters out jitter).
+	-- Ragdoll steering caps the spin at Config/Bike Glide.MaxSpin (20 rad/s, about 3.2 turns a
+	-- second) x air control, so FullRate = 20.
+	Spin = { MinRate = 6, FullRate = 20, TurnsPerWhoosh = 1, MinGap = 0.15, FullVolumeTurns = 10, Pitch = { 0.9, 1.35 }, Response = 10 },
 
 	-- Rushing wind loop (Feedback/Wind): silent below MinSpeed, full at FullSpeed (real studs/s).
 	Wind = {
