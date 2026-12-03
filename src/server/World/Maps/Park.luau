@@ -19,6 +19,7 @@ local LAMP_STEP = 90 -- along the path
 local BENCH_STEP = 170
 local PATH_STEP = 22 -- cobble pieces overlap their neighbours a little on the bends
 local PATH_SCALE = 1.25 -- the pack's cobble path is 10.6 studs wide
+local PLAZA_AT = 160 -- studs past the foot of the slope (the path runs into its top edge)
 local LAWN_TOP = 150 -- the top of the slope stays open (that's where riders land)
 
 local function pathX(path, along)
@@ -88,17 +89,24 @@ end
 local function path(def, g, folder, rng)
 	local spec = def.path
 	local layer = 0
-	for along = spec.start, g.landLength - 8, PATH_STEP do
-		local x = pathX(spec, along)
-		local yaw = math.atan2(pathSlope(spec, along), 1)
-		layer += 1
-		Dress.put("Path_Cobble_Straight", Dress.flat(g, along, x, yaw, 0.06 + (layer % 2) * 0.02), folder, PATH_SCALE, false)
+	-- down the slope it winds; across the flat park it eases round into the plaza's top edge
+	local finish = g.landLength + PLAZA_AT - Dress.size("Paving_Plaza").X * 1.5
+	local function course(along)
+		if along <= g.landLength then
+			return pathX(spec, along), pathSlope(spec, along)
+		end
+		local length = finish - g.landLength
+		local t = math.clamp((along - g.landLength) / length, 0, 1)
+		local x0, m0 = pathX(spec, g.landLength), pathSlope(spec, g.landLength) * length
+		-- Hermite curve from the slope's end (position and heading) to the plaza's centre, heading straight
+		local h00, h10, h01 = 2 * t ^ 3 - 3 * t ^ 2 + 1, t ^ 3 - 2 * t ^ 2 + t, -2 * t ^ 3 + 3 * t ^ 2
+		local d00, d10 = (6 * t ^ 2 - 6 * t) / length, (3 * t ^ 2 - 4 * t + 1) / length
+		return h00 * x0 + h10 * m0 + h01 * 0, d00 * x0 + d10 * m0
 	end
-	-- straight on into the plaza at the bottom
-	local endX = pathX(spec, g.landLength)
-	for along = g.landLength, g.landLength + 110, PATH_STEP do
+	for along = spec.start, finish, PATH_STEP do
+		local x, dx = course(along)
 		layer += 1
-		Dress.put("Path_Cobble_Straight", Dress.flat(g, along, endX * (1 - (along - g.landLength) / 110), 0, 0.06 + (layer % 2) * 0.02), folder, PATH_SCALE, false)
+		Dress.put("Path_Cobble_Straight", Dress.flat(g, along, x, math.atan2(dx, 1), 0.06 + (layer % 2) * 0.02), folder, PATH_SCALE, false)
 	end
 	local side = 1
 	for along = spec.start + 40, g.landLength - 20, LAMP_STEP do
@@ -113,12 +121,14 @@ local function path(def, g, folder, rng)
 		if nearStream(def, along, 40) then
 			along += 60
 		end
-		local x = besidePath(spec, along, side * 14)
+		local x = besidePath(spec, along, side * 15)
 		local yaw = Dress.face(-side, 0) -- looking at the path
-		Dress.put("Bench_Street", Dress.upright(g, along, x, yaw, 0.5), folder, 1.4)
-		Dress.put("Bin_Litter", Dress.upright(g, along + 7, x, yaw, 0.3), folder, 1.3)
-		Dress.put("Planter_Street", Dress.upright(g, along - 8, x, yaw, 0.5), folder, 1.2)
-		Dress.put("FlowerPatch_Mixed", Dress.flat(g, along - 8, x + side * 6, rng:NextNumber(0, 6)), folder, 0.9)
+		-- a little wooden deck keeps the bench, bin and planter level on the slope
+		local deck = Dress.pad(g, along, x, 9, 26, 0, "wood", folder)
+		Dress.put("Bench_Street", Dress.onPad(g, deck, along, x, yaw), folder, 1.4)
+		Dress.put("Bin_Litter", Dress.onPad(g, deck, along + 8.5, x, yaw), folder, 1.3)
+		Dress.put("Planter_Street", Dress.onPad(g, deck, along - 9, x, yaw), folder, 1.2)
+		Dress.put("FlowerPatch_Mixed", Dress.flat(g, along - 8, x + side * 8, rng:NextNumber(0, 6)), folder, 0.9)
 	end
 end
 
@@ -178,14 +188,17 @@ end
 
 -- Picnic lawn: tables in two rows with a wheelie bin, shaded by autumn trees.
 local function picnic(def, g, folder, rng, along, x)
+	-- the tables stand on one big wooden deck, level with the top of the slope under it
+	local deck = Dress.pad(g, along + 13, x + 22, 70, 52, 0, "wood", folder)
 	for row = 0, 1 do
 		for col = 0, 2 do
 			local table_ = oldProp("Park", "PicnicTable", 1.5)
-			table_:PivotTo(Dress.flat(g, along + row * 26, x + col * 22, 0))
+			table_:PivotTo(Dress.onPad(g, deck, along + row * 26, x + col * 22))
 			table_.Parent = folder
 		end
 	end
-	Dress.put("Bin_Wheelie", Dress.upright(g, along - 14, x - 12, 0, 0.3), folder, 1.3)
+	local slab = Dress.pad(g, along - 14, x - 32, 8, 8, 0, "concrete", folder)
+	Dress.put("Bin_Wheelie", Dress.onPad(g, slab, along - 14, x - 32), folder, 1.3)
 	Dress.put("RoundTree_Autumn", Dress.upright(g, along + 64, x + 22, rng:NextNumber(0, 6), Dress.drop(g, 6)), folder)
 	Dress.put("RoundTree_Autumn", Dress.upright(g, along + 13, x + 76, rng:NextNumber(0, 6), Dress.drop(g, 6)), folder)
 end
@@ -311,7 +324,7 @@ function Park.build(def, g, model)
 		end
 	end
 	playground(g, Build.model("Playground", folder), g.landLength + 200, -120)
-	plaza(g, Build.model("Plaza", folder), g.landLength + 160, 0)
+	plaza(g, Build.model("Plaza", folder), g.landLength + PLAZA_AT, 0)
 	lawns(def, g, Build.model("Lawns", folder), rng)
 	rampTrees(def, g, Build.model("RampTrees", folder), rng)
 	hillside(def, g, Build.model("Hillside", folder), rng)
