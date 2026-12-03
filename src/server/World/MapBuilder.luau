@@ -153,7 +153,7 @@ end
 local function buildBarrier(def, g, model)
 	local zStart, zEnd, range = groundProfile(g)
 	local half = def.landing.width / 2 + WALL_THICKNESS / 2
-	local look = { Name = "ForceField", Material = Enum.Material.ForceField, Color = P.Sky, Transparency = 0.3, CastShadow = false, CanQuery = false, Parent = model }
+	local look = { Name = "ForceField", Material = Enum.Material.ForceField, Color = P.Sky, Transparency = if def.barrier and def.barrier.hidden then 1 else 0.3, CastShadow = false, CanQuery = false, Parent = model }
 	local function wall(size, position)
 		local props = table.clone(look)
 		props.Size, props.CFrame = size, CFrame.new(position)
@@ -161,11 +161,12 @@ local function buildBarrier(def, g, model)
 	end
 	local fullWidth = def.landing.width + WALL_THICKNESS * 2
 	local previousTop = nil
-	local chunks = math.ceil((zEnd - zStart) / CHUNK)
+	local height = if def.barrier then def.barrier.height else Maps.BarrierHeight
+	local chunks = math.ceil((zEnd - zStart) / (if def.barrier then def.barrier.chunk else CHUNK))
 	for i = 0, chunks - 1 do
 		local z0, z1 = zStart + (zEnd - zStart) * i / chunks, zStart + (zEnd - zStart) * (i + 1) / chunks
 		local hi, lo = range(z0, z1)
-		local top, bottom = hi + Maps.BarrierHeight, lo - WALL_DEPTH
+		local top, bottom = hi + height, lo - WALL_DEPTH
 		local midZ, length = (z0 + z1) / 2, z1 - z0
 		for _, side in { -1, 1 } do
 			wall(Vector3.new(WALL_THICKNESS, top - bottom, length), Vector3.new(g.origin.X + side * half, (top + bottom) / 2, midZ))

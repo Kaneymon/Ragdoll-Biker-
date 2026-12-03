@@ -11,6 +11,8 @@
 --   starting `start` studs down it; props keep clear of it.
 -- hillTrees = prop keys planted along both sides of the mega ramp (hillTreeCount of them, default 24).
 -- surfaces = stripes of a different floor down the slope ({ width, color, material }, centred).
+-- barrier = { height, chunk, hidden } overrides the force field ceiling (BarrierHeight) and chunk
+--   length; hidden = the force field is see-through (it still stops riders).
 -- propGap = extra studs kept between props. fenceMesh = Config/MeshProps key used for the
 --   perimeter fence (one segment every `length` studs) instead of plain rails.
 -- fenceSurface = what the plain white rails sound like when hit (Config/Surfaces kind, default wood).
@@ -135,8 +137,25 @@ return {
 			runout = 130, kicker = { radius = 240, endAngle = 40, segments = 18 }, gap = 130,
 			landing = { angle = 14, length = 137700, width = 420 },
 			theme = theme(P.SpaceFloor, P.Ink, P.Grape, P.Coral),
-			props = { crates = 1.5, rocks = 1.5, lamps = 1 },
-			fenceSurface = "metal",
+			props = {},
+			dress = "Space", fences = false,
+			-- the force field's ceiling stays inside the glass tube (its roof is 727 studs up)
+			barrier = { height = 600, chunk = 400, hidden = true },
+			-- the harvesting tube (Logic/SpaceTube, World/Maps/Space, Controllers/SpaceHazards):
+			-- floor = width of the hexagon's flat bottom (the runway), bay = studs between frame
+			-- rings; junctions = pipe junctions down the landing, each with a laser wheel: blades
+			-- turning round the pipe (speed = radians/s, reach = studs from the pipe's axis,
+			-- force = how hard a blade throws you); asteroids drift round the rider (count, from
+			-- ahead/behind studs, size range in studs, drift studs/s, force); ships fly up and down
+			-- the tube and blow up when you touch them (max at once, a new one every `every`
+			-- seconds, speed studs/s, force).
+			tube = {
+				floor = 420, bay = 300,
+				junctions = { first = 1400, step = 2600 },
+				laser = { blades = 4, speed = 0.7, reach = 372, hub = 26, thickness = 1.5, force = 210 },
+				asteroids = { count = 60, ahead = 2400, behind = 500, size = { 18, 90 }, drift = 26, force = 120 },
+				ships = { max = 3, every = { 4, 9 }, speed = { 120, 240 }, force = 210 },
+			},
 		},
 	},
 }
