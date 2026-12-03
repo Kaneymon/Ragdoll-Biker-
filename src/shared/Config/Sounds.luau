@@ -46,8 +46,8 @@ return {
 	WindowOpen = { ids = ids("72774655718013"), volume = 0.5 }, -- UI Popup Open
 	WindowClose = { ids = ids("130418978017978"), volume = 0.5 }, -- UI Popup Close
 	-- Bike (Feedback/BikeAudio, tuning in Config/BikeAudio). Recorded BMX audio from the project's sfx/ folder.
-	-- The riding loops' volume, pitch and playback speed follow speed (Config/BikeAudio Loops).
-	Pedal = { ids = ids("7453582428"), volume = 1, loop = true }, -- Bicycle Pedalling
+	-- The riding loops follow speed (Config/BikeAudio Pedal and Coast).
+	Pedal = { ids = ids("7453582428"), volume = 0.5, loop = true }, -- Bicycle Pedalling
 	Coast = { ids = ids("6981595176"), volume = 1, loop = true }, -- BMX bike idle: freewheel ticking with no pedalling (the recorded ticks in sfx_bike don't loop cleanly)
 	BikeJump = { clips = clips("sfx_bike", "takeoff_1", "takeoff_2"), volume = 0.8, pitch = BIKE_PITCH }, -- tyre pop leaving the ground
 	BikeLand = { clips = clips("sfx_bike", "land_1", "land_2", "land_3", "land_4", "land_double"), volume = 0.8, pitch = BIKE_PITCH },
@@ -71,8 +71,7 @@ return {
 	-- Body-slam foley: one random pick on every hit (Feedback onImpact), on top of the break sounds.
 	BodySlam = { clips = clips("sfx_body", "deep_thud_01", "deep_thud_02", "deep_thud_03", "deep_thud_04", "deep_thud_05", "deep_thump_01", "deep_thump_02", "heavy_punch_01", "heavy_punch_02", "slap_01", "slap_02", "slap_03", "slap_04", "slap_05", "slap_06", "hit_with_cracks_01"), volume = 0.8, pitch = INJURY_PITCH, group = "Body" },
 	-- Rushing air: volume and pitch follow your real speed (Config/ImpactFx Wind), silent when still.
-	-- Empty: Magic_Wind_Loop (78670048950508) sounded bad. Put a better loop's id here to bring it back.
-	Wind = { ids = {}, volume = 0, loop = true },
+	Wind = { ids = ids("78670048950508"), volume = 0, loop = true }, -- Magic_Wind_Loop
 	Launch = { ids = ids("120617048502957"), volume = 0.4 }, -- Magic_Whoosh, under BikeJump off kickers
 	Land = { ids = {}, volume = 0.6 }, -- replaced by BikeLand* (was Arena_Skid 130723557063484)
 	Crash = { ids = ids("117467964555413"), volume = 0.8 }, -- Battle_Impact_Heavy
@@ -91,7 +90,7 @@ return {
 	Boost = { ids = ids("133159386079842"), volume = 0.6, loop = true }, -- Magic_Beam_Loop
 	Explosion = { ids = ids("126659239623111"), volume = 0.9 }, -- Magic_Impact_Fire
 	Payout = { ids = {}, volume = 0.7 }, -- silent: Arena_Confetti_Pop (127193298097640) on the injury report sounded bad
-	CashOut = { ids = ids("99459759624120"), volume = 0.8 }, -- Arena_Victory
+	CashOut = { ids = {}, volume = 0.8 }, -- silent: Arena_Victory (99459759624120) is a 5 s roar that sounded like wind after respawning
 	Offer = { ids = ids("72774655718013"), volume = 0.6 }, -- UI Popup Open
 	Lucky = { ids = ids("108250426852713"), volume = 0.8 }, -- Magic_Shatter
 	LuckyBig = { ids = ids("87535083560358"), volume = 0.9 }, -- Arena_Roar

@@ -1,13 +1,18 @@
 -- Bike sound tuning (Feedback/BikeAudio, and the jump, landing, trick and wreck sounds in Feedback).
 -- Hooks are in Config/Sounds: Pedal, Coast, BikeJump, BikeLand*, Trick*, BikeHit.
 return {
-	-- Riding loops: pedalling while you pedal, the freewheel ticking while you roll with no input.
-	-- Both follow speed the same way: the low end standing still, the high end at the bike's top
+	-- Both riding loops follow speed: the low end standing still, the high end at the bike's top
 	-- pedalling speed (stats.cycleSpeed) and faster.
-	Loops = {
-		MinCoastSpeed = 4, -- studs/s; rolling slower than this is silent
-		DefaultTopSpeed = 70, -- studs/s, until the player's stats arrive
-		Volume = { 0.7, 1 }, -- share of the hook's volume (Pedal and Coast are 1)
+	DefaultTopSpeed = 70, -- studs/s, until the player's stats arrive
+	-- Pedal loop: plays while pedalling on the ground; plays faster (and higher) the faster you go.
+	Pedal = {
+		MinPitch = 0.85, -- playback speed standing still
+		MaxPitch = 1.35, -- at the top pedalling speed
+	},
+	-- Coast loop: freewheel ticking whenever the bike moves without pedalling, in the air too.
+	Coast = {
+		MinSpeed = 4, -- studs/s; slower than this is silent
+		Volume = { 0.7, 1 }, -- share of the hook's volume (Coast is 1)
 		Pitch = { 0.9, 1.2 }, -- the pitch you hear
 		PlaybackSpeed = { 0.6, 2 }, -- how fast the recording plays; the pitch above is kept apart from it
 	},

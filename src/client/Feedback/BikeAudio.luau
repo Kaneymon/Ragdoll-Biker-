@@ -1,6 +1,7 @@
--- Bike riding loops (tuning in Config/BikeAudio Loops): the pedalling loop while you pedal, and the
--- freewheel ticking while you roll along without pedalling. Both sit on the bike (3D), and their
--- volume, pitch and playback speed rise with speed. Jump, landing and trick one-shots are in Feedback.
+-- Bike riding loops (tuning in Config/BikeAudio Pedal and Coast): the pedalling loop while you pedal
+-- on the ground, and the freewheel ticking whenever the bike moves without pedalling, in the air
+-- too. Both sit on the bike (3D) and follow its speed. Jump, landing and trick one-shots are in
+-- Feedback.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -12,7 +13,7 @@ local BikeController = require(script.Parent.Parent.Controllers.BikeController)
 
 local Audio = {}
 
-local L = BikeAudio.Loops
+local P, C = BikeAudio.Pedal, BikeAudio.Coast
 local chassis = nil -- the bike the loops are on
 local pedal, coast = nil, nil -- Sfx loop handles
 
@@ -44,16 +45,17 @@ local function step()
 	if not chassis then
 		return
 	end
-	local speed = BikeController.groundSpeed()
+	local airborne = State.phase == "Air"
+	-- on the ground the bike's own speed; in the air how fast it's really flying
+	local speed = if airborne then BikeController.speed() / State.timeScale else BikeController.groundSpeed()
 	local pedalling = BikeController.pedalling()
-	local rolling = State.phase == "Riding" and not pedalling and speed >= L.MinCoastSpeed
+	local moving = (State.phase == "Riding" or airborne) and speed >= C.MinSpeed
 
 	-- 0 standing still, 1 at the bike's top pedalling speed and faster
-	local top = State.stats and State.stats.cycleSpeed or L.DefaultTopSpeed
+	local top = State.stats and State.stats.cycleSpeed or BikeAudio.DefaultTopSpeed
 	local share = math.clamp(speed / top, 0, 1)
-	local playback, volume, pitch = lerp(L.PlaybackSpeed, share), lerp(L.Volume, share), lerp(L.Pitch, share)
-	pedal:set(pedalling, playback, volume, pitch)
-	coast:set(rolling, playback, volume, pitch)
+	pedal:set(pedalling, P.MinPitch + (P.MaxPitch - P.MinPitch) * share)
+	coast:set(moving and not pedalling, lerp(C.PlaybackSpeed, share), lerp(C.Volume, share), lerp(C.Pitch, share))
 end
 
 function Audio.start()
