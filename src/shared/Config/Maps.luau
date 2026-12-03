@@ -19,6 +19,10 @@
 --   ({ at = studs down the slope, length, depth }, see Logic/MapGeometry).
 -- endWall = what closes off the bottom of the park: { wall = MeshProps key, column = MeshProps key
 --   between sections (optional) } or { houses = true } for a row of house fronts.
+-- dress = World/Maps/<dress> lays the map's dressing out by hand (park, streets, mountain, space,
+--   skate park); fences = false leaves out the plain perimeter fence (the dresser builds its own).
+-- surround = rolling terrain round the part runway (World/TerrainBuilder buildSurround).
+-- path.cobble = the winding path is laid by the dresser from the pack's cobble pieces.
 -- terrain = the ground is Roblox terrain (World/TerrainBuilder) instead of parts: the ride line with
 --   bumps on the landing, valley sides, a summit behind the start, materials by height and slope.
 --   cell = grid size (studs), shell = terrain thickness, halfWidth = how far out the valley sides
@@ -51,13 +55,21 @@ return {
 			runout = 50, kicker = { radius = 80, endAngle = 40, segments = 10 }, gap = 50,
 			landing = { angle = 14, length = 1700, width = 420 },
 			theme = theme(P.Grass, P.GrassDark, P.Coral, P.Orange, Enum.Material.Grass),
-			props = {
-				oakTrees = 14, firTrees = 10, bushes = 20, flowers = 36, parkBenches = 6,
-				picnicTables = 4, parkLamps = 6, swings = 2, jungleGyms = 2,
-			},
-			hillTrees = { "oakTrees", "firTrees" },
+			props = {},
+			dress = "Park", fences = false,
 			endWall = { wall = "brickWall", column = "brickColumn" },
-			path = { start = 40, width = 16, amplitude = 110, wavelength = 520, segment = 16, brick = 1.4 },
+			path = { start = 40, width = 16, amplitude = 110, wavelength = 520, cobble = true },
+			surround = {
+				halfWidth = 1100, cell = 40, shell = 30, flat = 300, blend = 320, after = 700, lip = 400,
+				hills = { amplitude = 140, scale = 380, rise = 170 },
+				back = { height = 240, radius = 620, behind = 520 },
+				rockSlope = 40,
+				stream = { at = 820, depth = 9, width = 34, valley = 260, water = 5 },
+				materials = {
+					grass = Enum.Material.Grass, grassAlt = Enum.Material.LeafyGrass, rock = Enum.Material.Rock,
+					mud = Enum.Material.Ground, bank = Enum.Material.Mud,
+				},
+			},
 		},
 		{
 			id = "skate_park", nameKey = "MAP_SKATE_PARK", price = 75000, level = 12, payoutMult = 2,

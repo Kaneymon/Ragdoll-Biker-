@@ -17,6 +17,7 @@ local State = {
 	profile = nil,
 	stats = nil, -- all upgrade stats (bike + biker)
 	gravity = workspace.Gravity, -- this rider's gravity (studs/s^2), see Controllers/RobuxEffects
+	mapGravity = 1, -- share of normal gravity on the loaded map (Config/MapLighting, Controllers/MapAmbience)
 	character = nil,
 	run = nil,
 	-- Speed of time for this rider's physics (Controllers/SlowMo). Velocities you read while it is
