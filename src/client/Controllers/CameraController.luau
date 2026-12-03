@@ -1,7 +1,7 @@
 -- Chase camera for bike and ragdoll: follows travel direction, widens with speed, can shake.
 -- FOV overshoot (Config/ImpactFx Fov): sudden speed gains kick the FOV wider and impacts kick it
--- narrower, on a spring that overshoots and settles. It also sways while concussed (setWave) and
--- zooms in a little during slow motion.
+-- narrower, on a spring that overshoots and settles, harder and wobblier the faster you go
+-- (Fov.Dramatic). It also sways while concussed (setWave) and zooms in a little during slow motion.
 -- Hold right mouse button to look around (like the default Roblox camera); the view eases back
 -- behind the rider shortly after letting go while moving.
 local RunService = game:GetService("RunService")
@@ -38,7 +38,9 @@ local sinceLook = math.huge
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Include
 local F = ImpactFx.Fov
-local kick = { offset = 0, velocity = 0, lastSpeed = nil, lastTarget = nil }
+local D = F.Dramatic
+local MAX_FOV = 120 -- Roblox's limit
+local kick = { offset = 0, velocity = 0, lastSpeed = nil, lastTarget = nil, drama = 0 }
 local realSpeed = 0 -- the followed part's speed, slow motion taken out
 local wave = { weight = 0, time = 0 } -- concussion sway
 
@@ -116,22 +118,32 @@ function CameraController.setWave(weight: number)
 	wave.weight = weight
 end
 
--- FOV overshoot spring: kicked by sudden real speed changes, pulled back to 0.
+local function lerp(a, b, t)
+	return a + (b - a) * t
+end
+
+-- FOV overshoot spring: kicked by sudden real speed changes, pulled back to 0. How dramatic it is
+-- (0..1) follows the speed up at once and eases off over Dramatic.FadeTime.
 local function stepKick(dt, target, speed)
 	if kick.lastTarget ~= target then -- new subject (bail, respawn): no fake jump
 		kick.lastTarget, kick.lastSpeed = target, speed
 	end
+	kick.drama = math.max(math.clamp(speed / D.FullAt, 0, 1), kick.drama - dt / D.FadeTime)
+	local drama = kick.drama
+	local gain = lerp(1, D.Gain, drama)
 	local change = speed - kick.lastSpeed
 	kick.lastSpeed = speed
 	local rate = change / math.max(dt, 1e-3)
 	if rate > F.AccelRate then
-		kick.velocity += change * F.UpGain
+		kick.velocity += change * F.UpGain * gain
 	elseif rate < -F.DecelRate then
-		kick.velocity += change * F.DownGain
+		kick.velocity += change * F.DownGain * gain
 	end
-	local damping = 2 * math.sqrt(F.Stiffness) * F.Damping
-	kick.velocity += (-F.Stiffness * kick.offset - damping * kick.velocity) * dt
-	kick.offset = math.clamp(kick.offset + kick.velocity * dt, -F.MaxNarrower, F.MaxWider)
+	local stiffness = lerp(F.Stiffness, D.Stiffness, drama)
+	local damping = 2 * math.sqrt(stiffness) * lerp(F.Damping, D.Damping, drama)
+	kick.velocity += (-stiffness * kick.offset - damping * kick.velocity) * dt
+	local narrower, wider = lerp(F.MaxNarrower, D.MaxNarrower, drama), lerp(F.MaxWider, D.MaxWider, drama)
+	kick.offset = math.clamp(kick.offset + kick.velocity * dt, -narrower, wider)
 	return kick.offset
 end
 
@@ -156,7 +168,7 @@ local function step(dt)
 	if not target or State.phase == "Loading" then
 		camera.CameraType = Enum.CameraType.Custom
 		lookYaw, lookPitch = 0, 0
-		kick.offset, kick.velocity, kick.lastTarget = 0, 0, nil
+		kick.offset, kick.velocity, kick.lastTarget, kick.drama = 0, 0, nil, 0
 		realSpeed = 0
 		return
 	end
@@ -189,7 +201,7 @@ local function step(dt)
 	camera.CFrame = cf * sway
 	local slow = (1 - State.timeScale) / (1 - ImpactFx.SlowMo.Scale) * ImpactFx.SlowMo.Fov
 	local fov = BASE.fov + math.min(speed * PER_SPEED.fov, MAX_FOV_BONUS) + stepKick(dt, target, speed) + swayFov + slow
-	camera.FieldOfView = math.clamp(fov, 20, 115)
+	camera.FieldOfView = math.clamp(fov, 20, MAX_FOV)
 end
 
 function CameraController.start()

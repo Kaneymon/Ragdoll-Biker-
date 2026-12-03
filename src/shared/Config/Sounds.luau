@@ -68,6 +68,9 @@ return {
 	LandDirt = { clips = clips("sfx_surfaces", "gravel_crunch_01", "soft_thud_01"), volume = 0.5, pitch = BIKE_PITCH, group = "Surface" },
 	LandHard = { ids = {}, volume = 0.4 }, -- concrete etc.: the tyre landing on its own is enough
 
+	-- Deep bass thump under every hit, body or empty bike (Feedback; volume by hit speed, Config/ImpactFx Bass).
+	-- Plays flat (not from the part) so it hits as hard wherever the camera is. Made by tools/sfx_synth.py.
+	BassImpact = { clips = clips("sfx_gen", "bass_impact_1", "bass_impact_2", "bass_impact_3", "bass_impact_4"), volume = 1, pitch = { 0.9, 1.1 } },
 	-- Body-slam foley: one random pick on every hit (Feedback onImpact), on top of the break sounds.
 	BodySlam = { clips = clips("sfx_body", "deep_thud_01", "deep_thud_02", "deep_thud_03", "deep_thud_04", "deep_thud_05", "deep_thump_01", "deep_thump_02", "heavy_punch_01", "heavy_punch_02", "slap_01", "slap_02", "slap_03", "slap_04", "slap_05", "slap_06", "hit_with_cracks_01"), volume = 0.8, pitch = INJURY_PITCH, group = "Body" },
 	-- Rushing air: volume and pitch follow your real speed (Config/ImpactFx Wind), silent when still.
@@ -92,9 +95,11 @@ return {
 	Groan = { ids = ids("87768980894038", "77664630002399", "93342632400929", "104631339647053", "79075811073146", "121480205792446"), volume = 0.7, pitch = INJURY_PITCH, group = "Injury" }, -- grunts 01/03/05/08/10/14
 	Boost = { ids = ids("133159386079842"), volume = 0.6, loop = true }, -- Magic_Beam_Loop
 	Explosion = { ids = ids("126659239623111"), volume = 0.9 }, -- Magic_Impact_Fire
-	Payout = { ids = {}, volume = 0.7 }, -- silent: Arena_Confetti_Pop (127193298097640) on the injury report sounded bad
-	CashOut = { ids = {}, volume = 0.8 }, -- silent: Arena_Victory (99459759624120) is a 5 s roar that sounded like wind after respawning
-	Offer = { ids = ids("72774655718013"), volume = 0.6 }, -- UI Popup Open
+	-- Cash out (made by tools/sfx_synth.py): a magical chime as the receipt pops up, coins when you
+	-- press CASH OUT, a shimmer into a bright chord as the offer menu pops up.
+	Payout = { clips = clips("sfx_gen", "magic_receipt"), volume = 0.6 },
+	CashOut = { clips = clips("sfx_gen", "coins_1", "coins_2", "coins_3"), volume = 0.8, pitch = { 0.95, 1.08 } },
+	Offer = { clips = clips("sfx_gen", "magic_offer"), volume = 0.6 },
 	Lucky = { ids = ids("108250426852713"), volume = 0.8 }, -- Magic_Shatter
 	LuckyBig = { ids = ids("87535083560358"), volume = 0.9 }, -- Arena_Roar
 

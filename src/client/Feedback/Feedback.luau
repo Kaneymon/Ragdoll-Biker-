@@ -12,6 +12,7 @@ local ImpactRules = require(Shared.Logic.ImpactRules)
 local Surface = require(Shared.Logic.Surface)
 local Surfaces = require(Shared.Config.Surfaces)
 local BikeSounds = require(Shared.Config.BikeAudio)
+local ImpactFx = require(Shared.Config.ImpactFx)
 local State = require(script.Parent.Parent.State)
 local ScreenFlash = require(script.Parent.ScreenFlash)
 local SpeedLines = require(script.Parent.SpeedLines)
@@ -26,6 +27,7 @@ local Feedback = {}
 local GROAN_CHANCE = 0.35
 local NOTICE_SOUNDS = { NOTE_BOUGHT = "Purchase", NOTE_NO_MONEY = "Error", NOTE_MAX = "Error", NOTE_ERROR = "Error" }
 local boost = { sound = nil, flame = nil }
+local bass = { volume = 0, queued = false, last = 0 } -- the bass thump for hits in the same moment
 local slowMoSound = nil -- the long whoosh running through a slow-down
 local boneGroup = {}
 for _, bone in Bones.list do
@@ -66,7 +68,31 @@ local function surfaceHit(part, surface, volume, severity)
 	end
 end
 
-local function onImpact(part, _speed, result, kind, surface)
+-- The bass thump under every hit (Config/ImpactFx Bass): louder the harder the hit. Several hits in
+-- the same moment play one thump, at the loudest of their volumes.
+local function bassHit(speed)
+	local B = ImpactFx.Bass
+	local share = math.clamp((speed - B.MinSpeed) / (B.FullAt - B.MinSpeed), 0, 1) ^ B.Curve
+	bass.volume = math.max(bass.volume, B.Volume[1] + (B.Volume[2] - B.Volume[1]) * share)
+	if bass.queued then
+		return
+	end
+	bass.queued = true
+	task.defer(function()
+		bass.queued = false
+		local now = os.clock()
+		if now - bass.last >= B.Cooldown then
+			bass.last = now
+			Sfx.play("BassImpact", nil, { volume = bass.volume })
+		end
+		bass.volume = 0
+	end)
+end
+
+local function onImpact(part, speed, result, kind, surface)
+	if kind ~= "contact" then
+		bassHit(speed)
+	end
 	if not injuryFx() then
 		return
 	end
@@ -153,6 +179,7 @@ local function onBikeHit(part, speed, surface)
 	local volume = W.Volume[1] + (W.Volume[2] - W.Volume[1]) * t
 	Sfx.play("BikeHit", part, { volume = volume })
 	Sfx.play(Surface.sounds(surface.Instance, surface.Material).hit, part, { volume = volume * W.SurfaceLayer })
+	bassHit(speed)
 end
 
 local function onExploded(position)

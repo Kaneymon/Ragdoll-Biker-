@@ -96,4 +96,19 @@ return {
 			tinnitus = { 14.92, 22.92 },
 		},
 	},
+	-- Made from scratch by tools/sfx_synth.py (no recording).
+	sfx_gen = {
+		id = "rbxassetid://75308733851124",
+		clips = {
+			bass_impact_1 = { 0.05, 1.05 },
+			bass_impact_2 = { 1.35, 2.55 },
+			bass_impact_3 = { 2.85, 3.75 },
+			bass_impact_4 = { 4.05, 5.45 },
+			coins_1 = { 5.75, 7.0 },
+			coins_2 = { 7.3, 8.7 },
+			coins_3 = { 9.0, 10.1499 },
+			magic_receipt = { 10.4499, 12.4499 },
+			magic_offer = { 12.7499, 14.7499 },
+		},
+	},
 }

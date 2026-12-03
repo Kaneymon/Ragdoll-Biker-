@@ -13,6 +13,11 @@ return {
 		Damping = 0.42, -- 0..1, lower = more overshoot and wobble before it settles
 		MaxWider = 22, -- degrees
 		MaxNarrower = 18, -- degrees
+		-- The faster you go, the more dramatic it gets, peaking at FullAt studs/s: kicks are Gain
+		-- times stronger, it can swing out to MaxWider / in to MaxNarrower degrees, springs back
+		-- slower (Stiffness) and wobbles more (Damping). It eases off over FadeTime seconds after
+		-- you slow down, so the wobble from a fast crash stays big.
+		Dramatic = { FullAt = 2000, Gain = 2.5, MaxWider = 38, MaxNarrower = 40, Stiffness = 70, Damping = 0.2, FadeTime = 1.5 },
 	},
 
 	-- 2) Speed lines when you're within Within (35%) of your top speed.
@@ -82,6 +87,13 @@ return {
 		Tint = Color3.fromRGB(215, 230, 255),
 		Saturation = -0.25,
 	},
+
+	-- Bass thump under every hit (Feedback, hook BassImpact): its volume follows the hit's speed
+	-- change, from Volume[1] at MinSpeed (or less) to Volume[2] at FullAt studs/s. Curve < 1 makes
+	-- mid-sized hits louder than a straight line would. Hits in the same moment (several limbs at
+	-- once) play one thump at the loudest of their volumes, at most one every Cooldown seconds.
+	-- Sliding along the ground doesn't count as a hit.
+	Bass = { MinSpeed = 30, FullAt = 1000, Volume = { 0.1, 1 }, Curve = 0.6, Cooldown = 0.06 },
 
 	-- Rushing wind loop (Feedback/Wind): silent below MinSpeed, full at FullSpeed (real studs/s).
 	Wind = {
