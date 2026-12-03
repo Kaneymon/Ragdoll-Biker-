@@ -108,7 +108,7 @@ local Text = {
 	-- Tricks
 	TRICK_BACKFLIP = "Backflip",
 	TRICK_FRONTFLIP = "Front Flip",
-	TRICK_SIDEFLIP = "Side Flip",
+	TRICK_360 = "360",
 	TRICK_TAILWHIP = "Tailwhip",
 	TRICK_BARSPIN = "Barspin",
 	TRICK_SUPERMAN = "Superman",
@@ -233,7 +233,7 @@ local Text = {
 	ACT_BRAKE = "Brake",
 	ACT_STEER = "Steer",
 	ACT_FLIP = "Flip (in the air)",
-	ACT_SIDEFLIP = "Side flip (in the air)",
+	ACT_360 = "360 spin (in the air)",
 
 	-- Notices
 	NOTE_NO_MONEY = "You need more money!",

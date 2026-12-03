@@ -21,6 +21,6 @@ return {
 		{ nameKey = "ACT_BRAKE", pc = "S", console = "L-Stick Down", touch = "Stick Down" },
 		{ nameKey = "ACT_STEER", pc = "A / D", console = "L-Stick", touch = "Stick" },
 		{ nameKey = "ACT_FLIP", pc = "W / S", console = "L-Stick", touch = "Stick" },
-		{ nameKey = "ACT_SIDEFLIP", pc = "A / D", console = "L-Stick", touch = "Stick" },
+		{ nameKey = "ACT_360", pc = "A / D", console = "L-Stick", touch = "Stick" },
 	},
 }

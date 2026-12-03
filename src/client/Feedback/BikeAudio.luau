@@ -45,11 +45,10 @@ local function step()
 	if not chassis then
 		return
 	end
-	local airborne = State.phase == "Air"
-	-- on the ground the bike's own speed; in the air how fast it's really flying
-	local speed = if airborne then BikeController.speed() / State.timeScale else BikeController.groundSpeed()
+	-- how fast the bike really moves: pushing into a wall is slow, flying through the air counts
+	local speed = BikeController.trueSpeed()
 	local pedalling = BikeController.pedalling()
-	local moving = (State.phase == "Riding" or airborne) and speed >= C.MinSpeed
+	local moving = (State.phase == "Riding" or State.phase == "Air") and speed >= C.MinSpeed
 
 	-- 0 standing still, 1 at the bike's top pedalling speed and faster
 	local top = State.stats and State.stats.cycleSpeed or BikeAudio.DefaultTopSpeed

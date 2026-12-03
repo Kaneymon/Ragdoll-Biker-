@@ -268,9 +268,11 @@ end
 local function step()
 	local phase = State.phase
 	if IN_RUN[phase] then
+		-- the real speed: the bike's measured movement, or the body's (slow motion taken out)
 		local character = RagdollController.character()
-		local moving = BikeController.chassis() or (character and Ragdoll.core(character))
-		ui.speedText.Text = Format.number(if moving then moving.AssemblyLinearVelocity.Magnitude else 0)
+		local core = character and Ragdoll.core(character)
+		local speed = if BikeController.chassis() then BikeController.trueSpeed() elseif core then core.AssemblyLinearVelocity.Magnitude / State.timeScale else 0
+		ui.speedText.Text = Format.number(speed)
 	end
 	if phase == "Air" then
 		local chassis = BikeController.chassis()

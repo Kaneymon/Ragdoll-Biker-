@@ -17,6 +17,7 @@ local UP = Vector3.yAxis
 local LEAVE_MARGIN = 1.4
 local CRASH_SPEED_RATIO = 0.35
 local CRASH_MIN_SPEED = 70
+local TRUE_SPEED_RESPONSE = 12 -- how fast the measured speed follows (higher = jumpier)
 
 local ride = nil -- current bike context
 local rayParams = RaycastParams.new()
@@ -41,6 +42,12 @@ end
 
 function BikeController.speed()
 	return ride and ride.chassis.AssemblyLinearVelocity.Magnitude or 0
+end
+
+-- How fast the bike really moves (studs/s, slow motion taken out), measured from how far it went
+-- each frame. Differs from groundSpeed() when something holds the bike back, e.g. riding into a wall.
+function BikeController.trueSpeed(): number
+	return ride and ride.trueSpeed or 0
 end
 
 -- Riding speed along the ground (studs/s), 0 off the bike.
@@ -138,8 +145,8 @@ local function airMove()
 	local hop = ride.hop
 	if hop then
 		hop.lockPitch = hop.lockPitch and math.abs(move.Z) > 0.1
-		hop.lockRoll = hop.lockRoll and math.abs(move.X) > 0.1
-		move = Vector3.new(if hop.lockRoll then 0 else move.X, 0, if hop.lockPitch then 0 else move.Z)
+		hop.lockYaw = hop.lockYaw and math.abs(move.X) > 0.1
+		move = Vector3.new(if hop.lockYaw then 0 else move.X, 0, if hop.lockPitch then 0 else move.Z)
 	end
 	return move
 end
@@ -150,8 +157,10 @@ local function stepAir(dt)
 	local move = airMove()
 	local spin = State.stats.spinSpeed * (if ride.hop then Bike.Hop.Spin else 1)
 	local pitch = if math.abs(move.Z) > 0.1 then move.Z * Bike.AirSpin.Pitch * spin else noseAuto(cf, chassis.AssemblyLinearVelocity, dt)
-	local roll = if math.abs(move.X) > 0.1 then move.X * Bike.AirSpin.Roll * spin else cf.RightVector.Y * Bike.AirSpin.AutoLevel
-	local target = cf.RightVector * pitch + cf.LookVector * roll
+	-- A/D spin the bike round flat (360s); it always levels its lean on its own
+	local yaw = if math.abs(move.X) > 0.1 then -move.X * Bike.AirSpin.Yaw * spin else 0
+	local roll = cf.RightVector.Y * Bike.AirSpin.AutoLevel
+	local target = cf.RightVector * pitch + cf.LookVector * roll + cf.UpVector * yaw
 	chassis.AssemblyAngularVelocity = chassis.AssemblyAngularVelocity:Lerp(target, math.min(1, dt * Bike.AirSpin.Response))
 	if BikeController.boostAccel > 0 then
 		chassis.AssemblyLinearVelocity += cf.LookVector * BikeController.boostAccel * dt
@@ -234,7 +243,7 @@ local function popHop(forward, n)
 	ride.align.Enabled = false
 	ride.grace = Bike.LeaveGroundGrace
 	ride.airTime, ride.airVel = 0, nil
-	ride.hop = { nose = spec.NoseTime, lockPitch = move.Z * held.Z > 0.01, lockRoll = move.X * held.X > 0.01 }
+	ride.hop = { nose = spec.NoseTime, lockPitch = move.Z * held.Z > 0.01, lockYaw = move.X * held.X > 0.01 }
 	ride.chassis.AssemblyLinearVelocity = forward * ride.speed + n * pop
 	State.setPhase("Air")
 	State.Launched:Fire("hop")
@@ -294,10 +303,28 @@ end
 
 local STEPS = { Ready = stepReady, Riding = stepGround, Air = stepAir }
 
+-- The bike's real speed from its change in position (the ground step sets its velocity to
+-- ride.speed even while a wall holds it still). A jump of position faster than the bike can go is
+-- a teleport and doesn't count.
+local function measure(dt)
+	local position = ride.chassis.Position
+	local last = ride.lastPosition
+	ride.lastPosition = position
+	if not last or dt <= 0 then
+		ride.trueSpeed = ride.trueSpeed or 0
+		return
+	end
+	local measured = (position - last).Magnitude / dt / State.timeScale
+	if measured <= Bike.MaxSpeed * 2 then
+		ride.trueSpeed += (measured - ride.trueSpeed) * math.min(1, dt * TRUE_SPEED_RESPONSE)
+	end
+end
+
 local function step(dt)
 	if not ride or not ride.chassis.Parent then
 		return
 	end
+	measure(dt)
 	local stepFn = STEPS[State.phase]
 	if stepFn then
 		local chassis = ride.chassis -- a crash inside the step can release the ride

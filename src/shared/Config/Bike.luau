@@ -12,7 +12,7 @@ return {
 	MaxSpeed = 1500,
 	TurnRate = 1.8, -- radians/sec at low speed
 	TurnFalloff = 120, -- higher = keeps turning at speed
-	AirSpin = { Pitch = 5.0, Roll = 4.2, Response = 9, AutoLevel = 3 }, -- Pitch/Roll multiplied by spinSpeed
+	AirSpin = { Pitch = 5.0, Yaw = 5.0, Response = 9, AutoLevel = 3 }, -- W/S flip (Pitch), A/D spin round (Yaw, 360s); both x spinSpeed
 	CrashAngle = 55, -- degrees off upright on landing = crash
 	SideslipAngle = 70, -- degrees between bike and travel direction = crash
 	LeaveGroundGrace = 0.25,

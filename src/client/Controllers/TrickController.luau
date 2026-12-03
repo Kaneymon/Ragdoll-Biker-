@@ -1,5 +1,5 @@
 -- Detects tricks while in the air:
---  * rotation tricks (flips) from how far the bike has actually turned,
+--  * rotation tricks (flips, 360s) from how far the bike has actually turned,
 --  * move tricks (tailwhip, barspin) from a button press, counted when the spin finishes,
 --  * grabs (superman, lazy boy, can-can) held with a button, counted every tick while held.
 --    Grabs also work while ragdolling (the limp body is pulled into the pose) for a share of the score.
@@ -33,7 +33,7 @@ for _, def in Tricks.list do
 	end
 end
 
-local turned = { pitch = 0, roll = 0 }
+local turned = { pitch = 0, yaw = 0 }
 local lastCFrame = nil
 local active = nil -- { def, t, ragdoll } for the move or grab in progress
 
@@ -84,9 +84,9 @@ local function trackRotation()
 	end
 	local cf = chassis.CFrame
 	if lastCFrame then
-		local rx, _, rz = lastCFrame:ToObjectSpace(cf):ToEulerAnglesXYZ()
+		local rx, ry = lastCFrame:ToObjectSpace(cf):ToEulerAnglesXYZ()
 		turned.pitch += rx
-		turned.roll += rz
+		turned.yaw += ry
 	end
 	lastCFrame = cf
 	local needed = FULL_TURN * Tricks.FullTurnTolerance
@@ -188,7 +188,7 @@ local function onPhase(phase)
 		if not State.rules().payout then
 			freshCombo()
 		end
-		turned.pitch, turned.roll = 0, 0
+		turned.pitch, turned.yaw = 0, 0
 		local chassis = BikeController.chassis()
 		lastCFrame = chassis and chassis.CFrame
 	else

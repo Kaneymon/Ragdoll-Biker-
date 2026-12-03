@@ -253,7 +253,16 @@ function Feedback.start()
 	State.Launched:Connect(onLaunched)
 	State.Landed:Connect(onLanded)
 	State.Bailed:Connect(function(reason)
-		Sfx.play(if reason == "crash" then "Crash" else "Bail")
+		if reason == "crash" then
+			Sfx.play("Crash")
+		elseif reason == "player" then -- jumped off with the Bail button
+			local character = State.character
+			local root = character and character.PrimaryPart
+			Sfx.play("BailJump", root)
+			Sfx.play("BailLeap", root)
+		else
+			Sfx.play("Bail")
+		end
 	end)
 	State.Payout:Connect(function()
 		Sfx.play("Payout")

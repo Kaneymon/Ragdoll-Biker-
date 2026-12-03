@@ -82,7 +82,10 @@ return {
 	TrickGrab = { ids = ids("9126283592", "9126283272", "9126283906", "9126284094", "9126283275"), volume = 0.5, pitch = { 0.7, 0.85 } }, -- body swish into a grab pose: the same swishes, lower
 	-- The empty bike hitting things after a bail (Controllers/WreckDetector), plus what it hit.
 	BikeHit = { ids = ids("9113423878", "9113423884", "9113423874", "9113424101"), clips = clips("sfx_surfaces", "metal_hit_01", "soft_metal_knock_01", "hollow_knock_01", "clatter_01", "clatter_02"), volume = 0.8, pitch = BIKE_PITCH, group = "Wreck" }, -- PSE Bicycle Drop 1-4 (BMX); recorded metal
-	Bail = { ids = ids("98663860953691"), volume = 0.7 }, -- Arena_Slow_Motion
+	Bail = { ids = ids("98663860953691"), volume = 0.7 }, -- Arena_Slow_Motion (idle and blast bails)
+	-- Jumping off the bike (the Bail button): a push off the bike and a whoosh as the body leaves it.
+	BailJump = { clips = clips("sfx_bike", "takeoff_1", "takeoff_2"), volume = 0.8, pitch = BIKE_PITCH }, -- recorded tyre pop
+	BailLeap = { ids = ids("9120718279", "9120716440", "9120714365", "9120718689"), volume = 0.7, pitch = { 0.85, 1.05 } }, -- PSE Whoosh Fast Swish By
 	BoneCrack = { ids = ids("76572604561188", "137912114915187", "104146365066215", "109357400048916", "85385024338853"), volume = 0.8, pitch = INJURY_PITCH, group = "Injury" }, -- gore 003/008/010/040/045
 	Squelch = { ids = ids("120852587553857", "80226458676648", "121242055853531", "131954625148173", "97981223403407", "72002775120098", "115669898306897", "111100717556961", "95380134059434"), volume = 0.7, pitch = INJURY_PITCH, group = "Injury" }, -- gore 014/022/032/035; gore foley: soft tissue tear, strong soft tissue tear, small splatter, small splatter (2), wet swuish
 	Thud = { ids = ids("111068195938664", "98059287598452", "115801950710682", "93876278909924"), volume = 0.7, pitch = INJURY_PITCH, group = "Injury" }, -- Battle_Thud, Magic_Thud; gore foley: graze, graze 2
