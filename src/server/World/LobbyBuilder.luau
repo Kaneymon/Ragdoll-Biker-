@@ -11,6 +11,7 @@ local Lobby = require(Shared.Config.Lobby)
 local P = require(Shared.Config.Palette)
 local Theme = require(Shared.Config.Theme)
 local MegaRamp = require(Shared.Config.MegaRamp)
+local Surfaces = require(Shared.Config.Surfaces)
 local Localize = require(Shared.Services.Localize)
 local Build = require(script.Parent.Build)
 local RampKit = require(script.Parent.RampKit)
@@ -146,6 +147,7 @@ local function board(parent, name, cframe, width, fill)
 	local factor = width / spec.size.X
 	local frame = scaled(asset("BoardFrame"), factor)
 	frame.Name = name
+	frame:SetAttribute(Surfaces.Attribute, "metal") -- steel posts
 	frame:PivotTo(cframe)
 	frame.Parent = parent
 	textPanel(frame, cframe * CFrame.new(0, spec.y * factor, spec.z * factor), spec.size * factor, fill)
@@ -168,6 +170,7 @@ local function buildStalls(model)
 		local s = Lobby.stallScale
 		local stall = scaled(asset("MarketStall"), s)
 		stall.Name = spec.window
+		stall:SetAttribute(Surfaces.Attribute, "wood") -- named after its window now, so its name no longer says
 		stall:PivotTo(cframe)
 		stall.Parent = folder
 		local signAt = cframe * CFrame.new(0, sign.y * s, sign.z * s)

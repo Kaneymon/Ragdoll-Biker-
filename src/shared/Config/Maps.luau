@@ -13,6 +13,7 @@
 -- surfaces = stripes of a different floor down the slope ({ width, color, material }, centred).
 -- propGap = extra studs kept between props. fenceMesh = Config/MeshProps key used for the
 --   perimeter fence (one segment every `length` studs) instead of plain rails.
+-- fenceSurface = what the plain white rails sound like when hit (Config/Surfaces kind, default wood).
 -- decals = images from Config/Decals scattered on the floor ({ set, count, size, area }).
 -- landing.dips = big roll-in / roll-out hollows across the whole landing slope
 --   ({ at = studs down the slope, length, depth }, see Logic/MapGeometry).
@@ -138,6 +139,7 @@ return {
 			landing = { angle = 14, length = 137700, width = 420 },
 			theme = theme(P.SpaceFloor, P.Ink, P.Grape, P.Coral),
 			props = { crates = 1.5, rocks = 1.5, lamps = 1 },
+			fenceSurface = "metal",
 		},
 	},
 }

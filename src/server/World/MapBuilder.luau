@@ -9,6 +9,7 @@ local P = require(Shared.Config.Palette)
 local Maps = require(Shared.Config.Maps)
 local MeshProps = require(Shared.Config.MeshProps)
 local Decals = require(Shared.Config.Decals)
+local Surfaces = require(Shared.Config.Surfaces)
 local MapGeometry = require(Shared.Logic.MapGeometry)
 local Build = require(script.Parent.Build)
 local Props = require(script.Parent.Props)
@@ -181,6 +182,9 @@ end
 -- Fences down both sides of the landing slope and across the bottom of the park.
 local function buildFences(def, g, model)
 	local folder = Build.model("Fences", model)
+	if not def.fenceMesh then
+		folder:SetAttribute(Surfaces.Attribute, def.fenceSurface or "wood") -- the plain white rails (mesh fences say their own)
+	end
 	local half = def.landing.width / 2 - FENCE_INSET
 	local spacing = math.max(Maps.FenceSpacing, def.landing.length / MAX_FENCE_POSTS)
 	local function meshLine(from, to, normal)

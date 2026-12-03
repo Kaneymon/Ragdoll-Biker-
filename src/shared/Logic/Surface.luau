@@ -36,22 +36,35 @@ local function byName(name: string)
 	return nil
 end
 
+-- The part, then each model it sits in, stopping below World (the World folder and what's above it
+-- say nothing about what a prop is made of).
+local function chain(instance: Instance?)
+	local list = {}
+	local node = instance
+	while node and node ~= workspace and node ~= game do
+		table.insert(list, node)
+		node = node.Parent
+		if node and node.Name == "World" and node.Parent == workspace then
+			break
+		end
+	end
+	return list
+end
+
 -- The kind name for a hit: instance = what was hit (nil = nothing known), material = the
 -- raycast's material (terrain reports the voxel's material there).
 function Surface.kind(instance: Instance?, material: Enum.Material?): string
-	local node = instance
-	while node and node ~= workspace and node ~= game do
+	local list = chain(instance)
+	for _, node in list do -- an attribute anywhere up the chain beats any name ("Rail" in a wooden fence)
 		local tagged = node:GetAttribute(Surfaces.Attribute)
 		if tagged and Surfaces.kinds[tagged] then
 			return tagged
 		end
+	end
+	for _, node in list do
 		local named = byName(node.Name)
 		if named then
 			return named
-		end
-		node = node.Parent
-		if node and node.Name == "World" and node.Parent == workspace then
-			break -- map folders (World.<map>) say nothing about what a prop is made of
 		end
 	end
 	local mat = material or (instance and instance:IsA("BasePart") and instance.Material)
