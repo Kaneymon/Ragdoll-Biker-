@@ -18,8 +18,8 @@ local ImpactFx = require(game:GetService("ReplicatedStorage"):WaitForChild("Shar
 local CameraController = {}
 
 local BASE = { distance = 18, height = 7, fov = 70 }
-local PER_SPEED = { distance = 0.015, height = 0.006, fov = 0.02 } -- how much speed pulls the camera back
-local MAX_FOV_BONUS = 12
+local PER_SPEED = { distance = 0.015, height = 0.006, fov = 0.04 } -- how much speed pulls the camera back
+local MAX_FOV_BONUS = 24
 local SHAKE_DECAY = 6
 local CLEARANCE = 2
 local MAX_PITCH = 0.6 -- keeps the camera from looking straight up or down

@@ -1,6 +1,7 @@
 -- Concussion status (Config/ImpactFx Concussion): blown-out exposure, black and white, a wavy
 -- swaying camera with a pulsing blur and a high ringing tone. Full strength for Hold seconds,
--- then it fades out over Fade seconds. Another concussion starts it again.
+-- then it fades out over Fade seconds. The ringing has its own timing (Ring): loud at once, then
+-- it fades out. Another concussion starts it all again.
 -- Also the slow-motion look (a cool tint) while State.timeScale is below 1.
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -34,20 +35,24 @@ local function ensureEffects()
 	blur.Parent = Lighting
 end
 
--- 0..1: full for Hold seconds, then a smooth fade over Fade seconds.
-local function weight(now)
+-- 0..1: full for hold seconds, then a smooth fade over fade seconds.
+local function envelope(now, hold, fade)
 	if not startedAt then
 		return 0
 	end
 	local t = now - startedAt
-	if t <= C.Hold then
+	if t <= hold then
 		return 1
 	end
-	local fade = (t - C.Hold) / C.Fade
-	if fade >= 1 then
+	local f = (t - hold) / fade
+	if f >= 1 then
 		return 0
 	end
-	return 1 - fade * fade * (3 - 2 * fade)
+	return 1 - f * f * (3 - 2 * f)
+end
+
+local function weight(now)
+	return envelope(now, C.Hold, C.Fade)
 end
 
 local function stopRing()
@@ -60,6 +65,10 @@ end
 local function step()
 	local now = os.clock()
 	local w = weight(now)
+	if ring and ring.sound then -- the ringing fades on its own timing, even with visual effects off
+		local loud = envelope(now, C.Ring.Hold, C.Ring.Fade)
+		ring:set(loud > 0, nil, C.Ring.Volume * loud)
+	end
 	if startedAt and w == 0 then
 		startedAt = nil
 		stopRing()
@@ -78,9 +87,6 @@ local function step()
 	color.Brightness = C.Brightness * visual
 	color.TintColor = Color3.new(1, 1, 1):Lerp(SLOW.Tint, slow)
 	blur.Size = C.Blur * visual * (0.5 + 0.5 * pulse)
-	if ring and ring.sound then
-		ring.sound.Volume = C.RingVolume * w
-	end
 end
 
 local function start()

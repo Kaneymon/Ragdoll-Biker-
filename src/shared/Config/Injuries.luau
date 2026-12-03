@@ -26,14 +26,15 @@ return {
 	-- ground is hurt as if hit at Share of its speed (only above MinSpeed studs/s).
 	Contact = { Interval = 0.3, Share = 0.15, MinSpeed = 60 },
 
-	-- What a bone is called once its cumulative speed damage (mph) reaches minMph.
+	-- What a bone is called once its cumulative speed damage (mph) reaches minMph. broken = counts as
+	-- a broken bone (the payout's Breaks x/206 and the bones-broken stats); a contusion doesn't.
 	BoneStatuses = {
 		{ id = "contusion", nameKey = "BONE_ST_CONTUSION", minMph = 30, value = 1 },
-		{ id = "fracture", nameKey = "BONE_ST_FRACTURE", minMph = 120, value = 3 },
-		{ id = "break", nameKey = "BONE_ST_BREAK", minMph = 300, value = 6 },
-		{ id = "multi_break", nameKey = "BONE_ST_MULTI", minMph = 700, value = 10 },
-		{ id = "shattered", nameKey = "BONE_ST_SHATTERED", minMph = 1800, value = 18 },
-		{ id = "dust", nameKey = "BONE_ST_DUST", minMph = 5000, value = 30 },
+		{ id = "fracture", nameKey = "BONE_ST_FRACTURE", minMph = 120, value = 3, broken = true },
+		{ id = "break", nameKey = "BONE_ST_BREAK", minMph = 300, value = 6, broken = true },
+		{ id = "multi_break", nameKey = "BONE_ST_MULTI", minMph = 700, value = 10, broken = true },
+		{ id = "shattered", nameKey = "BONE_ST_SHATTERED", minMph = 1800, value = 18, broken = true },
+		{ id = "dust", nameKey = "BONE_ST_DUST", minMph = 5000, value = 30, broken = true },
 	},
 
 	-- Rare lucky hits that multiply the money for that hit (the server rolls them, best first).

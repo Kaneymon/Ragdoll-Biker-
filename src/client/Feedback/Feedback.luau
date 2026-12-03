@@ -19,6 +19,7 @@ local SpeedLines = require(script.Parent.SpeedLines)
 local Concussion = require(script.Parent.Concussion)
 local Wind = require(script.Parent.Wind)
 local BikeAudio = require(script.Parent.BikeAudio)
+local SpinWhoosh = require(script.Parent.SpinWhoosh)
 local BikeController = require(script.Parent.Parent.Controllers.BikeController)
 local CameraController = require(script.Parent.Parent.Controllers.CameraController)
 
@@ -197,7 +198,6 @@ local function onBikeHit(part, speed, surface)
 	local volume = W.Volume[1] + (W.Volume[2] - W.Volume[1]) * t
 	Sfx.play("BikeHit", part, { volume = volume })
 	Sfx.play(Surface.sounds(surface.Instance, surface.Material).hit, part, { volume = volume * W.SurfaceLayer })
-	bassHit(speed)
 end
 
 local function onExploded(position)
@@ -281,6 +281,7 @@ function Feedback.start()
 	Concussion.start()
 	Wind.start()
 	BikeAudio.start()
+	SpinWhoosh.start()
 	State.Status:Connect(onStatus)
 	State.SlowMo:Connect(onSlowMo)
 	State.SlowMoHit:Connect(function()

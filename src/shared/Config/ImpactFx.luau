@@ -7,18 +7,18 @@ return {
 	Fov = {
 		AccelRate = 45, -- studs/s per second of speed gain needed to kick the FOV wider
 		DecelRate = 120, -- studs/s per second of speed loss needed to kick it narrower
-		UpGain = 2.2, -- spring kick (degrees/s) per stud/s gained
-		DownGain = 1.6, -- spring kick (degrees/s) per stud/s lost
+		UpGain = 4.4, -- spring kick (degrees/s) per stud/s gained
+		DownGain = 3.2, -- spring kick (degrees/s) per stud/s lost
 		Stiffness = 140, -- how hard the FOV is pulled back to normal (higher = faster)
 		Damping = 0.42, -- 0..1, lower = more overshoot and wobble before it settles
-		MaxWider = 22, -- degrees
-		MaxNarrower = 18, -- degrees
+		MaxWider = 44, -- degrees
+		MaxNarrower = 36, -- degrees
 		-- The faster you go, the more dramatic it gets, peaking at FullAt studs/s: kicks are Gain
 		-- times stronger, it can swing out to MaxWider / in to MaxNarrower degrees, springs back
 		-- slower (Stiffness) and wobbles more (Damping). It eases off over FadeTime seconds after
 		-- you slow down, so the wobble from a fast crash stays big.
 		-- (The FOV itself stays within 20..120, Roblox's limit, so the widest swing tops out there.)
-		Dramatic = { FullAt = 2000, Gain = 7.5, MaxWider = 114, MaxNarrower = 120, Stiffness = 70, Damping = 0.2, FadeTime = 1.5 },
+		Dramatic = { FullAt = 2000, Gain = 15, MaxWider = 228, MaxNarrower = 240, Stiffness = 70, Damping = 0.2, FadeTime = 1.5 },
 	},
 
 	-- 2) Speed lines when you're within Within (35%) of your top speed.
@@ -49,7 +49,9 @@ return {
 		Contrast = 0.35,
 		Blur = 7, -- BlurEffect size (pulses with the wave)
 		Wave = { Roll = 7, Yaw = 3, Fov = 6, Speed = 1.6 }, -- camera sway in degrees, waves per second
-		RingVolume = 0.3, -- the recorded tinnitus whine (Config/Sounds Ringing) is sharper than the old tone
+		-- The recorded tinnitus whine (Config/Sounds Ringing): Volume x the hook's for Hold seconds,
+		-- then it fades out over Fade seconds (its own timing, not the picture's).
+		Ring = { Volume = 2, Hold = 1.5, Fade = 7 },
 	},
 
 	-- 4) Limb pop: a hit while going within Within (10%) of your top speed has Chance to pop the
@@ -89,12 +91,19 @@ return {
 		Saturation = -0.25,
 	},
 
-	-- Bass thump under every hit (Feedback, hook BassImpact): its volume follows the hit's speed
+	-- Bass thump under every body hit (Feedback, hook BassImpact; not the empty bike): its volume follows the hit's speed
 	-- change, from Volume[1] at MinSpeed (or less) to Volume[2] at FullAt studs/s. Curve < 1 makes
 	-- mid-sized hits louder than a straight line would. Hits in the same moment (several limbs at
 	-- once) play one thump at the loudest of their volumes, at most one every Cooldown seconds.
 	-- Sliding along the ground doesn't count as a hit.
 	Bass = { MinSpeed = 30, FullAt = 1000, Volume = { 0.1, 1 }, Curve = 0.6, Cooldown = 0.06 },
+
+	-- Spin whooshes (Feedback/SpinWhoosh): while the ragdoll spins faster than MinRate (radians/s,
+	-- slow motion taken out; 6.3 = one turn a second) a whoosh plays every TurnsPerWhoosh turns, so
+	-- faster spins whoosh more often (never closer than MinGap seconds). Volume and pitch rise from
+	-- MinRate to FullRate. Response = how fast the measured spin follows the body (filters out jitter).
+	-- Ragdoll steering caps the spin at Config/Bike Glide.MaxSpin (20) x air control, so FullRate = 20.
+	Spin = { MinRate = 6, FullRate = 20, TurnsPerWhoosh = 1, MinGap = 0.15, Volume = { 0.4, 1 }, Pitch = { 0.9, 1.35 }, Response = 10 },
 
 	-- Rushing wind loop (Feedback/Wind): silent below MinSpeed, full at FullSpeed (real studs/s).
 	Wind = {

@@ -46,6 +46,7 @@ return {
 		Wreck = 2, -- the empty bike tumbling after a bail
 		Break = 3, -- bone breaks, apart from Injury so thuds and groans never crowd them out
 		Crunch = 2, -- the high-speed crunch on top of a break
+		Spin = 2, -- whooshes while the ragdoll spins fast
 	},
 
 	Click = { ids = ids("105755889781423"), volume = 0.5 }, -- UI Select 1
@@ -76,7 +77,7 @@ return {
 	LandDirt = { clips = clips("sfx_surfaces", "gravel_crunch_01", "soft_thud_01"), volume = 0.5, pitch = BIKE_PITCH, group = "Surface" },
 	LandHard = { ids = {}, volume = 0.4 }, -- concrete etc.: the tyre landing on its own is enough
 
-	-- Deep bass thump under every hit, body or empty bike (Feedback; volume by hit speed, Config/ImpactFx Bass).
+	-- Deep bass thump under every body hit (Feedback; volume by hit speed, Config/ImpactFx Bass).
 	-- Plays flat (not from the part) so it hits as hard wherever the camera is. Made by tools/sfx_synth.py.
 	BassImpact = { clips = clips("sfx_gen", "bass_impact_1", "bass_impact_2", "bass_impact_3", "bass_impact_4"), volume = 1, pitch = { 0.9, 1.1 } },
 	-- Body-slam foley: one random pick on every hit (Feedback onImpact), on top of the break sounds.
@@ -118,6 +119,8 @@ return {
 	-- The hit the slow-down was waiting for: the recorded cinematic boom (sfx_fx cinematic_boom), muffled
 	-- as if heard through a wall (tools/sfx_synth.py muffle). Plays flat so it's always heard.
 	SlowMoHit = { ids = ids("106824763869727"), volume = 1 },
+	-- Whoosh as the ragdoll spins round (Feedback/SpinWhoosh, Config/ImpactFx Spin). PSE Whoosh Fast Swish By 1/2/4/5.
+	SpinWhoosh = { ids = ids("9120718279", "9120716440", "9120714365", "9120718689"), volume = 0.8, pitch = { 0.92, 1.08 }, group = "Spin" },
 	Ringing = { clips = clips("sfx_fx", "tinnitus"), volume = 0.4, loop = true }, -- recorded tinnitus whine (~4.2 kHz); was concussion_ring 101422431566945
 	Concussed = { ids = ids("117467964555413"), volume = 1, pitch = INJURY_PITCH, group = "Injury" }, -- Battle_Impact_Heavy, low
 	LimbPop = { ids = ids("122449234141719", "85215879845242", "75235528514424"), volume = 0.9, pitch = INJURY_PITCH, group = "Injury" }, -- gore foley: long wet tearing, slow flesh rip, Wett peeling tear

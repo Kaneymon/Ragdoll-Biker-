@@ -76,7 +76,7 @@ local function show(sheet)
 	UiKit.clear(list)
 	UiKit.clear(totals)
 	setBones(sheet.bones)
-	UiKit.setText(bonesLabel, "PAY_BONES", sheet.bonesHurt, #Bones.list)
+	UiKit.setText(bonesLabel, "PAY_BONES", sheet.bonesBroken or 0, #Bones.list)
 	local order = 0
 	for _, bonus in sheet.bonuses or {} do -- concussion / limbs popped off (Config/ImpactFx)
 		order += 1
