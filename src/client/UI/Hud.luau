@@ -26,12 +26,14 @@ local Location = require(Shared.Logic.Location)
 local Ragdoll = require(Shared.Logic.Ragdoll)
 local UiKit = require(script.Parent.UiKit)
 local Window = require(script.Parent.Window)
-local Kit = require(Shared.Config.UiAssets).V3
+local UiAssets = require(Shared.Config.UiAssets)
+local Kit = UiAssets.V3
 
 local Hud = {}
 
 local FEED_MAX = 6
 local FEED_LIFETIME = 3
+local FEED_BADGE = 56 -- injury badge size on a feed row (pixels)
 local TOAST_TIME = 2
 local TRICK_TOAST_TIME = 1.2
 local BAIL_LOOKAHEAD = 0.9
@@ -213,13 +215,20 @@ local function onImpact(_part, _speed, result)
 		return
 	end
 	local entry = UiKit.row({ Size = UDim2.fromOffset(280, 48), sliceScale = 0.4, LayoutOrder = -math.floor(os.clock() * 100) })
-	local label = UiKit.label({ key = result.injury.nameKey, style = "Body", color = if result.severity >= 1 then P.KitDanger else P.KitText, Size = UDim2.new(1, -UiKit.ROW_TEXT_X * 0.4 - 8, 1, -6), Position = UDim2.fromOffset(UiKit.ROW_TEXT_X * 0.4, 1), Parent = entry })
+	-- The injury's badge sits over the row's left end like a sticker, text after it.
+	local badgeImage = UiAssets.InjuryBadges[result.injury.badge or ""]
+	local badge = badgeImage and UiKit.image(badgeImage, { Name = "Badge", Size = UDim2.fromOffset(FEED_BADGE, FEED_BADGE), Position = UDim2.new(0, -FEED_BADGE * 0.3, 0.5, 0), AnchorPoint = Vector2.new(0, 0.5), Rotation = math.random(-8, 8), Parent = entry })
+	local textX = if badge then FEED_BADGE * 0.7 + 6 else UiKit.ROW_TEXT_X * 0.4
+	local label = UiKit.label({ key = result.injury.nameKey, style = "Body", color = if result.severity >= 1 then P.KitDanger else P.KitText, Size = UDim2.new(1, -textX - 8, 1, -6), Position = UDim2.fromOffset(textX, 1), Parent = entry })
 	UiKit.fit(label, Theme.TextSize.Body)
 	entry.Parent = ui.feed
 	UiKit.pop(entry)
 	task.delay(FEED_LIFETIME, function()
 		TweenService:Create(entry, FADE, { ImageTransparency = 1 }):Play()
 		TweenService:Create(label, FADE, { TextTransparency = 1 }):Play()
+		if badge then
+			TweenService:Create(badge, FADE, { ImageTransparency = 1 }):Play()
+		end
 		task.wait(FADE.Time)
 		entry:Destroy()
 	end)
