@@ -17,7 +17,8 @@ local AVENUE = 182 -- tree avenue inside the railing
 local AVENUE_STEP = 46
 local LAMP_STEP = 90 -- along the path
 local BENCH_STEP = 170
-local PATH_STEP = 24 -- cobble pieces overlap their neighbours a little on the bends
+local PATH_STEP = 22 -- cobble pieces overlap their neighbours a little on the bends
+local PATH_SCALE = 1.25 -- the pack's cobble path is 10.6 studs wide
 local LAWN_TOP = 150 -- the top of the slope stays open (that's where riders land)
 
 local function pathX(path, along)
@@ -26,6 +27,15 @@ end
 
 local function pathSlope(path, along) -- dx per stud down the slope
 	return path.amplitude * math.pi * 2 / path.wavelength * math.cos(along / path.wavelength * math.pi * 2)
+end
+
+-- x of a spot `offset` studs to the side of the path, measured square to it.
+local function besidePath(path, along, offset)
+	return pathX(path, along) + offset * math.sqrt(1 + pathSlope(path, along) ^ 2)
+end
+
+local function nearStream(def, along, margin)
+	return math.abs(along - def.surround.stream.at) < margin
 end
 
 -- How far a spot is from the path's centre line (roughly, square to it).
@@ -82,23 +92,28 @@ local function path(def, g, folder, rng)
 		local x = pathX(spec, along)
 		local yaw = math.atan2(pathSlope(spec, along), 1)
 		layer += 1
-		Dress.put("Path_Cobble_Straight", Dress.flat(g, along, x, yaw, 0.06 + (layer % 2) * 0.02), folder, 1.5, false)
+		Dress.put("Path_Cobble_Straight", Dress.flat(g, along, x, yaw, 0.06 + (layer % 2) * 0.02), folder, PATH_SCALE, false)
 	end
 	-- straight on into the plaza at the bottom
 	local endX = pathX(spec, g.landLength)
 	for along = g.landLength, g.landLength + 110, PATH_STEP do
 		layer += 1
-		Dress.put("Path_Cobble_Straight", Dress.flat(g, along, endX * (1 - (along - g.landLength) / 110), 0, 0.06 + (layer % 2) * 0.02), folder, 1.5, false)
+		Dress.put("Path_Cobble_Straight", Dress.flat(g, along, endX * (1 - (along - g.landLength) / 110), 0, 0.06 + (layer % 2) * 0.02), folder, PATH_SCALE, false)
 	end
 	local side = 1
 	for along = spec.start + 40, g.landLength - 20, LAMP_STEP do
 		side = -side
-		Dress.put("LampPost_Classic", Dress.upright(g, along, pathX(spec, along) + side * 12, 0, 0.4), folder, 1.2)
+		if not nearStream(def, along, 24) then
+			Dress.put("LampPost_Classic", Dress.upright(g, along, besidePath(spec, along, side * 11), 0, 0.4), folder, 1.2)
+		end
 	end
 	side = -1
 	for along = spec.start + 85, g.landLength - 40, BENCH_STEP do
 		side = -side
-		local x = pathX(spec, along) + side * 14
+		if nearStream(def, along, 40) then
+			along += 60
+		end
+		local x = besidePath(spec, along, side * 14)
 		local yaw = Dress.face(-side, 0) -- looking at the path
 		Dress.put("Bench_Street", Dress.upright(g, along, x, yaw, 0.5), folder, 1.4)
 		Dress.put("Bin_Litter", Dress.upright(g, along + 7, x, yaw, 0.3), folder, 1.3)
@@ -133,7 +148,7 @@ local function stream(def, g, folder, rng)
 	end
 	-- the bridge: a low plank deck with rails, square to the stream
 	local x = pathX(def.path, at)
-	local frame = Dress.flat(g, at, x, 0, 0.9)
+	local frame = Dress.flat(g, at, x, math.atan2(pathSlope(def.path, at), 1), 0.9)
 	local bridge = Build.model("Bridge", folder)
 	for i = -7, 7 do
 		Build.decor({ Name = "Plank", Size = Vector3.new(17, 0.5, 1.9), CFrame = frame * CFrame.new(0, 0.6 + 0.9 * math.cos(i / 7 * math.pi / 2), i * 2), Color = if i % 2 == 0 then P.Wood else P.WoodDark, Material = Enum.Material.WoodPlanks, Parent = bridge })
@@ -237,8 +252,7 @@ local function lawns(def, g, folder, rng)
 	for _ = 1, 260 do
 		local along = rng:NextNumber(LAWN_TOP, g.landLength + def.parkLength - 30)
 		local x = rng:NextNumber(-AVENUE + 14, AVENUE - 14)
-		local nearStream = math.abs(along - def.surround.stream.at) < 26
-		if fromPath(def.path, along, x) > 12 and not nearStream then
+		if fromPath(def.path, along, x) > 12 and not nearStream(def, along, 26) then
 			local name = Dress.pick(rng, { "Grass_Tuft", "Grass_Tuft", "Grass_TuftTall", "Flower_Daisy", "Flower_Buttercup", "Rock_Meadow_B", "Grass_Patch" })
 			Dress.put(name, Dress.flat(g, along, x, rng:NextNumber(0, 6)), folder, rng:NextNumber(1.2, 1.8))
 		end

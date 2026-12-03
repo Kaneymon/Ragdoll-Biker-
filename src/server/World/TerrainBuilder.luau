@@ -60,7 +60,7 @@ local function heightAt(def, g, x, z)
 	-- valley sides rising beyond the play area, lower beside the flat shelf so it reads as a ledge
 	if ax > band then
 		local shelf = smoothstep(g.bottom.Z - 300, g.bottom.Z, z) * (1 - smoothstep(g.landStart.Z, g.landStart.Z + 300, z))
-		local s = smoothstep(band, t.halfWidth, ax) * (1 - t.shelfFlatten * shelf)
+		local s = smoothstep(band + (t.wallStart or 0), t.halfWidth, ax) * (1 - t.shelfFlatten * shelf)
 		h += t.sideRise * s + t.sideNoise * s * fbm(x / 260, z / 260, def.seed + 7)
 	end
 	-- the summit behind the start

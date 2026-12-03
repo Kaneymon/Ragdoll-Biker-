@@ -28,7 +28,8 @@
 --   cell = grid size (studs), shell = terrain thickness, halfWidth = how far out the valley sides
 --   reach, under* = how far the terrain sits below the ramp / shelf parts, iceDepth = studs below
 --   the top where snow and ice stop, glacierSlope / grassSlope = degrees (steeper than grassSlope
---   is rock), shelfFlatten = how much the valley sides drop away beside the kicker shelf.
+--   is rock), shelfFlatten = how much the valley sides drop away beside the kicker shelf,
+--   sideRise / wallStart = how high the valley walls climb and how far past the fence they start.
 --   skirt = rock walls from the terrain's edges down to the floor: lip = how far the edges turn
 --   down, thickness, step = length of each wall section.
 -- Prop keys: the part-built props in World/Props and the textured meshes in Config/MeshProps.
@@ -112,10 +113,8 @@ return {
 			runout = 90, kicker = { radius = 160, endAngle = 40, segments = 14 }, gap = 90,
 			landing = { angle = 14, length = 15300, width = 420 },
 			theme = theme(P.Asphalt, P.Ink, P.Sun, P.Orange),
-			props = { cars = 8, lamps = 8, crates = 4, benches = 4 },
-			propAreas = { cars = { 0, 95 }, lamps = { 115, 145 }, crates = { 115, 145 }, benches = { 115, 145 } },
-			street = { road = 220, pavement = 40, laneDash = 30, houseX = 180, houseSpacing = 75 },
-			endWall = { houses = true },
+			props = {},
+			dress = "Streets", fences = false,
 		},
 		{
 			id = "mountain", nameKey = "MAP_MOUNTAIN", price = 25000000, level = 30, payoutMult = 8,
@@ -124,15 +123,13 @@ return {
 			runout = 110, kicker = { radius = 200, endAngle = 40, segments = 16 }, gap = 110,
 			landing = { angle = 14, length = 45900, width = 420 },
 			theme = theme(P.Snow, P.Stone, P.Sky, P.White),
-			props = { pines = 4, boulders = 3 },
-			propGap = 10,
-			hillTrees = { "pines" },
-			hillTreeCount = 160,
+			props = {},
+			dress = "Mountain",
 			terrain = {
 				cell = 40, shell = 24, halfWidth = 720,
 				underRamp = 14, underShelf = 14,
 				noise = { amplitude = 22, scale = 190, calmStart = 250, edgeCalm = 90, fenceClear = 20 },
-				sideRise = 260, sideNoise = 90, shelfFlatten = 0.85,
+				sideRise = 640, sideNoise = 150, wallStart = 30, shelfFlatten = 0.85, -- a deep ravine
 				summit = { height = 1100, behind = 650, radius = 620 },
 				iceDepth = 2000, glacierSlope = 38, grassSlope = 17,
 				skirt = { lip = 700, thickness = 30, step = 400 },
