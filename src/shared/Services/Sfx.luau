@@ -1,5 +1,6 @@
 -- Sound service: every sound in the game goes through here by name (see Config/Sounds).
 local SoundService = game:GetService("SoundService")
+local ContentProvider = game:GetService("ContentProvider")
 local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
 local Sounds = require(script.Parent.Parent.Config.Sounds)
@@ -53,6 +54,30 @@ local function create(name, parent, opts)
 	return sound
 end
 
+-- Load every sound in Config/Sounds up front (client, once). A new Sound of an id nothing has
+-- loaded yet starts about 0.3 s late; while one loaded Sound of that id exists, new ones start the
+-- next frame. So each id gets one silent Sound kept in SoundService. Returns how many ids.
+function Sfx.preload(): number
+	local folder = SoundService:FindFirstChild("SfxPreload") or Instance.new("Folder")
+	folder.Name = "SfxPreload"
+	folder.Parent = SoundService
+	local seen, sounds = {}, {}
+	for _, list in options do
+		for _, option in list do
+			if not seen[option.id] then
+				seen[option.id] = true
+				local sound = Instance.new("Sound")
+				sound.SoundId = option.id
+				sound.Volume = 0
+				sound.Parent = folder
+				table.insert(sounds, sound)
+			end
+		end
+	end
+	task.spawn(ContentProvider.PreloadAsync, ContentProvider, sounds)
+	return #sounds
+end
+
 -- Does this hook have any sound to play?
 function Sfx.has(name: string): boolean
 	return options[name] ~= nil and #options[name] > 0
@@ -101,12 +126,15 @@ function Sfx.fadeOut(sound: Sound?, seconds: number)
 	tween:Play()
 end
 
--- Looping sound handle: handle:set(playing, speed?, volume?), handle:destroy(). Safe with no ids.
+-- Looping sound handle: handle:set(playing, speed?, volume?, pitch?), handle:destroy(). Safe with no ids.
 local Loop = {}
 Loop.__index = Loop
 
+-- speed = PlaybackSpeed (how fast it plays, which also raises its pitch).
 -- volume (optional) = multiplier on the hook's volume, e.g. to follow speed.
-function Loop:set(playing: boolean, speed: number?, volume: number?)
+-- pitch (optional) = the pitch heard, kept apart from speed by a PitchShiftSoundEffect (it can
+-- shift from half to double the playback pitch).
+function Loop:set(playing: boolean, speed: number?, volume: number?, pitch: number?)
 	local sound = self.sound
 	if not sound then
 		return
@@ -123,12 +151,19 @@ function Loop:set(playing: boolean, speed: number?, volume: number?)
 	if volume then
 		sound.Volume = self.volume * volume
 	end
+	if pitch then
+		if not self.shift then
+			self.shift = Instance.new("PitchShiftSoundEffect")
+			self.shift.Parent = sound
+		end
+		self.shift.Octave = math.clamp(pitch / sound.PlaybackSpeed, 0.5, 2)
+	end
 end
 
 function Loop:destroy()
 	if self.sound then
 		self.sound:Destroy()
-		self.sound = nil
+		self.sound, self.shift = nil, nil
 	end
 end
 

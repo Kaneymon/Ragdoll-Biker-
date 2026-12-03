@@ -29,7 +29,8 @@ local State = {
 	RunReset = Signal.new(),
 	Launched = Signal.new(), -- (how) left the ground: "hop" (bunnyhop), "kicker" (launch ramp) or "edge" (rolled off)
 	Landed = Signal.new(), -- (impactSpeed, instance, material) what the wheels landed on
-	Trick = Signal.new(), -- (def, bonus, multiplier)
+	Trick = Signal.new(), -- (def, bonus, multiplier) a trick scored (grabs score every tick while held)
+	TrickStarted = Signal.new(), -- (def, ragdoll) a move or grab began (Controllers/TrickController)
 	RequestBail = Signal.new(), -- (reason, extraVelocity?)
 	Bailed = Signal.new(), -- (reason)
 	Impact = Signal.new(), -- (part, speedChange, result, kind, surface) kind = nil (hit), "contact" or "blast";
@@ -44,6 +45,8 @@ local State = {
 	TimeScaleChanged = Signal.new(), -- (scale, previous) slow motion
 	SlowMo = Signal.new(), -- (on) slow motion started / finished
 	SlowMoHit = Signal.new(), -- (part) the hit a slow-down was waiting for just happened
+	BikeHit = Signal.new(), -- (part, speedChange, surface) the empty bike hit something after a bail
+	-- (Controllers/WreckDetector); surface = the RaycastResult of what it hit
 }
 
 function State.setPhase(phase)

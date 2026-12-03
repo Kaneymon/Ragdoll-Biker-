@@ -1,6 +1,6 @@
--- Bike riding loops (tuning in Config/BikeAudio): the pedalling loop while you pedal, and the
--- freewheel ticking while you roll along without pedalling. Both sit on the bike (3D) and follow
--- its speed. Jump and landing one-shots are in Feedback.
+-- Bike riding loops (tuning in Config/BikeAudio Loops): the pedalling loop while you pedal, and the
+-- freewheel ticking while you roll along without pedalling. Both sit on the bike (3D), and their
+-- volume, pitch and playback speed rise with speed. Jump, landing and trick one-shots are in Feedback.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -12,10 +12,9 @@ local BikeController = require(script.Parent.Parent.Controllers.BikeController)
 
 local Audio = {}
 
-local P, C = BikeAudio.Pedal, BikeAudio.Coast
+local L = BikeAudio.Loops
 local chassis = nil -- the bike the loops are on
 local pedal, coast = nil, nil -- Sfx loop handles
-local coasting = false
 
 local function clear()
 	if pedal then
@@ -24,11 +23,11 @@ local function clear()
 	if coast then
 		coast:destroy()
 	end
-	pedal, coast, chassis, coasting = nil, nil, nil, false
+	pedal, coast, chassis = nil, nil, nil
 end
 
-local function lerp(a, b, t)
-	return a + (b - a) * math.clamp(t, 0, 1)
+local function lerp(range, t)
+	return range[1] + (range[2] - range[1]) * t
 end
 
 local function step()
@@ -40,30 +39,21 @@ local function step()
 		end
 		chassis = current
 		pedal = Sfx.loop("Pedal", chassis)
+		coast = Sfx.loop("Coast", chassis)
 	end
 	if not chassis then
 		return
 	end
 	local speed = BikeController.groundSpeed()
-	local onGround = State.phase == "Riding"
 	local pedalling = BikeController.pedalling()
+	local rolling = State.phase == "Riding" and not pedalling and speed >= L.MinCoastSpeed
 
-	local cycle = State.stats and State.stats.cycleSpeed or C.RefSpeed
-	pedal:set(pedalling, lerp(P.MinPitch, P.MaxPitch, speed / cycle))
-
-	local rolling = onGround and not pedalling and speed >= C.MinSpeed
-	if rolling and not coasting then
-		-- a fresh pick of the ticking options each time you start coasting
-		if coast then
-			coast:destroy()
-		end
-		coast = Sfx.loop("Coast", chassis)
-	end
-	coasting = rolling
-	if coast then
-		local pitch = math.clamp(speed / C.RefSpeed, C.MinPitch, C.MaxPitch)
-		coast:set(rolling, pitch, math.clamp(speed / C.FullVolumeSpeed, 0.3, 1))
-	end
+	-- 0 standing still, 1 at the bike's top pedalling speed and faster
+	local top = State.stats and State.stats.cycleSpeed or L.DefaultTopSpeed
+	local share = math.clamp(speed / top, 0, 1)
+	local playback, volume, pitch = lerp(L.PlaybackSpeed, share), lerp(L.Volume, share), lerp(L.Pitch, share)
+	pedal:set(pedalling, playback, volume, pitch)
+	coast:set(rolling, playback, volume, pitch)
 end
 
 function Audio.start()

@@ -1,18 +1,15 @@
--- Bike sound tuning (Feedback/BikeAudio and the jump/landing sounds in Feedback). Hooks are in
--- Config/Sounds: Pedal, Coast, BikeJump, BikeLand, BikeLandHeavy, BikeLandSoft.
+-- Bike sound tuning (Feedback/BikeAudio, and the jump, landing, trick and wreck sounds in Feedback).
+-- Hooks are in Config/Sounds: Pedal, Coast, BikeJump, BikeLand*, Trick*, BikeHit.
 return {
-	-- Pedal loop: plays while pedalling on the ground; plays faster the faster you go.
-	Pedal = {
-		MinPitch = 0.85,
-		MaxPitch = 1.35, -- at the bike's cycle speed (stats.cycleSpeed)
-	},
-	-- Coast loop: freewheel ticking while rolling with no pedalling. The ticks speed up with speed.
-	Coast = {
-		MinSpeed = 4, -- studs/s; slower than this is silent
-		RefSpeed = 45, -- studs/s that plays the recording at its own speed
-		MinPitch = 0.45,
-		MaxPitch = 1.5,
-		FullVolumeSpeed = 25, -- studs/s; quieter below this
+	-- Riding loops: pedalling while you pedal, the freewheel ticking while you roll with no input.
+	-- Both follow speed the same way: the low end standing still, the high end at the bike's top
+	-- pedalling speed (stats.cycleSpeed) and faster.
+	Loops = {
+		MinCoastSpeed = 4, -- studs/s; rolling slower than this is silent
+		DefaultTopSpeed = 70, -- studs/s, until the player's stats arrive
+		Volume = { 0.7, 1 }, -- share of the hook's volume (Pedal and Coast are 1)
+		Pitch = { 0.9, 1.2 }, -- the pitch you hear
+		PlaybackSpeed = { 0.6, 2 }, -- how fast the recording plays; the pitch above is kept apart from it
 	},
 	-- Landings: impact = speed into the ground (studs/s), from BikeController.
 	Land = {
@@ -25,5 +22,24 @@ return {
 		MinVolume = 0.55,
 		MaxVolume = 1.3,
 		FullAtSeverity = 1.5,
+	},
+	-- Trick sounds by kind (Config/Tricks): start = when it begins, done = each time it scores.
+	-- Grabs score every tick while held, so they only sound when they start.
+	Tricks = {
+		rotation = { done = "TrickFlip" }, -- each full flip
+		move = { start = "TrickSpin", done = "TrickCatch" }, -- tailwhip, barspin: the whoosh, then the catch
+		grab = { start = "TrickGrab" }, -- superman, lazy boy, can-can
+	},
+	-- The empty bike after a bail (Controllers/WreckDetector): a hit is a sudden change in its speed
+	-- with the world in that direction. Plays BikeHit plus what it hit (Config/Surfaces).
+	Wreck = {
+		MinHit = 14, -- studs/s of sudden speed change; smaller knocks are silent
+		FullAt = 60, -- studs/s of speed change that plays at full volume
+		Volume = { 0.35, 1.1 }, -- volume multiplier from MinHit to FullAt
+		SurfaceLayer = 0.6, -- what it hit, at this share of the bike's volume
+		Cooldown = 0.12, -- seconds between two hits of the same bike
+		IgnoreAfterBail = 0.15, -- seconds; bailing changes its speed on purpose
+		ListenFor = 15, -- seconds after the bail; it has stopped by then
+		Reach = 3, -- studs past the part's own size to look for what it hit
 	},
 }

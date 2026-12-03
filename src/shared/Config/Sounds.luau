@@ -37,6 +37,7 @@ return {
 		Injury = 4,
 		Body = 3, -- body-slam foley
 		Surface = 3, -- what the body or bike hit (Config/Surfaces)
+		Wreck = 2, -- the empty bike tumbling after a bail
 	},
 
 	Click = { ids = ids("105755889781423"), volume = 0.5 }, -- UI Select 1
@@ -45,9 +46,9 @@ return {
 	WindowOpen = { ids = ids("72774655718013"), volume = 0.5 }, -- UI Popup Open
 	WindowClose = { ids = ids("130418978017978"), volume = 0.5 }, -- UI Popup Close
 	-- Bike (Feedback/BikeAudio, tuning in Config/BikeAudio). Recorded BMX audio from the project's sfx/ folder.
-	Pedal = { ids = ids("7453582428"), volume = 0.5, loop = true }, -- Bicycle Pedalling
-	-- freewheel ticking while rolling with no pedalling; one option picked per coast
-	Coast = { ids = ids("6981595176"), clips = clips("sfx_bike", "tick_a", "tick_b", "tick_c"), volume = 0.45, loop = true }, -- BMX bike idle + recorded ticks
+	-- The riding loops' volume, pitch and playback speed follow speed (Config/BikeAudio Loops).
+	Pedal = { ids = ids("7453582428"), volume = 1, loop = true }, -- Bicycle Pedalling
+	Coast = { ids = ids("6981595176"), volume = 1, loop = true }, -- BMX bike idle: freewheel ticking with no pedalling (the recorded ticks in sfx_bike don't loop cleanly)
 	BikeJump = { clips = clips("sfx_bike", "takeoff_1", "takeoff_2"), volume = 0.8, pitch = BIKE_PITCH }, -- tyre pop leaving the ground
 	BikeLand = { clips = clips("sfx_bike", "land_1", "land_2", "land_3", "land_4", "land_double"), volume = 0.8, pitch = BIKE_PITCH },
 	BikeLandHeavy = { clips = clips("sfx_bike", "land_heavy_1", "land_heavy_2"), volume = 1, pitch = BIKE_PITCH },
@@ -70,11 +71,18 @@ return {
 	-- Body-slam foley: one random pick on every hit (Feedback onImpact), on top of the break sounds.
 	BodySlam = { clips = clips("sfx_body", "deep_thud_01", "deep_thud_02", "deep_thud_03", "deep_thud_04", "deep_thud_05", "deep_thump_01", "deep_thump_02", "heavy_punch_01", "heavy_punch_02", "slap_01", "slap_02", "slap_03", "slap_04", "slap_05", "slap_06", "hit_with_cracks_01"), volume = 0.8, pitch = INJURY_PITCH, group = "Body" },
 	-- Rushing air: volume and pitch follow your real speed (Config/ImpactFx Wind), silent when still.
-	Wind = { ids = ids("78670048950508"), volume = 0, loop = true }, -- Magic_Wind_Loop
+	-- Empty: Magic_Wind_Loop (78670048950508) sounded bad. Put a better loop's id here to bring it back.
+	Wind = { ids = {}, volume = 0, loop = true },
 	Launch = { ids = ids("120617048502957"), volume = 0.4 }, -- Magic_Whoosh, under BikeJump off kickers
 	Land = { ids = {}, volume = 0.6 }, -- replaced by BikeLand* (was Arena_Skid 130723557063484)
 	Crash = { ids = ids("117467964555413"), volume = 0.8 }, -- Battle_Impact_Heavy
-	Trick = { ids = ids("115404170242618"), volume = 0.6 }, -- Arena_Whoosh
+	-- Tricks (Config/BikeAudio Tricks picks which). PSE = ProSoundEffects, Roblox's licensed library.
+	TrickFlip = { ids = ids("115404170242618", "9120718279", "9120716440", "9120714365", "9120718689"), volume = 0.6, pitch = BIKE_PITCH }, -- each full flip: Arena_Whoosh; PSE Whoosh Fast Swish By 1/2/4/5
+	TrickSpin = { ids = ids("9126283592", "9126283272", "9126283906", "9126284094", "9126283275"), volume = 0.7, pitch = { 0.95, 1.25 } }, -- tailwhip / barspin: PSE Wood Swish Ruler Whoosh
+	TrickCatch = { clips = clips("sfx_bike", "bump_1", "bump_2", "bump_3", "bump_4"), volume = 0.6, pitch = BIKE_PITCH }, -- frame or bars caught: recorded bike clunks
+	TrickGrab = { ids = ids("9126283592", "9126283272", "9126283906", "9126284094", "9126283275"), volume = 0.5, pitch = { 0.7, 0.85 } }, -- body swish into a grab pose: the same swishes, lower
+	-- The empty bike hitting things after a bail (Controllers/WreckDetector), plus what it hit.
+	BikeHit = { ids = ids("9113423878", "9113423884", "9113423874", "9113424101"), clips = clips("sfx_surfaces", "metal_hit_01", "soft_metal_knock_01", "hollow_knock_01", "clatter_01", "clatter_02"), volume = 0.8, pitch = BIKE_PITCH, group = "Wreck" }, -- PSE Bicycle Drop 1-4 (BMX); recorded metal
 	Bail = { ids = ids("98663860953691"), volume = 0.7 }, -- Arena_Slow_Motion
 	BoneCrack = { ids = ids("76572604561188", "137912114915187", "104146365066215", "109357400048916", "85385024338853"), volume = 0.8, pitch = INJURY_PITCH, group = "Injury" }, -- gore 003/008/010/040/045
 	Squelch = { ids = ids("120852587553857", "80226458676648", "121242055853531", "131954625148173", "97981223403407", "72002775120098", "115669898306897", "111100717556961", "95380134059434"), volume = 0.7, pitch = INJURY_PITCH, group = "Injury" }, -- gore 014/022/032/035; gore foley: soft tissue tear, strong soft tissue tear, small splatter, small splatter (2), wet swuish

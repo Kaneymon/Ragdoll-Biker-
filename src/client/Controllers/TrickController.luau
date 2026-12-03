@@ -122,6 +122,7 @@ end
 local function start(def, ragdoll)
 	active = { def = def, t = 0, ragdoll = ragdoll }
 	State.run.trickBusy = true
+	State.TrickStarted:Fire(def, ragdoll == true)
 end
 
 local function stepActive(dt)

@@ -119,12 +119,40 @@ local function onStatus(id, limbId)
 	end
 end
 
-local function onTrick()
-	Sfx.play("Trick")
+-- Where a trick sound plays: the bike while riding, the body for grabs while ragdolling.
+local function trickPart()
+	local chassis = BikeController.chassis()
+	local character = State.character
+	return chassis or (character and character.PrimaryPart)
+end
+
+-- A move or grab began: the tailwhip / barspin whoosh, or a swish into the grab pose.
+local function onTrickStarted(def)
+	local hook = BikeSounds.Tricks[def.kind] and BikeSounds.Tricks[def.kind].start
+	if hook then
+		Sfx.play(hook, trickPart())
+	end
+end
+
+-- A trick scored: a whoosh for each full flip, the catch at the end of a tailwhip or barspin.
+local function onTrick(def)
+	local hook = BikeSounds.Tricks[def.kind] and BikeSounds.Tricks[def.kind].done
+	if hook then
+		Sfx.play(hook, trickPart())
+	end
 	local chassis = BikeController.chassis()
 	if chassis then
 		Vfx.burst("Trick", chassis.Position)
 	end
+end
+
+-- The empty bike hit something after a bail: a bike clatter plus what it hit (Config/Surfaces).
+local function onBikeHit(part, speed, surface)
+	local W = BikeSounds.Wreck
+	local t = math.clamp((speed - W.MinHit) / (W.FullAt - W.MinHit), 0, 1)
+	local volume = W.Volume[1] + (W.Volume[2] - W.Volume[1]) * t
+	Sfx.play("BikeHit", part, { volume = volume })
+	Sfx.play(Surface.sounds(surface.Instance, surface.Material).hit, part, { volume = volume * W.SurfaceLayer })
 end
 
 local function onExploded(position)
@@ -203,6 +231,7 @@ local function onProfile(profile)
 end
 
 function Feedback.start()
+	Sfx.preload()
 	SpeedLines.start()
 	Concussion.start()
 	Wind.start()
@@ -215,6 +244,8 @@ function Feedback.start()
 	State.ProfileChanged:Connect(onProfile)
 	State.Impact:Connect(onImpact)
 	State.Trick:Connect(onTrick)
+	State.TrickStarted:Connect(onTrickStarted)
+	State.BikeHit:Connect(onBikeHit)
 	State.LuckyHit:Connect(onLucky)
 	State.Exploded:Connect(onExploded)
 	State.BoostChanged:Connect(onBoost)
