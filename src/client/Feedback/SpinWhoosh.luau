@@ -26,7 +26,8 @@ local function reset()
 end
 
 local function step(dt)
-	local character = State.phase == "Ragdoll" and RagdollController.character()
+	-- A posed body turns under the stick and whooshes each turn itself (Feedback onPosedTurn).
+	local character = State.phase == "Ragdoll" and not State.run.posed and RagdollController.character()
 	local core = character and character.Parent and Ragdoll.core(character)
 	if not core then
 		reset()

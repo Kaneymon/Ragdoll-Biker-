@@ -31,6 +31,7 @@ local State = {
 	Landed = Signal.new(), -- (impactSpeed, instance, material) what the wheels landed on
 	Trick = Signal.new(), -- (def, bonus, multiplier) a trick scored (grabs score every tick while held)
 	TrickStarted = Signal.new(), -- (def, ragdoll) a move or grab began (Controllers/TrickController)
+	PosedTurn = Signal.new(), -- (axis, core) a posed ragdoll starts a full turn, "pitch" (roll) or "yaw" (spin) (Controllers/RagdollController)
 	RequestBail = Signal.new(), -- (reason, extraVelocity?)
 	Bailed = Signal.new(), -- (reason)
 	Impact = Signal.new(), -- (part, speedChange, result, kind, surface) kind = nil (hit), "contact" or "blast";

@@ -191,6 +191,11 @@ local function onTrick(def)
 	end
 end
 
+-- A posed ragdoll starts a full turn (Controllers/RagdollController): the bike's flip whoosh.
+local function onPosedTurn(_axis, core)
+	Sfx.play(BikeSounds.Tricks.rotation.done, core)
+end
+
 -- The empty bike hit something after a bail: a bike clatter plus what it hit (Config/Surfaces).
 local function onBikeHit(part, speed, surface)
 	local W = BikeSounds.Wreck
@@ -291,6 +296,7 @@ function Feedback.start()
 	State.Impact:Connect(onImpact)
 	State.Trick:Connect(onTrick)
 	State.TrickStarted:Connect(onTrickStarted)
+	State.PosedTurn:Connect(onPosedTurn)
 	State.BikeHit:Connect(onBikeHit)
 	State.LuckyHit:Connect(onLucky)
 	State.Exploded:Connect(onExploded)

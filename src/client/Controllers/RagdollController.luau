@@ -157,18 +157,69 @@ local function attachedParts(character, core)
 end
 
 -- Posed (a ragdoll pose held, Controllers/TrickController): the stick turns the body instead of
--- pushing it. W/S flip it forwards/backwards and A/D spin it round, camera-relative, at
--- Glide.PosedSpin of the bike's air flip speed. The whole body turns as one piece round its
--- centre of mass (momentum kept), so the pose keeps its shape; let go and it carries on spinning.
+-- pushing it, round the body's own axes (the upper torso's), so W always rolls it forwards whichever
+-- way it faces: W/S roll forwards/backwards, A/D spin it round its own up axis, at Glide.PosedSpin
+-- of the bike's air flip speed. A tap turns it one full turn; holding keeps it turning, and letting
+-- go finishes the turn it's on, then it stops. Each turn starts with a whoosh (State.PosedTurn,
+-- Feedback). The stick is the only thing turning the body while it's posed in the air: the body's
+-- own tumble is cancelled, so between turns it holds still. Landing ends it.
+local FULL_TURN = 2 * math.pi
+local STICK = 0.5 -- how far the stick must be pushed to start a turn
+local turns = {} -- pitch / yaw: { dir = 1 or -1, turned = radians, target = radians once let go }
+
+local function stickDir(value: number)
+	return if value > STICK then 1 elseif value < -STICK then -1 else 0
+end
+
+-- One axis for one frame: held = -1/0/1, step = the radians a full-speed frame turns. Returns the
+-- signed share of full speed to turn at this frame (0 = not turning).
+local function turnAxis(name: string, held: number, step: number)
+	local turn = turns[name]
+	if held ~= 0 and (not turn or turn.dir ~= held) then
+		turn = { dir = held, turned = 0 } -- pushed (or reversed): a fresh turn
+		turns[name] = turn
+		State.PosedTurn:Fire(name, active.core)
+	end
+	if not turn then
+		return 0
+	end
+	if held ~= 0 then
+		turn.target = nil
+	elseif not turn.target then
+		turn.target = math.max(1, math.ceil(turn.turned / FULL_TURN)) * FULL_TURN -- finish this turn
+	end
+	local left = if turn.target then turn.target - turn.turned else math.huge
+	if left <= 1e-4 then
+		turns[name] = nil
+		return 0
+	end
+	if step <= 0 then
+		return turn.dir
+	end
+	local this = math.min(step, left) -- the last frame only turns what's left
+	local before = turn.turned
+	turn.turned += this
+	if math.floor(turn.turned / FULL_TURN) > math.floor(before / FULL_TURN) and turn.turned < (turn.target or math.huge) then
+		State.PosedTurn:Fire(name, active.core) -- held on into another turn
+	end
+	return turn.dir * this / step
+end
+
 local function posedSpin(dt)
-	local move = Input.move()
-	if move.Magnitude < 0.1 then
+	if onGround() then
+		table.clear(turns) -- landing ends a flip
 		return
 	end
-	local right = flat(workspace.CurrentCamera.CFrame.RightVector)
-	local rate = State.stats.spinSpeed * Bike.Glide.PosedSpin * State.timeScale
-	local target = right * (move.Z * Bike.AirSpin.Pitch * rate) - Vector3.yAxis * (move.X * Bike.AirSpin.Yaw * rate)
-	local roots, mass, centre, velocity = {}, 0, Vector3.zero, Vector3.zero
+	local move = Input.move()
+	local rate = State.stats.spinSpeed * Bike.Glide.PosedSpin
+	local pitchRate, yawRate = Bike.AirSpin.Pitch * rate, Bike.AirSpin.Yaw * rate
+	local pitch = turnAxis("pitch", stickDir(move.Z), pitchRate * dt)
+	local yaw = turnAxis("yaw", stickDir(move.X), yawRate * dt)
+	-- W (move.Z < 0) turns round -right: the head goes the way the chest faces, a forward roll.
+	-- With no turn going the spin is zero, so the body holds still.
+	local body = active.core.CFrame
+	local spin = (body.RightVector * (pitch * pitchRate) - body.UpVector * (yaw * yawRate)) * State.timeScale
+	local roots, mass, centre = {}, 0, Vector3.zero
 	for _, part in attachedParts(active.character, active.core) do
 		local root = part.AssemblyRootPart
 		if root and not roots[root] then
@@ -176,18 +227,18 @@ local function posedSpin(dt)
 			local m = root.AssemblyMass
 			mass += m
 			centre += root.AssemblyCenterOfMass * m
-			velocity += root.AssemblyLinearVelocity * m
 		end
 	end
 	if mass <= 0 then
 		return
 	end
 	centre /= mass
-	velocity /= mass
-	local spin = active.core.AssemblyAngularVelocity:Lerp(target, math.min(1, dt * Bike.AirSpin.Response))
+	-- Give the whole body the same extra turn, round its centre of mass, so the torso turns at
+	-- exactly the stick's rate (its own tumble is gone) while the limbs keep moving into the pose.
+	local delta = spin - active.core.AssemblyAngularVelocity
 	for root in roots do
-		root.AssemblyAngularVelocity = spin
-		root.AssemblyLinearVelocity = velocity + spin:Cross(root.AssemblyCenterOfMass - centre)
+		root.AssemblyAngularVelocity += delta
+		root.AssemblyLinearVelocity += delta:Cross(root.AssemblyCenterOfMass - centre)
 	end
 end
 
@@ -201,6 +252,7 @@ local function step(dt)
 	if State.run.posed then
 		posedSpin(dt * scale)
 	else
+		table.clear(turns) -- a new pose starts with no turn going
 		glide(dt * scale * scale)
 	end
 	local speed = active.core.AssemblyLinearVelocity.Magnitude / scale

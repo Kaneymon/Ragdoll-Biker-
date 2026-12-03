@@ -52,11 +52,12 @@ return {
 	-- (Kneepads level 20) gives full ground control; more slide keeps going up.
 	-- PoseTorque = how hard a held pose bends the limp body (ragdoll poses); PoseResponsiveness = how
 	-- fast it gets there on Motor6D rigs (AnimationConstraint rigs use their own drive).
-	-- PosedSpin: while a ragdoll pose is held the stick turns the body instead (W/S flip, A/D spin
-	-- round) at this share of the bike's air flip speed (AirSpin x the Frame upgrade's spinSpeed).
+	-- PosedSpin: while a ragdoll pose is held the stick turns the body round its own axes instead
+	-- (W/S forward/back roll, A/D spin round; a tap = one full turn, hold = keep turning) at this
+	-- share of the bike's air flip speed (AirSpin x the Frame upgrade's spinSpeed; 1 = the same).
 	-- PosedLimits = { cone, twist } in degrees the posed joints may bend to while posed, so the
 	-- poses aren't cut short by the limp body's joint limits.
-	Glide = { Accel = 110, Spin = 16, MaxSpin = 20, FullSpeed = 250, GroundShare = 0.25, FullGroundSlide = 0.36, GroundReach = 3, PoseTorque = 4000, PoseResponsiveness = 40, PosedSpin = 0.25, PosedLimits = { 150, 175 } },
+	Glide = { Accel = 110, Spin = 16, MaxSpin = 20, FullSpeed = 250, GroundShare = 0.25, FullGroundSlide = 0.36, GroundReach = 3, PoseTorque = 4000, PoseResponsiveness = 40, PosedSpin = 1, PosedLimits = { 150, 175 } },
 	Rest = { Speed = 4, Time = 1.2, MaxTime = 30, FallBelowMap = 150 },
 	-- Ragdoll body surface (Kneepads lower the friction, Body Armour raises the bounce).
 	RagdollPhysics = { Density = 0.9, Friction = 1.2, Elasticity = 0.15, FrictionWeight = 5, ElasticityWeight = 1 },
