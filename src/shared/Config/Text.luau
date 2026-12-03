@@ -114,6 +114,9 @@ local Text = {
 	TRICK_SUPERMAN = "Superman",
 	TRICK_LAZYBOY = "Lazy Boy",
 	TRICK_CANCAN = "Can-Can",
+	TRICK_JESUS_CROSS = "Jesus Cross",
+	TRICK_STARFISH = "Starfish",
+	TRICK_BALL_TUCK = "Ball Tuck",
 
 	-- Injuries
 	INJ_BRUISE = "Bruise",

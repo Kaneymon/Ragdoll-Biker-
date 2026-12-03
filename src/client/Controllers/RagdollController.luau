@@ -84,6 +84,11 @@ local function onGround()
 	return workspace:Raycast(active.core.Position, Vector3.new(0, -Bike.Glide.GroundReach, 0), groundParams) ~= nil
 end
 
+-- True while the limp body is off the ground (ragdoll poses start in the air, Controllers/TrickController).
+function RagdollController.inAir()
+	return active ~= nil and State.phase == "Ragdoll" and not onGround()
+end
+
 -- Ground steering: Kneepads (slide) take it from GroundShare up to full and beyond.
 local function groundControl(stats)
 	local g = Bike.Glide
@@ -124,6 +129,68 @@ local function glide(dt)
 	active.core.AssemblyAngularVelocity = if spin.Magnitude > maxSpin then spin.Unit * maxSpin else spin
 end
 
+-- The parts still joined to the core, following joints and sockets (a popped-off limb flies on
+-- its own, so it isn't turned with the body).
+local function attachedParts(character, core)
+	local seen, queue = { [core] = true }, { core }
+	local i = 1
+	while queue[i] do
+		local part = queue[i]
+		i += 1
+		for _, joint in part:GetJoints() do
+			local a, b = nil, nil
+			if joint:IsA("Constraint") then
+				a = joint.Attachment0 and joint.Attachment0:FindFirstAncestorWhichIsA("BasePart")
+				b = joint.Attachment1 and joint.Attachment1:FindFirstAncestorWhichIsA("BasePart")
+			elseif joint:IsA("JointInstance") then
+				a, b = joint.Part0, joint.Part1
+			end
+			for _, other in { a, b } do
+				if other and not seen[other] and other:IsDescendantOf(character) then
+					seen[other] = true
+					table.insert(queue, other)
+				end
+			end
+		end
+	end
+	return queue
+end
+
+-- Posed (a ragdoll pose held, Controllers/TrickController): the stick turns the body instead of
+-- pushing it. W/S flip it forwards/backwards and A/D spin it round, camera-relative, at
+-- Glide.PosedSpin of the bike's air flip speed. The whole body turns as one piece round its
+-- centre of mass (momentum kept), so the pose keeps its shape; let go and it carries on spinning.
+local function posedSpin(dt)
+	local move = Input.move()
+	if move.Magnitude < 0.1 then
+		return
+	end
+	local right = flat(workspace.CurrentCamera.CFrame.RightVector)
+	local rate = State.stats.spinSpeed * Bike.Glide.PosedSpin * State.timeScale
+	local target = right * (move.Z * Bike.AirSpin.Pitch * rate) - Vector3.yAxis * (move.X * Bike.AirSpin.Yaw * rate)
+	local roots, mass, centre, velocity = {}, 0, Vector3.zero, Vector3.zero
+	for _, part in attachedParts(active.character, active.core) do
+		local root = part.AssemblyRootPart
+		if root and not roots[root] then
+			roots[root] = true
+			local m = root.AssemblyMass
+			mass += m
+			centre += root.AssemblyCenterOfMass * m
+			velocity += root.AssemblyLinearVelocity * m
+		end
+	end
+	if mass <= 0 then
+		return
+	end
+	centre /= mass
+	velocity /= mass
+	local spin = active.core.AssemblyAngularVelocity:Lerp(target, math.min(1, dt * Bike.AirSpin.Response))
+	for root in roots do
+		root.AssemblyAngularVelocity = spin
+		root.AssemblyLinearVelocity = velocity + spin:Cross(root.AssemblyCenterOfMass - centre)
+	end
+end
+
 local function step(dt)
 	if not active or State.phase ~= "Ragdoll" then
 		return
@@ -131,7 +198,11 @@ local function step(dt)
 	-- Slow motion (State.timeScale): steering pushes scale with time squared, and rest and the
 	-- time limit go by game time and real speed.
 	local scale = State.timeScale
-	glide(dt * scale * scale)
+	if State.run.posed then
+		posedSpin(dt * scale)
+	else
+		glide(dt * scale * scale)
+	end
 	local speed = active.core.AssemblyLinearVelocity.Magnitude / scale
 	State.run.maxSpeed = math.max(State.run.maxSpeed, speed)
 	active.time += dt * scale

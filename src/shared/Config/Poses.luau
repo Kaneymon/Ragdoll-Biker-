@@ -86,4 +86,36 @@ return {
 		LeftElbow = { 10, 0, 0 }, RightElbow = { 10, 0, 0 },
 		Waist = { -10, 0, 15 },
 	}, true, "Right"),
+
+	-- Ragdoll poses (Config/Tricks, ragdoll = true): held while flying limp, no bike, so the offset
+	-- is unused. Shoulders: x raises the arm forwards/overhead, z swings it out to the side (left
+	-- negative, right positive); hips the same for the legs.
+	RagSuperman = pose(CFrame.new(), { -- flying: arms straight out past the head, legs straight back
+		LeftHip = { -10, 0, 3 }, RightHip = { -10, 0, -3 },
+		LeftKnee = { -5, 0, 0 }, RightKnee = { -5, 0, 0 },
+		LeftShoulder = { 170, 0, 6 }, RightShoulder = { 170, 0, -6 },
+		LeftElbow = { 0, 0, 0 }, RightElbow = { 0, 0, 0 },
+		Waist = { 12, 0, 0 },
+	}),
+	JesusCross = pose(CFrame.new(), { -- arms straight out to the sides, legs together
+		LeftHip = { 0, 0, 4 }, RightHip = { 0, 0, -4 },
+		LeftKnee = { -5, 0, 0 }, RightKnee = { -5, 0, 0 },
+		LeftShoulder = { 0, 0, -90 }, RightShoulder = { 0, 0, 90 },
+		LeftElbow = { 0, 0, 0 }, RightElbow = { 0, 0, 0 },
+		Waist = { 0, 0, 0 },
+	}),
+	Starfish = pose(CFrame.new(), { -- arms and legs spread wide in an X
+		LeftHip = { 0, 0, -40 }, RightHip = { 0, 0, 40 },
+		LeftKnee = { 0, 0, 0 }, RightKnee = { 0, 0, 0 },
+		LeftShoulder = { 0, 0, -135 }, RightShoulder = { 0, 0, 135 },
+		LeftElbow = { 0, 0, 0 }, RightElbow = { 0, 0, 0 },
+		Waist = { 8, 0, 0 },
+	}),
+	BallTuck = pose(CFrame.new(), { -- knees pulled to the chest, arms wrapped round the shins
+		LeftHip = { 130, 0, -8 }, RightHip = { 130, 0, 8 },
+		LeftKnee = { -140, 0, 0 }, RightKnee = { -140, 0, 0 },
+		LeftShoulder = { 35, 0, 20 }, RightShoulder = { 35, 0, -20 },
+		LeftElbow = { 60, 0, 0 }, RightElbow = { 60, 0, 0 },
+		Waist = { -40, 0, 0 },
+	}),
 }

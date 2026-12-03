@@ -96,6 +96,7 @@ function State.resetRun()
 		multiplier = Tricks.StartMultiplier,
 		maxSpeed = 0,
 		trickBusy = false,
+		posed = false, -- a ragdoll pose is held (the stick turns the body, Controllers/RagdollController)
 		report = InjuryModel.new(),
 	}
 	State.RunReset:Fire()
