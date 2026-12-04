@@ -1,7 +1,7 @@
 -- Mountain dressing (Config/Maps mountain, dress = "Mountain"): the low-poly pack's nature and
 -- mountain assets on the ravine. Pines and boulders on the run itself (snowy ones up high), rock
--- cliffs, pine woods and scree on the steep ravine walls either side, and big snowy peaks and
--- ranges along the rims. Everything is dropped onto the terrain (World/TerrainBuilder).
+-- cliffs, pine woods and scree on the steep ravine walls either side. Everything is dropped onto
+-- the terrain (World/TerrainBuilder).
 local Build = require(script.Parent.Parent.Build)
 local Dress = require(script.Parent.Parent.Dress)
 
@@ -9,7 +9,6 @@ local Mountain = {}
 
 local RUN_STEP = 140 -- studs down the slope between rows of things on the run
 local WALL_STEP = 90 -- ... and on the ravine walls
-local RIM_STEP = 2200 -- between the big backdrop peaks on the rims
 local SNOW_DEPTH = 2300 -- studs below the start where the snowy trees and rocks stop
 
 local terrainOnly = RaycastParams.new()
@@ -92,27 +91,6 @@ local function walls(def, g, folder, rng)
 	end
 end
 
--- Big snowy peaks and ranges along both rims, so the ravine has mountains above it.
-local function rims(def, g, folder, rng)
-	local t = def.terrain
-	local i = 0
-	for along = 600, g.landLength, RIM_STEP do
-		local z = Dress.ground(g, along, 0).Z
-		for _, side in { -1, 1 } do
-			i += 1
-			local x = side * (t.halfWidth - 120)
-			local at = ground(g, x, z + rng:NextNumber(-300, 300))
-			if at then
-				local name = if i % 3 == 0 then "MountainRange_Snowy" else "MountainPeak_Snowy"
-				local scale = rng:NextNumber(1.4, 2.2)
-				-- long side along the ravine
-				local frame = CFrame.new(at - Vector3.new(0, 40 * scale, 0)) * CFrame.Angles(0, math.pi / 2 + rng:NextNumber(-0.3, 0.3), 0)
-				Dress.put(name, frame, folder, scale, false)
-			end
-		end
-	end
-end
-
 -- Pines both sides of the mega ramp, up the mountain.
 local function rampTrees(def, g, folder, rng)
 	for along = 60, def.ramp.length - 40, 70 do
@@ -134,7 +112,6 @@ function Mountain.build(def, g, model)
 	local folder = Build.model("Nature", model)
 	run(def, g, Build.model("Run", folder), rng)
 	walls(def, g, Build.model("Walls", folder), rng)
-	rims(def, g, Build.model("Rims", folder), rng)
 	rampTrees(def, g, Build.model("RampTrees", folder), rng)
 end
 
