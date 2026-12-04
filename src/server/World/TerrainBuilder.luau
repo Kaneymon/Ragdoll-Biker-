@@ -60,7 +60,7 @@ local function heightAt(def, g, x, z)
 	-- valley sides rising beyond the play area, lower beside the flat shelf so it reads as a ledge
 	if ax > band then
 		local shelf = smoothstep(g.bottom.Z - 300, g.bottom.Z, z) * (1 - smoothstep(g.landStart.Z, g.landStart.Z + 300, z))
-		local s = smoothstep(band, t.halfWidth, ax) * (1 - t.shelfFlatten * shelf)
+		local s = smoothstep(band + (t.wallStart or 0), t.halfWidth, ax) * (1 - t.shelfFlatten * shelf)
 		h += t.sideRise * s + t.sideNoise * s * fbm(x / 260, z / 260, def.seed + 7)
 	end
 	-- the summit behind the start
@@ -154,6 +154,139 @@ function TerrainBuilder.buildAll(def, g, parkLength)
 		TerrainBuilder.build(def, g, parkLength, from, math.min(rows, from + BATCH - 1))
 		task.wait()
 	end
+end
+
+-- ── Surroundings: rolling terrain round a part-built runway (Config/Maps `surround`) ─────────
+-- The runway itself stays parts (ramp, kicker, landing slope); terrain lies just under it inside
+-- the force field and rolls away outside it into hills and valleys. A stream valley can cross the
+-- map at `stream.at` studs down the landing slope (filled with terrain water outside the runway).
+-- spec: halfWidth, cell, shell, flat (studs either side of the centre kept at runway height),
+-- blend (studs over which hills grow), hills = { amplitude, scale }, back = { height, radius,
+-- behind } (a hill behind the start), lip (outer edges turn down), materials = { grass, grassAlt,
+-- rock, mud, bank }, rockSlope (degrees), stream = { at, depth, width, valley }.
+
+-- Runway height along the centre line (no dips needed: the park and streets have none).
+local function runwayY(g, z)
+	if z <= g.origin.Z then
+		return g.origin.Y
+	elseif z <= g.bottom.Z then
+		return g.origin.Y + (g.bottom.Y - g.origin.Y) * (z - g.origin.Z) / (g.bottom.Z - g.origin.Z)
+	elseif z <= g.landStart.Z then
+		return g.bottom.Y
+	elseif z <= g.landEnd.Z then
+		return g.landStart.Y + (g.landEnd.Y - g.landStart.Y) * (z - g.landStart.Z) / (g.landEnd.Z - g.landStart.Z)
+	end
+	return g.landEnd.Y
+end
+
+local function surroundHeight(def, g, x, z)
+	local s = def.surround
+	local ax = math.abs(x)
+	-- under the runway's parts the terrain stays well down (voxels round off by a few studs);
+	-- beside them it comes up to just under their surface
+	local inner = if z < g.bottom.Z then def.ramp.width / 2 + 80 else def.landing.width / 2
+	local h = runwayY(g, z) - 0.6 - 11.4 * (1 - smoothstep(inner - 5, inner + 35, ax))
+	local grow = smoothstep(s.flat, s.flat + s.blend, ax)
+	local hills = s.hills.amplitude * fbm(x / s.hills.scale, z / s.hills.scale, def.seed) + s.hills.rise * smoothstep(s.flat, s.halfWidth, ax)
+	if s.stream then
+		local zs = g.landStart.Z + g.landDown.Z * s.stream.at
+		local d = (z - zs) / s.stream.valley
+		hills *= 1 - math.exp(-d * d) * 0.85 -- the land flattens into a valley round the stream
+		local c = (z - zs) / (s.stream.width / 2)
+		h -= s.stream.depth * math.exp(-c * c * c * c) * grow
+	end
+	h += hills * grow
+	if s.back then
+		local behind = g.origin.Z - z
+		if behind > 0 then
+			local b = s.back
+			local peak = math.exp(-((behind - b.behind) / (0.8 * b.behind)) ^ 2) * math.exp(-(x / b.radius) ^ 2)
+			h += b.height * peak * smoothstep(0, 160, behind)
+		end
+	end
+	return h
+end
+TerrainBuilder.surroundHeight = surroundHeight
+
+local function surroundMaterial(def, g, centre, normal, x, z)
+	local s, m = def.surround, def.surround.materials
+	local slope = math.deg(math.acos(math.clamp(normal.Y, -1, 1)))
+	if slope > s.rockSlope then
+		return m.rock
+	end
+	if s.stream and math.abs(x) > s.flat then
+		local zs = g.landStart.Z + g.landDown.Z * s.stream.at
+		if math.abs(z - zs) < s.stream.width * 0.9 then
+			return m.bank
+		end
+	end
+	local patch = math.noise(x / 120, z / 120, def.seed + 5)
+	if patch > 0.35 then
+		return m.mud
+	end
+	return if patch > -0.05 then m.grassAlt else m.grass
+end
+
+local function surroundExtent(def, g, parkLength)
+	local s = def.surround
+	local zFrom = g.origin.Z - (if s.back then s.back.behind * 2 else 400)
+	local zTo = g.landEnd.Z + parkLength + s.after
+	return zFrom, zTo, math.ceil((zTo - zFrom) / s.cell)
+end
+
+function TerrainBuilder.surroundRows(def, g, parkLength)
+	local _, _, rows = surroundExtent(def, g, parkLength)
+	return rows
+end
+
+function TerrainBuilder.buildSurround(def, g, parkLength, rowFrom, rowTo)
+	local s = def.surround
+	local zFrom = surroundExtent(def, g, parkLength)
+	local cols = math.ceil(2 * s.halfWidth / s.cell)
+	local function point(i, j)
+		local x = -s.halfWidth + i * s.cell
+		local z = zFrom + j * s.cell
+		local lip = if i == 0 or i == cols or j == 0 then s.lip else 0
+		return Vector3.new(g.origin.X + x, surroundHeight(def, g, x, z) - lip, z)
+	end
+	for j = rowFrom - 1, rowTo - 1 do
+		for i = 0, cols - 1 do
+			local p00, p10, p01, p11 = point(i, j), point(i + 1, j), point(i, j + 1), point(i + 1, j + 1)
+			for _, tri in { { p00, p10, p11 }, { p00, p11, p01 } } do
+				local centre = (tri[1] + tri[2] + tri[3]) / 3
+				local normal = (tri[2] - tri[1]):Cross(tri[3] - tri[1]).Unit
+				if normal.Y < 0 then
+					normal = -normal
+				end
+				fillTriangle(tri[1], tri[2], tri[3], s.shell, surroundMaterial(def, g, centre, normal, centre.X - g.origin.X, centre.Z))
+			end
+		end
+	end
+end
+
+-- Terrain water along the stream valley, outside the runway on both sides.
+function TerrainBuilder.fillStream(def, g)
+	local s = def.surround
+	if not s.stream then
+		return
+	end
+	local zs = g.landStart.Z + g.landDown.Z * s.stream.at
+	local y = runwayY(g, zs) - 0.6 - s.stream.depth + s.stream.water
+	local tilt = math.atan2(-g.landDown.Y, g.landDown.Z)
+	for _, side in { -1, 1 } do
+		local from, to = s.flat + 10, s.halfWidth - s.cell
+		local frame = CFrame.new(g.origin.X + side * (from + to) / 2, y - 2, zs) * CFrame.Angles(tilt, 0, 0)
+		Terrain:FillBlock(frame, Vector3.new(to - from, 4, s.stream.width * 0.55), Enum.Material.Water)
+	end
+end
+
+function TerrainBuilder.buildSurroundAll(def, g, parkLength)
+	local rows = TerrainBuilder.surroundRows(def, g, parkLength)
+	for from = 1, rows, BATCH do
+		TerrainBuilder.buildSurround(def, g, parkLength, from, math.min(rows, from + BATCH - 1))
+		task.wait()
+	end
+	TerrainBuilder.fillStream(def, g)
 end
 
 -- The terrain is a shell high in the sky, so rock walls run from its turned-down outer edges

@@ -11,6 +11,8 @@
 --   starting `start` studs down it; props keep clear of it.
 -- hillTrees = prop keys planted along both sides of the mega ramp (hillTreeCount of them, default 24).
 -- surfaces = stripes of a different floor down the slope ({ width, color, material }, centred).
+-- barrier = { height, chunk, hidden } overrides the force field ceiling (BarrierHeight) and chunk
+--   length; hidden = the force field is see-through (it still stops riders).
 -- propGap = extra studs kept between props. fenceMesh = Config/MeshProps key used for the
 --   perimeter fence (one segment every `length` studs) instead of plain rails.
 -- fenceSurface = what the plain white rails sound like when hit (Config/Surfaces kind, default wood).
@@ -19,12 +21,17 @@
 --   ({ at = studs down the slope, length, depth }, see Logic/MapGeometry).
 -- endWall = what closes off the bottom of the park: { wall = MeshProps key, column = MeshProps key
 --   between sections (optional) } or { houses = true } for a row of house fronts.
+-- dress = World/Maps/<dress> lays the map's dressing out by hand (park, streets, mountain, space,
+--   skate park); fences = false leaves out the plain perimeter fence (the dresser builds its own).
+-- surround = rolling terrain round the part runway (World/TerrainBuilder buildSurround).
+-- path.cobble = the winding path is laid by the dresser from the pack's cobble pieces.
 -- terrain = the ground is Roblox terrain (World/TerrainBuilder) instead of parts: the ride line with
 --   bumps on the landing, valley sides, a summit behind the start, materials by height and slope.
 --   cell = grid size (studs), shell = terrain thickness, halfWidth = how far out the valley sides
 --   reach, under* = how far the terrain sits below the ramp / shelf parts, iceDepth = studs below
 --   the top where snow and ice stop, glacierSlope / grassSlope = degrees (steeper than grassSlope
---   is rock), shelfFlatten = how much the valley sides drop away beside the kicker shelf.
+--   is rock), shelfFlatten = how much the valley sides drop away beside the kicker shelf,
+--   sideRise / wallStart = how high the valley walls climb and how far past the fence they start.
 --   skirt = rock walls from the terrain's edges down to the floor: lip = how far the edges turn
 --   down, thickness, step = length of each wall section.
 -- Prop keys: the part-built props in World/Props and the textured meshes in Config/MeshProps.
@@ -51,13 +58,21 @@ return {
 			runout = 50, kicker = { radius = 80, endAngle = 40, segments = 10 }, gap = 50,
 			landing = { angle = 14, length = 1700, width = 420 },
 			theme = theme(P.Grass, P.GrassDark, P.Coral, P.Orange, Enum.Material.Grass),
-			props = {
-				oakTrees = 14, firTrees = 10, bushes = 20, flowers = 36, parkBenches = 6,
-				picnicTables = 4, parkLamps = 6, swings = 2, jungleGyms = 2,
-			},
-			hillTrees = { "oakTrees", "firTrees" },
+			props = {},
+			dress = "Park", fences = false,
 			endWall = { wall = "brickWall", column = "brickColumn" },
-			path = { start = 40, width = 16, amplitude = 110, wavelength = 520, segment = 16, brick = 1.4 },
+			path = { start = 40, width = 16, amplitude = 110, wavelength = 520, cobble = true },
+			surround = {
+				halfWidth = 1100, cell = 40, shell = 30, flat = 300, blend = 320, after = 700, lip = 400,
+				hills = { amplitude = 140, scale = 380, rise = 170 },
+				back = { height = 240, radius = 620, behind = 520 },
+				rockSlope = 40,
+				stream = { at = 820, depth = 9, width = 34, valley = 260, water = 5 },
+				materials = {
+					grass = Enum.Material.Grass, grassAlt = Enum.Material.LeafyGrass, rock = Enum.Material.Rock,
+					mud = Enum.Material.Ground, bank = Enum.Material.Mud,
+				},
+			},
 		},
 		{
 			id = "skate_park", nameKey = "MAP_SKATE_PARK", price = 75000, level = 12, payoutMult = 2,
@@ -76,20 +91,8 @@ return {
 			},
 			theme = theme(P.Grass, P.GrassDark, P.Grape, P.Sky, Enum.Material.Grass),
 			surfaces = { { width = 270, color = P.ConcreteFloor, material = Enum.Material.Concrete } },
-			props = {
-				quarterPipes = 3, skateLaunchRamps = 3, jumpBoxes = 3, hipBumps = 3,
-				grindBoxes = 4, grindRails = 4, skateBenches = 3,
-				-- the grass strips either side of the concrete
-				oakTrees = 3, firTrees = 2, flowers = 8, bushes = 3, parkBenches = 0.8, grassClumps = 22,
-			},
-			propAreas = {
-				quarterPipes = { 0, 105 }, skateLaunchRamps = { 0, 105 }, jumpBoxes = { 0, 105 }, hipBumps = { 0, 105 },
-				grindBoxes = { 0, 110 }, grindRails = { 0, 110 }, skateBenches = { 112, 125 },
-				oakTrees = { 150, 190 }, firTrees = { 150, 190 }, flowers = { 142, 192 }, bushes = { 145, 192 },
-				parkBenches = { 142, 150 }, grassClumps = { 140, 194 },
-			},
-			propGap = 18,
-			fenceMesh = { key = "chainFence", length = 11.5 },
+			props = {},
+			dress = "Skate", fences = false, -- half-pipe walls instead of the fence
 			decals = { set = "graffiti", count = 45, size = 34, area = { 0, 120 } },
 			endWall = { wall = "brickWall" },
 		},
@@ -100,10 +103,8 @@ return {
 			runout = 90, kicker = { radius = 160, endAngle = 40, segments = 14 }, gap = 90,
 			landing = { angle = 14, length = 15300, width = 420 },
 			theme = theme(P.Asphalt, P.Ink, P.Sun, P.Orange),
-			props = { cars = 8, lamps = 8, crates = 4, benches = 4 },
-			propAreas = { cars = { 0, 95 }, lamps = { 115, 145 }, crates = { 115, 145 }, benches = { 115, 145 } },
-			street = { road = 220, pavement = 40, laneDash = 30, houseX = 180, houseSpacing = 75 },
-			endWall = { houses = true },
+			props = {},
+			dress = "Streets", fences = false,
 		},
 		{
 			id = "mountain", nameKey = "MAP_MOUNTAIN", price = 25000000, level = 30, payoutMult = 8,
@@ -112,15 +113,13 @@ return {
 			runout = 110, kicker = { radius = 200, endAngle = 40, segments = 16 }, gap = 110,
 			landing = { angle = 14, length = 45900, width = 420 },
 			theme = theme(P.Snow, P.Stone, P.Sky, P.White),
-			props = { pines = 4, boulders = 3 },
-			propGap = 10,
-			hillTrees = { "pines" },
-			hillTreeCount = 160,
+			props = {},
+			dress = "Mountain",
 			terrain = {
 				cell = 40, shell = 24, halfWidth = 720,
 				underRamp = 14, underShelf = 14,
 				noise = { amplitude = 22, scale = 190, calmStart = 250, edgeCalm = 90, fenceClear = 20 },
-				sideRise = 260, sideNoise = 90, shelfFlatten = 0.85,
+				sideRise = 640, sideNoise = 150, wallStart = 30, shelfFlatten = 0.85, -- a deep ravine
 				summit = { height = 1100, behind = 650, radius = 620 },
 				iceDepth = 2000, glacierSlope = 38, grassSlope = 17,
 				skirt = { lip = 700, thickness = 30, step = 400 },
@@ -138,8 +137,25 @@ return {
 			runout = 130, kicker = { radius = 240, endAngle = 40, segments = 18 }, gap = 130,
 			landing = { angle = 14, length = 137700, width = 420 },
 			theme = theme(P.SpaceFloor, P.Ink, P.Grape, P.Coral),
-			props = { crates = 1.5, rocks = 1.5, lamps = 1 },
-			fenceSurface = "metal",
+			props = {},
+			dress = "Space", fences = false,
+			-- the force field's ceiling stays inside the glass tube (its roof is 727 studs up)
+			barrier = { height = 600, chunk = 400, hidden = true },
+			-- the harvesting tube (Logic/SpaceTube, World/Maps/Space, Controllers/SpaceHazards):
+			-- floor = width of the hexagon's flat bottom (the runway), bay = studs between frame
+			-- rings; junctions = pipe junctions down the landing, each with a laser wheel: blades
+			-- turning round the pipe (speed = radians/s, reach = studs from the pipe's axis,
+			-- force = how hard a blade throws you); asteroids drift round the rider (count, from
+			-- ahead/behind studs, size range in studs, drift studs/s, force); ships fly up and down
+			-- the tube and blow up when you touch them (max at once, a new one every `every`
+			-- seconds, speed studs/s, force).
+			tube = {
+				floor = 420, bay = 300,
+				junctions = { first = 1400, step = 2600 },
+				laser = { blades = 4, speed = 0.7, reach = 372, hub = 26, thickness = 1.5, force = 210 },
+				asteroids = { count = 60, ahead = 2400, behind = 500, size = { 18, 90 }, drift = 26, force = 120 },
+				ships = { max = 3, every = { 4, 9 }, speed = { 120, 240 }, force = 210 },
+			},
 		},
 	},
 }

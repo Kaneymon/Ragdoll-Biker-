@@ -1,7 +1,9 @@
 -- Builds a map from its Config/Maps entry: mega ramp hill, kicker, landing slope, fences, props,
 -- and a sealed force-field box around it all. Big shapes are tiled (parts max out at 2048 studs).
 -- Maps with a `terrain` entry get Roblox terrain ground (World/TerrainBuilder) instead of the
--- part hill, ground and landing slope, and their props are dropped onto it.
+-- part hill, ground and landing slope, and their props are dropped onto it. Maps with a `surround`
+-- entry keep the part runway and get rolling terrain round it. Maps with a `dress` entry are then
+-- dressed by World/Maps/<dress> (laid out by hand rather than scattered).
 -- The maths lives in Logic/MapGeometry so spawning works whether a map was built now or baked in.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
@@ -105,8 +107,10 @@ local function buildGround(def, g, model, floorY)
 		local a, b = MapGeometry.landPoint(g, seg[1]), MapGeometry.landPoint(g, seg[2])
 		fillUnder(model, "LandingHill", g.origin.X, width, a.Z, a.Y, b.Z, b.Y, floorY, theme.ground, theme.material)
 	end
-	-- valley floor (also the park at the bottom of the slope)
-	Build.tiled({ Name = "Floor", Size = Vector3.new(width + FLOOR_MARGIN * 2, 20, parkEnd - backZ + FLOOR_MARGIN), CFrame = CFrame.new(g.origin.X, floorY - 10, (backZ + parkEnd) / 2), Color = theme.ground, Material = theme.material, Parent = model })
+	-- valley floor (also the park at the bottom of the slope); maps with terrain surroundings only
+	-- need it under the runway
+	local margin = if def.surround then 0 else FLOOR_MARGIN
+	Build.tiled({ Name = "Floor", Size = Vector3.new(width + margin * 2, 20, parkEnd - backZ + margin), CFrame = CFrame.new(g.origin.X, floorY - 10, (backZ + parkEnd) / 2), Color = theme.ground, Material = theme.material, Parent = model })
 end
 
 -- Ground height along the map's centre line at a given z.
@@ -149,7 +153,7 @@ end
 local function buildBarrier(def, g, model)
 	local zStart, zEnd, range = groundProfile(g)
 	local half = def.landing.width / 2 + WALL_THICKNESS / 2
-	local look = { Name = "ForceField", Material = Enum.Material.ForceField, Color = P.Sky, Transparency = 0.3, CastShadow = false, CanQuery = false, Parent = model }
+	local look = { Name = "ForceField", Material = Enum.Material.ForceField, Color = P.Sky, Transparency = if def.barrier and def.barrier.hidden then 1 else 0.3, CastShadow = false, CanQuery = false, Parent = model }
 	local function wall(size, position)
 		local props = table.clone(look)
 		props.Size, props.CFrame = size, CFrame.new(position)
@@ -157,11 +161,12 @@ local function buildBarrier(def, g, model)
 	end
 	local fullWidth = def.landing.width + WALL_THICKNESS * 2
 	local previousTop = nil
-	local chunks = math.ceil((zEnd - zStart) / CHUNK)
+	local height = if def.barrier then def.barrier.height else Maps.BarrierHeight
+	local chunks = math.ceil((zEnd - zStart) / (if def.barrier then def.barrier.chunk else CHUNK))
 	for i = 0, chunks - 1 do
 		local z0, z1 = zStart + (zEnd - zStart) * i / chunks, zStart + (zEnd - zStart) * (i + 1) / chunks
 		local hi, lo = range(z0, z1)
-		local top, bottom = hi + Maps.BarrierHeight, lo - WALL_DEPTH
+		local top, bottom = hi + height, lo - WALL_DEPTH
 		local midZ, length = (z0 + z1) / 2, z1 - z0
 		for _, side in { -1, 1 } do
 			wall(Vector3.new(WALL_THICKNESS, top - bottom, length), Vector3.new(g.origin.X + side * half, (top + bottom) / 2, midZ))
@@ -504,12 +509,17 @@ function MapBuilder.build(def, parent, options)
 	else
 		buildGround(def, g, model, floorY)
 	end
+	if def.surround and not (options and options.skipTerrain) then
+		TerrainBuilder.buildSurroundAll(def, g, PARK_LENGTH)
+	end
 	buildBarrier(def, g, model)
-	buildFences(def, g, model)
+	if def.fences ~= false then
+		buildFences(def, g, model)
+	end
 	if def.street then
 		buildStreet(def, g, model, Random.new(def.seed + 1))
 	end
-	if def.path then
+	if def.path and not def.path.cobble then
 		buildPath(def, g, model)
 	end
 	if def.surfaces then
@@ -522,6 +532,10 @@ function MapBuilder.build(def, parent, options)
 		buildEndWall(def, g, model)
 	end
 	placeProps(def, g, model)
+	if def.dress then -- hand-laid dressing for this map (World/Maps/<dress>)
+		def.parkLength = PARK_LENGTH
+		require(script.Parent.Maps[def.dress]).build(def, g, model)
+	end
 	ZFight.fix(model)
 	model.Parent = parent
 	return model

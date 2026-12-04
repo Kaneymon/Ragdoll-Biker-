@@ -1,5 +1,5 @@
 -- Keeps Robux effects live on this client: gravity (the Gravity Controller slider times any
--- gravity power-up) and the stats, which are refreshed the moment a timed power-up runs out.
+-- gravity power-up, times the loaded map's gravity) and the stats, which are refreshed the moment a timed power-up runs out.
 -- Gravity is set on this client only: the rider's own bike and ragdoll are simulated here.
 -- Roblox caps workspace.Gravity at ENGINE_MAX_GRAVITY, so anything above that is added to the
 -- rider's own parts every physics step. Slow motion (State.timeScale) scales gravity by the
@@ -22,7 +22,7 @@ local function updateWorkspace()
 end
 
 local function applyGravity(stats)
-	State.gravity = normalGravity * stats.gravity
+	State.gravity = normalGravity * stats.gravity * State.mapGravity
 	updateWorkspace()
 end
 

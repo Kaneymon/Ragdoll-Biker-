@@ -13,13 +13,13 @@ src/shared  -> ReplicatedStorage.Shared
   Net.luau   remotes listed in Config/Remotes
 src/server  -> ServerScriptService.Server
   Services/  DataService, ShopService, MonetizationService (Robux stub), WorldService, BikeService, RunTracker
-  World/     MapBuilder, Props, BikeBuilder, Build helpers
+  World/     MapBuilder, TerrainBuilder, Props, BikeBuilder, Build helpers; Maps/ = each map's hand-laid dressing (Dress helpers)
 src/client  -> StarterPlayer.StarterPlayerScripts.Client
   State.luau         client event hub (controllers fire, UI/Feedback listen)
   Controllers/       Input, BikeController, TrickController, RagdollController, DamageDetector, GearController, CameraController, Session
   Feedback/          the only place gameplay events become sounds, particles and camera shake
   UI/                UiKit + Window + Card building blocks, Hud, PayoutSheet, Upgrades/Store/Settings windows, OfferPopup
-assets/models       Blender BMX (BMX.blend, BMX.fbx, preview) for when the mesh is imported; cars/ = SuperLowPolyCars street cars
+assets/models       lowpoly_pack/ = the low-poly map assets (ids, how they're stored in the place); Blender BMX (BMX.blend, BMX.fbx, preview) for when the mesh is imported; cars/ = SuperLowPolyCars street cars
 tools/cars_glb.py   builds assets/models/cars/SuperLowPolyCars.glb from the pack (no Blender needed)
 tools/checksums.py  prints a checksum per script, used to check Studio matches the repo
 ```
@@ -42,6 +42,9 @@ Place settings the code relies on: `Workspace.FallenPartsDestroyHeight = -2000`,
 every client downloads all six maps and the Mountain's terrain before a playtest can start.
 The baked map models (`Workspace.World.<map>`) need `LevelOfDetail = Disabled`: with StreamingMesh the
 map you're riding shows as a grey stand-in, because a map is bigger than the streaming radius.
+Skies and lighting are per player: `Controllers/MapAmbience` applies `Config/MapLighting` for the map you
+have loaded (and the Space Station's 0.2x gravity). The Space Station's asteroids, ships and lasers are
+each client's own (`Controllers/SpaceHazards`).
 To keep progress in Studio tests, turn on Game Settings > Security > Enable Studio Access to API Services.
 
 ## Controls
