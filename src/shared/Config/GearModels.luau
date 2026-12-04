@@ -5,6 +5,11 @@
 -- shape = Block | Ball | Cylinder (cylinders run along X; use Z/Y below to turn them).
 -- nozzle = where the boost flame comes out; flame = Config/VfxPresets emitter;
 -- strut = bottom of the model's pylon (a bar joins it to the bike's seat stays).
+-- rotor = shapes that turn round the model's Z axis (Client/Controllers/BoosterSpin animates them):
+--   parts = the turning shapes (same space as `parts`), idle / boost = spin in radians/s at rest and
+--   at full boost, wind = extra radians/s per stud/s of bike speed (windmilling, capped below boost),
+--   spool = how fast the spin follows its target (low = slow turbine spool-up), shake = studs of
+--   rattle at full boost. Neon shapes glow white-hot while boosting.
 local P = require(script.Parent.Palette)
 
 local Z = CFrame.Angles(0, math.rad(90), 0) -- cylinder along Z
@@ -54,32 +59,43 @@ return {
 			parts = join({
 				shape("Cylinder", Vector3.new(0.7, 0.7, 0.7), at(0, 0, 0, Z), P.White),
 				shape("Cylinder", Vector3.new(0.12, 1.9, 1.9), at(0, 0, 0.55, Z), P.Sky, Enum.Material.ForceField),
-				shape("Ball", Vector3.one * 0.34, at(0, 0, 0.6), P.Sky),
 				shape("Block", Vector3.new(0.3, 0.8, 0.3), at(0, -0.6, 0), P.Metal),
-			}, blades(3, 0.12, 0.75, 0.38, 0.55, P.Sky, 25)),
+			}),
+			rotor = {
+				idle = 2, boost = 40, wind = 0.15, spool = 6, shake = 0.02,
+				parts = join({ shape("Ball", Vector3.one * 0.34, at(0, 0, 0.6), P.Sky) }, blades(3, 0.12, 0.75, 0.38, 0.55, P.Sky, 25)),
+			},
 		},
 		propeller = {
 			at = Vector3.new(0, 1.0, 2.8), nozzle = Vector3.new(0, 0, 1.2), strut = Vector3.new(0, -1.1, 0), flame = "BoostAir",
 			parts = join({
 				shape("Cylinder", Vector3.new(1.6, 1.0, 1.0), at(0, 0, 0, Z), P.Sun),
 				shape("Cylinder", Vector3.new(0.25, 1.1, 1.1), at(0, 0, -0.7, Z), P.Ink),
-				shape("Ball", Vector3.one * 0.6, at(0, 0, 0.95), P.Coral),
 				shape("Block", Vector3.new(0.3, 0.8, 0.5), at(0, -0.7, 0), P.Metal),
-			}, blades(2, 0.2, 1.5, 0.4, 0.95, P.WoodDark, 15)),
+			}),
+			rotor = {
+				idle = 1.5, boost = 45, wind = 0.12, spool = 5, shake = 0.03,
+				parts = join({ shape("Ball", Vector3.one * 0.6, at(0, 0, 0.95), P.Coral) }, blades(2, 0.2, 1.5, 0.4, 0.95, P.WoodDark, 15)),
+			},
 		},
 		fireworks = {
 			at = Vector3.new(0, 1.0, 2.8), nozzle = Vector3.new(0, 0, 1.2), strut = Vector3.new(0, -0.58, 0), flame = "Boost",
 			parts = {
-				shape("Cylinder", Vector3.new(2.2, 0.5, 0.5), at(-0.28, 0.28, 0, Z), P.Coral),
-				shape("Cylinder", Vector3.new(2.2, 0.5, 0.5), at(0.28, 0.28, 0, Z), P.White),
-				shape("Cylinder", Vector3.new(2.2, 0.5, 0.5), at(-0.28, -0.28, 0, Z), P.White),
-				shape("Cylinder", Vector3.new(2.2, 0.5, 0.5), at(0.28, -0.28, 0, Z), P.Coral),
-				shape("Ball", Vector3.one * 0.5, at(-0.28, 0.28, -1.1), P.Sun),
-				shape("Ball", Vector3.one * 0.5, at(0.28, 0.28, -1.1), P.Grape),
-				shape("Ball", Vector3.one * 0.5, at(-0.28, -0.28, -1.1), P.Grape),
-				shape("Ball", Vector3.one * 0.5, at(0.28, -0.28, -1.1), P.Sun),
 				shape("Block", Vector3.new(1.15, 1.15, 0.3), at(0, 0, 0), P.Wood),
-				shape("Cylinder", Vector3.new(0.5, 0.08, 0.08), at(0, 0, 1.35, Z), P.Ink),
+			},
+			rotor = { -- the bundle rolls like a barrel and rattles while it fires
+				idle = 0, boost = 9, wind = 0, spool = 3, shake = 0.06,
+				parts = {
+					shape("Cylinder", Vector3.new(2.2, 0.5, 0.5), at(-0.28, 0.28, 0, Z), P.Coral),
+					shape("Cylinder", Vector3.new(2.2, 0.5, 0.5), at(0.28, 0.28, 0, Z), P.White),
+					shape("Cylinder", Vector3.new(2.2, 0.5, 0.5), at(-0.28, -0.28, 0, Z), P.White),
+					shape("Cylinder", Vector3.new(2.2, 0.5, 0.5), at(0.28, -0.28, 0, Z), P.Coral),
+					shape("Ball", Vector3.one * 0.5, at(-0.28, 0.28, -1.1), P.Sun),
+					shape("Ball", Vector3.one * 0.5, at(0.28, 0.28, -1.1), P.Grape),
+					shape("Ball", Vector3.one * 0.5, at(-0.28, -0.28, -1.1), P.Grape),
+					shape("Ball", Vector3.one * 0.5, at(0.28, -0.28, -1.1), P.Sun),
+					shape("Cylinder", Vector3.new(0.5, 0.08, 0.08), at(0, 0, 1.35, Z), P.Ink),
+				},
 			},
 		},
 		tiny_jet = { -- "tiny" by name only: a big jet engine
@@ -88,7 +104,6 @@ return {
 				shape("Cylinder", Vector3.new(3.6, 2.0, 2.0), at(0, 0, 0, Z), P.Grape, METAL),
 				shape("Cylinder", Vector3.new(0.4, 2.3, 2.3), at(0, 0, -1.8, Z), P.Metal, METAL),
 				shape("Cylinder", Vector3.new(0.06, 1.9, 1.9), at(0, 0, -1.98, Z), P.Ink),
-				shape("Ball", Vector3.one * 0.6, at(0, 0, -2.0), P.White),
 				shape("Cylinder", Vector3.new(0.8, 1.5, 1.5), at(0, 0, 2.1, Z), P.Rubber, METAL),
 				shape("Cylinder", Vector3.new(0.06, 1.1, 1.1), at(0, 0, 2.52, Z), P.Orange, NEON),
 				shape("Block", Vector3.new(4.2, 0.14, 1.3), at(0, 0, 0.6), P.Grape, METAL), -- wings
@@ -96,33 +111,45 @@ return {
 				shape("Cylinder", Vector3.new(0.3, 2.05, 2.05), at(0, 0, -0.6, Z), P.Sun), -- stripe
 				shape("Block", Vector3.new(0.4, 1.0, 1.4), at(0, -1.1, 0), P.Metal, METAL), -- pylon
 			},
+			rotor = { -- intake fan
+				idle = 3, boost = 55, wind = 0.2, spool = 1.8, shake = 0.03,
+				parts = join({ shape("Ball", Vector3.one * 0.6, at(0, 0, -2.0), P.White) }, blades(12, 0.25, 0.65, 0.24, -2.07, P.Metal, 35)),
+			},
 		},
 		turbine = { -- a huge airliner-style turbofan
 			at = Vector3.new(0, 2.3, 4.4), nozzle = Vector3.new(0, 0, 3.1), strut = Vector3.new(0, -2.8, 0.4), flame = "BoostHuge",
 			parts = join({
 				shape("Cylinder", Vector3.new(4.2, 3.3, 3.3), at(0, 0, 0, Z), P.Metal, METAL),
 				shape("Cylinder", Vector3.new(0.5, 3.6, 3.6), at(0, 0, -2.2, Z), P.White, METAL),
-				shape("Cylinder", Vector3.new(0.06, 3.1, 3.1), at(0, 0, -2.3, Z), P.Ink),
-				shape("Ball", Vector3.one * 1.0, at(0, 0, -2.35), P.White),
+				shape("Cylinder", Vector3.new(0.06, 3.1, 3.1), at(0, 0, -2.46, Z), P.Ink), -- dark intake face, just proud of the lip
 				shape("Cylinder", Vector3.new(0.4, 3.35, 3.35), at(0, 0, -0.6, Z), P.Coral),
 				shape("Cylinder", Vector3.new(1.2, 2.2, 2.2), at(0, 0, 2.6, Z), P.Rubber, METAL),
 				shape("Ball", Vector3.one * 1.3, at(0, 0, 3.0), P.Stone, METAL),
 				shape("Cylinder", Vector3.new(0.06, 1.8, 1.8), at(0, 0, 3.22, Z), P.Orange, NEON),
 				shape("Block", Vector3.new(0.5, 1.6, 2.4), at(0, -2.0, 0.4), P.Metal, METAL), -- pylon
-			}, blades(10, 0.45, 1.05, 0.38, -2.25, P.Stone, 30)),
+			}),
+			rotor = { -- fan face: slow to spool up, slow to wind down
+				idle = 3, boost = 60, wind = 0.2, spool = 1.2, shake = 0.03,
+				parts = join({ shape("Ball", Vector3.one * 1.0, at(0, 0, -2.6), P.White) }, blades(10, 0.45, 1.05, 0.38, -2.6, P.Stone, 30)),
+			},
 		},
 		rocket = {
 			at = Vector3.new(0, 1.5, 3.6), nozzle = Vector3.new(0, 0, 3.0), strut = Vector3.new(0, -1.4, -0.4), flame = "BoostBig",
 			parts = {
-				shape("Cylinder", Vector3.new(4.6, 1.3, 1.3), at(0, 0, 0, Z), P.White),
-				shape("Ball", Vector3.one * 1.3, at(0, 0, -2.3), P.Coral),
-				shape("Cylinder", Vector3.new(0.4, 1.35, 1.35), at(0, 0, -1.2, Z), P.Orange),
-				shape("Cylinder", Vector3.new(0.8, 1.0, 1.0), at(0, 0, 2.6, Z), P.Rubber, METAL),
-				shape("Block", Vector3.new(0.12, 1.1, 1.2), at(0, 0.95, 1.7), P.Coral),
-				shape("Block", Vector3.new(0.12, 1.1, 1.2), at(0, -0.95, 1.7), P.Coral),
-				shape("Block", Vector3.new(1.1, 0.12, 1.2), at(0.95, 0, 1.7), P.Coral),
-				shape("Block", Vector3.new(1.1, 0.12, 1.2), at(-0.95, 0, 1.7), P.Coral),
 				shape("Block", Vector3.new(0.4, 1.0, 1.4), at(0, -0.9, -0.4), P.Metal, METAL), -- pylon
+			},
+			rotor = { -- the whole rocket rolls on its pylon as it fires
+				idle = 0, boost = 7, wind = 0, spool = 2, shake = 0.06,
+				parts = {
+					shape("Cylinder", Vector3.new(4.6, 1.3, 1.3), at(0, 0, 0, Z), P.White),
+					shape("Ball", Vector3.one * 1.3, at(0, 0, -2.3), P.Coral),
+					shape("Cylinder", Vector3.new(0.4, 1.35, 1.35), at(0, 0, -1.2, Z), P.Orange),
+					shape("Cylinder", Vector3.new(0.8, 1.0, 1.0), at(0, 0, 2.6, Z), P.Rubber, METAL),
+					shape("Block", Vector3.new(0.12, 1.1, 1.2), at(0, 0.95, 1.7), P.Coral),
+					shape("Block", Vector3.new(0.12, 1.1, 1.2), at(0, -0.95, 1.7), P.Coral),
+					shape("Block", Vector3.new(1.1, 0.12, 1.2), at(0.95, 0, 1.7), P.Coral),
+					shape("Block", Vector3.new(1.1, 0.12, 1.2), at(-0.95, 0, 1.7), P.Coral),
+				},
 			},
 		},
 	},
