@@ -1,5 +1,5 @@
--- The Space Station's harvesting tube (Config/Maps space_station `tube`): a glass tube with a
--- hexagonal cross-section whose flat bottom is the runway, and pipe junctions down the landing
+-- The Space Station's harvesting tube (Config/Maps space_station `tube`): a glass tube with an
+-- octagonal cross-section whose flat bottom is the runway, and pipe junctions down the landing
 -- slope with laser blades turning round them. Shared so the server (World/Maps/Space builds the
 -- glass and frame) and the client (Controllers/SpaceHazards: asteroids, ships, lasers) agree.
 --
@@ -7,30 +7,42 @@
 -- the flat park), x = studs across from the centre line, y = studs up off the floor.
 local SpaceTube = {}
 
--- The cross-section's corners, round from the floor's right-hand edge (Vector2 x, y).
-function SpaceTube.corners(tube)
-	local w = tube.floor / 2
-	local mid = tube.floor * math.sin(math.rad(60))
-	return {
-		Vector2.new(w, 0), Vector2.new(w * 2, mid), Vector2.new(w, mid * 2),
-		Vector2.new(-w, mid * 2), Vector2.new(-w * 2, mid), Vector2.new(-w, 0),
-	}
-end
+-- The cross-section is a regular octagon standing on one flat side (the floor), the shape of the
+-- Blender kit (ServerStorage.Assets.SpaceTube, assets/models/space_tube). Its centre is `middle`
+-- studs up: the apothem of an octagon whose sides are all `floor` long.
+local TAN = math.tan(math.rad(22.5))
 
--- Height of the widest point (where the junction pipes cross), and of the roof.
 function SpaceTube.middle(tube)
-	return tube.floor * math.sin(math.rad(60))
+	return tube.floor / 2 / TAN
 end
 
 function SpaceTube.height(tube)
 	return SpaceTube.middle(tube) * 2
 end
 
--- Half the tube's width at height y.
+-- The cross-section's corners, round from the floor's right-hand edge (Vector2 x, y).
+function SpaceTube.corners(tube)
+	local a = SpaceTube.middle(tube)
+	local r = a / math.cos(math.rad(22.5))
+	local list = {}
+	for k = 0, 7 do
+		local t = math.rad(-67.5 + 45 * k)
+		table.insert(list, Vector2.new(r * math.cos(t), a + r * math.sin(t)))
+	end
+	return list
+end
+
+-- Half the tube's width at height y: widening at 45 degrees off the floor, straight up the
+-- side walls, then closing in again under the roof.
 function SpaceTube.halfWidth(tube, y)
-	local w, mid = tube.floor / 2, SpaceTube.middle(tube)
-	local t = math.clamp(y / mid, 0, 2)
-	return if t <= 1 then w * (1 + t) else w * (3 - t)
+	local w, a = tube.floor / 2, SpaceTube.middle(tube)
+	y = math.clamp(y, 0, a * 2)
+	if y < a - w then
+		return w + y
+	elseif y > a + w then
+		return w + (a * 2 - y)
+	end
+	return a
 end
 
 -- The floor's centre at `along`: X across, Y up off the floor, Z down the tube.

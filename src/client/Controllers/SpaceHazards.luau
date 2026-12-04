@@ -167,7 +167,25 @@ local function buildWheel()
 			p.Parent = blade
 			return p
 		end
-		-- a see-through sheet with a hatching of brighter beams across it, and a hot edge
+		-- the kit's blade (World/Maps/Space: the Blender mesh, radial along +Y from 26 to 372 studs),
+		-- stretched to this wheel's hub and reach
+		local mesh = ReplicatedStorage.SpaceKit:FindFirstChild("LaserBlade")
+		if mesh then
+			local stretch = length / (372 - 26)
+			for _, source in mesh:GetChildren() do
+				if source:IsA("BasePart") then
+					local p = source:Clone()
+					p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+					p.Size = Vector3.new(source.Size.X, source.Size.Y * stretch, source.Size.Z)
+					p:SetAttribute("Offset", Vector3.new(source.Position.X, laser.hub + (source.Position.Y - 26) * stretch, source.Position.Z))
+					p.Parent = blade
+				end
+			end
+			blade.Parent = folder
+			table.insert(blades, blade)
+			continue
+		end
+		-- (no kit blade) a see-through sheet with a hatching of brighter beams across it, and a hot edge
 		part("Sheet", Vector3.new(tube.floor, length, laser.thickness * 0.4), Vector3.new(0, laser.hub + length / 2, 0), 0.85)
 		for k = 0, 7 do
 			local x = -tube.floor / 2 + tube.floor * (k + 0.5) / 8
