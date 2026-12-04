@@ -45,6 +45,8 @@ map you're riding shows as a grey stand-in, because a map is bigger than the str
 Skies and lighting are per player: `Controllers/MapAmbience` applies `Config/MapLighting` for the map you
 have loaded (and the Space Station's 0.2x gravity). The Space Station's asteroids, ships and lasers are
 each client's own (`Controllers/SpaceHazards`).
+Booster fans, propellers and turbines spin on each client (`Controllers/BoosterSpin`), set by each booster's
+`rotor` in `Config/GearModels`: idle spin, windmilling with speed, and a spool-up, shake and hot glow while you boost.
 To keep progress in Studio tests, turn on Game Settings > Security > Enable Studio Access to API Services.
 
 ## Controls
