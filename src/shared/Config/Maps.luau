@@ -139,12 +139,13 @@ return {
 			theme = theme(P.SpaceFloor, P.Ink, P.Grape, P.Coral),
 			props = {},
 			dress = "Space", fences = false,
-			-- the force field's ceiling stays inside the glass tube (its roof is 727 studs up)
+			-- the force field's ceiling stays inside the glass tube (its roof is 1014 studs up)
 			barrier = { height = 600, chunk = 400, hidden = true },
 			-- the harvesting tube (Logic/SpaceTube, World/Maps/Space, Controllers/SpaceHazards):
-			-- floor = width of the hexagon's flat bottom (the runway), bay = studs between frame
+			-- floor = width of the octagon's flat bottom (the runway; every side is this long), bay = studs between frame
 			-- rings; junctions = pipe junctions down the landing, each with a laser wheel: blades
-			-- turning round the pipe (speed = radians/s, reach = studs from the pipe's axis,
+			-- turning round the pipe (speed = radians/s, reach = studs from the pipe's axis, just past
+			-- the floor so a blade sweeps the runway,
 			-- force = how hard a blade throws you); asteroids drift round the rider (count, from
 			-- ahead/behind studs, size range in studs, drift studs/s, force); ships fly up and down
 			-- the tube and blow up when you touch them (max at once, a new one every `every`
@@ -152,7 +153,7 @@ return {
 			tube = {
 				floor = 420, bay = 300,
 				junctions = { first = 1400, step = 2600 },
-				laser = { blades = 4, speed = 0.7, reach = 372, hub = 26, thickness = 1.5, force = 210 },
+				laser = { blades = 4, speed = 0.7, reach = 512, hub = 26, thickness = 1.5, force = 210 },
 				asteroids = { count = 60, ahead = 2400, behind = 500, size = { 18, 90 }, drift = 26, force = 120 },
 				ships = { max = 3, every = { 4, 9 }, speed = { 120, 240 }, force = 210 },
 			},

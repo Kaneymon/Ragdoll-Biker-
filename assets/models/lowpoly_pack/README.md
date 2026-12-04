@@ -16,5 +16,4 @@ In the place every asset is its own Model in `ServerStorage.Assets.LowPoly` (118
 - `Water` parts are Glass at 0.25 transparency, `Glow` parts Neon; small decorations don't collide.
 
 The map dressers in `src/server/World/Maps` place them (helpers in `src/server/World/Dress.luau`).
-The Space Station's asteroids are copies of the boulders, kept with its cargo ship in
-`ReplicatedStorage.SpaceKit` so clients can spawn them (`World/Maps/Space` makes it if it's missing).
+The Space Station has its own kit now (`assets/models/space_tube`).
