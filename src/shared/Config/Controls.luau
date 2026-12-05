@@ -14,6 +14,8 @@ return {
 		{ name = "PoseSuperman", keys = { Enum.KeyCode.R, Enum.KeyCode.ButtonX }, touch = true, nameKey = "ACT_SUPERMAN", rule = "tricks", airOnly = true },
 		{ name = "PoseLazyboy", keys = { Enum.KeyCode.F, Enum.KeyCode.ButtonB }, touch = true, nameKey = "ACT_LAZYBOY", rule = "tricks", airOnly = true },
 		{ name = "PoseCanCan", keys = { Enum.KeyCode.G, Enum.KeyCode.DPadUp }, touch = true, nameKey = "ACT_CANCAN", rule = "tricks", airOnly = true },
+		-- impact feel: the slow-mo pass (Controllers/SlowMo); on phones the HUD button (UI/SlowMoButton) does it
+		{ name = "SlowMo", keys = { Enum.KeyCode.T, Enum.KeyCode.DPadDown }, touch = false, nameKey = "ACT_SLOWMO", airOnly = true },
 	},
 	-- Shown in Settings > Controls. pc/console/touch are display labels.
 	stick = {

@@ -13,6 +13,7 @@ Localize.init()
 for _, name in { "Input", "BikeController", "TrickController", "RagdollController", "DamageDetector", "WreckDetector", "GearController", "HazardController", "CameraController", "RobuxEffects", "SlowMo", "MapAmbience", "SpaceHazards", "BoosterSpin" } do
 	require(Controllers[name]).start()
 end
+require(Controllers.SpeedCap).start() -- impact feel: speed soft cap on gravity
 require(Client.Feedback.Feedback).start()
 
 local windows = {
@@ -25,6 +26,7 @@ require(UI.Hud).create(windows)
 require(UI.PayoutSheet).create()
 require(UI.OfferPopup).create(windows)
 require(UI.GravitySlider).create()
+require(UI.SlowMoButton).create() -- impact feel: the slow-mo pass's button
 require(UI.ShopPrompts).start(windows)
 
 -- Last: starts receiving the profile and the character's bike.

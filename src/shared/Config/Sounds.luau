@@ -47,6 +47,7 @@ return {
 		Break = 3, -- bone breaks, apart from Injury so thuds and groans never crowd them out
 		Crunch = 2, -- the high-speed crunch on top of a break
 		Spin = 2, -- whooshes while the ragdoll spins fast
+		Tint = 1, -- impact feel: the body-tint thump (one at a time)
 	},
 
 	Click = { ids = ids("105755889781423"), volume = 0.5 }, -- UI Select 1
@@ -124,6 +125,18 @@ return {
 	Ringing = { clips = clips("sfx_fx", "tinnitus"), volume = 0.4, loop = true }, -- recorded tinnitus whine (~4.2 kHz); was concussion_ring 101422431566945
 	Concussed = { ids = ids("117467964555413"), volume = 1, pitch = INJURY_PITCH, group = "Injury" }, -- Battle_Impact_Heavy, low
 	LimbPop = { ids = ids("122449234141719", "85215879845242", "75235528514424"), volume = 0.9, pitch = INJURY_PITCH, group = "Injury" }, -- gore foley: long wet tearing, slow flesh rip, Wett peeling tear
+
+	-- Impact feel workstream (Config/ImpactFx SlowMoCut, SlowMoButton, BodyTint, SpeedFeel). All reuse
+	-- existing clips; swap in made-for-purpose sounds when there are some.
+	-- Mini slow-mo cut on a hit: a short whoosh, pitched down so it sounds slowed. PSE Whoosh Fast Swish By 1/2/4/5.
+	SlowMoCut = { ids = ids("9120718279", "9120716440", "9120714365", "9120718689"), volume = 0.6, pitch = { 0.55, 0.7 } },
+	-- The slow-mo button pressed (its slow motion fades out with SlowMoOut). Arena_Slow_Motion.
+	SlowMoButton = { ids = ids("98663860953691"), volume = 0.8 },
+	-- A body part flashing into its darker damage tint: a soft low thump under the hit sounds.
+	TintThump = { clips = clips("sfx_body", "deep_thump_01", "deep_thump_02"), volume = 0.35, pitch = { 0.7, 0.85 }, group = "Tint" },
+	-- Deep rush past the speed knee (Feedback/SpeedFeel sets volume and pitch): the wind loop played
+	-- low. TODO id: a real low rumble loop would suit it better.
+	SpeedRumble = { ids = ids("78670048950508"), volume = 0.7, loop = true }, -- Magic_Wind_Loop
 
 	-- Break sounds per body area (Config/BreakSounds picks one for each bone-breaking hit). All of them
 	-- use BREAK_VOLUME, BREAK_PITCH and the Break group (top of this file).

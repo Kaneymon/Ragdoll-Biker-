@@ -14,6 +14,7 @@ local P = require(Shared.Config.Palette)
 local Theme = require(Shared.Config.Theme)
 local ImpactFx = require(Shared.Config.ImpactFx)
 local Progression = require(Shared.Logic.Progression)
+local SpeedCurve = require(Shared.Logic.SpeedCurve) -- impact feel: speed soft cap
 local Format = require(Shared.Util.Format)
 local Localize = require(Shared.Services.Localize)
 local State = require(script.Parent.Parent.State)
@@ -281,7 +282,7 @@ local function step()
 		local character = RagdollController.character()
 		local core = character and Ragdoll.core(character)
 		local speed = if BikeController.chassis() then BikeController.trueSpeed() elseif core then core.AssemblyLinearVelocity.Magnitude / State.timeScale else 0
-		ui.speedText.Text = Format.number(speed)
+		ui.speedText.Text = Format.number(SpeedCurve.toVirtual(speed)) -- impact feel: the virtual speed (Logic/SpeedCurve)
 	end
 	if phase == "Air" then
 		local chassis = BikeController.chassis()

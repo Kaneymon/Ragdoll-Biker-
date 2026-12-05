@@ -1,5 +1,7 @@
 -- Speed lines (Config/ImpactFx SpeedLines): thin white streaks round the edge of the screen that
 -- rush inwards, getting thicker and busier as you close in on your top speed.
+-- Past the speed knee (Config/ImpactFx SpeedFeel) they also show however far you are from your top
+-- speed, and come LineRate x as thick at full speed feel. Speeds are the HUD's (virtual) speeds.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -8,13 +10,16 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ImpactFx = require(Shared.Config.ImpactFx)
 local Vfx = require(Shared.Services.Vfx)
 local ImpactRules = require(Shared.Logic.ImpactRules)
+local SpeedCurve = require(Shared.Logic.SpeedCurve)
 local State = require(script.Parent.Parent.State)
 local CameraController = require(script.Parent.Parent.Controllers.CameraController)
 
 local SpeedLines = {}
 
 local S = ImpactFx.SpeedLines
-local POOL_SIZE = 48
+local FEEL = ImpactFx.SpeedFeel
+local POOL_SIZE = 48 -- made at the start
+local MAX_LINES = 160 -- more are made while the speed feel calls for them, up to this many
 local rng = Random.new()
 local gui, pool, live = nil, {}, {}
 local spawnDebt = 0
@@ -55,7 +60,7 @@ local function create()
 end
 
 local function spawnLine(strength, viewport)
-	local frame = table.remove(pool)
+	local frame = table.remove(pool) or (if #live < MAX_LINES then makeLine() else nil)
 	if not frame then
 		return
 	end
@@ -76,18 +81,22 @@ local function spawnLine(strength, viewport)
 	})
 end
 
+-- 0..1 how strong the lines are, and how many times MaxRate they spawn at.
 local function strength()
 	if not Vfx.enabled or not (State.isRiding() or State.phase == "Ragdoll") then
-		return 0
+		return 0, 1
 	end
-	return ImpactRules.speedLineStrength(CameraController.speed(), State.recordSpeed())
+	local speed = CameraController.virtualSpeed() -- records are virtual speeds
+	local feel = SpeedCurve.feel(speed)
+	local power = math.max(ImpactRules.speedLineStrength(speed, State.recordSpeed()), feel * FEEL.LineMinStrength)
+	return power, 1 + (FEEL.LineRate - 1) * feel
 end
 
 local function step(dt)
 	local viewport = workspace.CurrentCamera.ViewportSize
 	local centre = viewport / 2
-	local power = strength()
-	spawnDebt += power * S.MaxRate * dt
+	local power, rate = strength()
+	spawnDebt += power * S.MaxRate * rate * dt
 	while spawnDebt >= 1 do
 		spawnDebt -= 1
 		spawnLine(power, viewport)

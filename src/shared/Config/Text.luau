@@ -289,6 +289,13 @@ local Text = {
 	TRAIL_OCEAN = "Ocean",
 	TRAIL_TOXIC = "Toxic",
 	TRAIL_RAINBOW = "Rainbow",
+
+	-- Impact feel workstream: slow-mo pass and button (UI/SlowMoButton, Config/Controls SlowMo)
+	PASS_SLOWMO = "Slow-Mo Button",
+	ACT_SLOWMO = "Slow-mo (pass)",
+	HUD_SLOWMO = "SLOW-MO (T)",
+	HUD_SLOWMO_PAD = "SLOW-MO (DOWN)",
+	HUD_SLOWMO_TOUCH = "SLOW-MO",
 }
 
 -- One name per bone: BONE_<id>

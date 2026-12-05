@@ -8,7 +8,8 @@
 --   payoutMult = payouts x this, endlessBones = bones never get harder to break,
 --   gravityControl = the gravity slider (GravityRange), gravityMult = gravity x this,
 --   speedMult = bike pedal / top speed x this, trickSpeedMult = tricks go x this fast,
---   endlessBoost = boost fuel never runs out, freeShopping = in-game money purchases are free
+--   endlessBoost = boost fuel never runs out, freeShopping = in-game money purchases are free,
+--   slowMoButton = the slow-mo button in the air (UI/SlowMoButton, tuning Config/ImpactFx SlowMoButton)
 return {
 	GravityRange = { min = 0.25, max = 10 }, -- Gravity Controller slider (x normal gravity)
 	DoublePayoutId = "double_payout", -- the 2x MONEY button on the payout sheet (price: Economy.DoubleMoneyRobux)
@@ -20,6 +21,8 @@ return {
 				{ id = "pass_2x_money", nameKey = "PASS_2X_MONEY", robux = 299, gamePassId = 0, pass = true, effects = { payoutMult = 2 } },
 				{ id = "pass_infinite_bones", nameKey = "PASS_INF_BONES", robux = 199, gamePassId = 0, pass = true, effects = { endlessBones = true } },
 				{ id = "pass_gravity_control", nameKey = "PASS_GRAVITY_CTRL", robux = 149, gamePassId = 0, pass = true, effects = { gravityControl = true } },
+				-- impact feel workstream
+				{ id = "pass_slowmo", nameKey = "PASS_SLOWMO", robux = 129, gamePassId = 0, pass = true, effects = { slowMoButton = true } },
 			},
 		},
 		{

@@ -20,6 +20,8 @@ local Concussion = require(script.Parent.Concussion)
 local Wind = require(script.Parent.Wind)
 local BikeAudio = require(script.Parent.BikeAudio)
 local SpinWhoosh = require(script.Parent.SpinWhoosh)
+local BodyTint = require(script.Parent.BodyTint)
+local SpeedFeel = require(script.Parent.SpeedFeel)
 local BikeController = require(script.Parent.Parent.Controllers.BikeController)
 local CameraController = require(script.Parent.Parent.Controllers.CameraController)
 
@@ -242,15 +244,25 @@ local function onPhase(phase)
 	end
 end
 
--- The long whoosh starts with the slow-down and fades out as time speeds back up.
-local function onSlowMo(on)
+-- The big slow-down: a long whoosh that fades out as time speeds back up. A mini cut: a short
+-- whoosh. The slow-mo button: its own sound in, the whoosh out. handover = a stronger kind took
+-- over (time stays slowed), so no sound out.
+local function onSlowMo(on, kind, handover)
+	if kind == "cut" then
+		if on then
+			Sfx.play("SlowMoCut")
+		end
+		return
+	end
 	if on then
 		Sfx.fadeOut(slowMoSound, 0.2)
-		slowMoSound = Sfx.play("SlowMoIn")
+		slowMoSound = Sfx.play(if kind == "button" then "SlowMoButton" else "SlowMoIn")
 	else
-		Sfx.fadeOut(slowMoSound, 0.8)
+		Sfx.fadeOut(slowMoSound, if handover then 0.2 else 0.8)
 		slowMoSound = nil
-		Sfx.play("SlowMoOut")
+		if not handover then
+			Sfx.play("SlowMoOut")
+		end
 	end
 end
 
@@ -287,6 +299,8 @@ function Feedback.start()
 	Wind.start()
 	BikeAudio.start()
 	SpinWhoosh.start()
+	BodyTint.start()
+	SpeedFeel.start()
 	State.Status:Connect(onStatus)
 	State.SlowMo:Connect(onSlowMo)
 	State.SlowMoHit:Connect(function()

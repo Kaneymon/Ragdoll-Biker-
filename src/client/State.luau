@@ -45,7 +45,8 @@ local State = {
 	Notify = Signal.new(), -- (textKey, ...)
 	Status = Signal.new(), -- (id, ...) server confirmed a special impact: "concussion" or "limb" (limbId)
 	TimeScaleChanged = Signal.new(), -- (scale, previous) slow motion
-	SlowMo = Signal.new(), -- (on) slow motion started / finished
+	SlowMo = Signal.new(), -- (on, kind, handover) slow motion started / finished; kind = "big", "button"
+	-- or "cut" (Controllers/SlowMo); handover = it finished because a stronger kind took over
 	SlowMoHit = Signal.new(), -- (part) the hit a slow-down was waiting for just happened
 	BikeHit = Signal.new(), -- (part, speedChange, surface) the empty bike hit something after a bail
 	-- (Controllers/WreckDetector); surface = the RaycastResult of what it hit

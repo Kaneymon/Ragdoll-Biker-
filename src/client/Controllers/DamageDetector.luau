@@ -5,6 +5,8 @@
 -- Each hurt is scored locally (live HUD) and sent to the server in small batches (real payout).
 -- Hits also send the part's speed just before and after (concussions and limb pops, server side).
 -- Under slow motion (State.timeScale) every speed is turned back into the real speed first.
+-- Speeds sent and scored are virtual (Logic/SpeedCurve): past the speed knee they count as the HUD
+-- shows them, not as the body really moves.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -14,8 +16,10 @@ local Injuries = require(Shared.Config.Injuries)
 local InjuryModel = require(Shared.Logic.InjuryModel)
 local Ragdoll = require(Shared.Logic.Ragdoll)
 local ImpactRules = require(Shared.Logic.ImpactRules)
+local SpeedCurve = require(Shared.Logic.SpeedCurve)
 local Net = require(Shared.Net)
 local State = require(script.Parent.Parent.State)
+local SpeedCap = require(script.Parent.SpeedCap)
 
 local DamageDetector = {}
 
@@ -88,16 +92,20 @@ local function flush()
 	sendTimer = 0
 end
 
-local function checkHit(part, gravityStep, now, dt)
+-- expectedStep = what gravity (and the speed cap's take-back, Controllers/SpeedCap) changed every
+-- part's velocity by since last frame. A hit is found by its real change and scored by its virtual
+-- one (Logic/SpeedCurve), so a crash at a reading of 5000 counts as a 5000 crash.
+local function checkHit(part, expectedStep, now, dt)
 	local velocity = part.AssemblyLinearVelocity
 	local previous = lastVelocity[part]
 	lastVelocity[part] = velocity
 	if not previous then
 		return
 	end
-	local change = velocity - (previous + gravityStep)
-	local amount = change.Magnitude / State.timeScale
-	if amount < MIN_SPEED_CHANGE or now < ignoreUntil or now - (lastHit[part] or 0) < T.Cooldown then
+	local scale = State.timeScale
+	local expected = previous + expectedStep
+	local change = velocity - expected
+	if change.Magnitude / scale < MIN_SPEED_CHANGE or now < ignoreUntil or now - (lastHit[part] or 0) < T.Cooldown then
 		return
 	end
 	local travel = math.max(previous.Magnitude, velocity.Magnitude) * dt
@@ -106,7 +114,8 @@ local function checkHit(part, gravityStep, now, dt)
 		return
 	end
 	lastHit[part] = now
-	hurt(part, amount, nil, previous.Magnitude / State.timeScale, velocity.Magnitude / State.timeScale, surface)
+	local amount = SpeedCurve.virtualChange(expected / scale, velocity / scale)
+	hurt(part, amount, nil, SpeedCurve.toVirtual(previous.Magnitude / scale), SpeedCurve.toVirtual(velocity.Magnitude / scale), surface)
 end
 
 -- Sliding: the fastest body part touching the ground takes a share of its speed as damage.
@@ -120,7 +129,7 @@ local function checkContact()
 		end
 	end
 	if best then
-		hurt(best, bestSpeed * C.Share, "contact", nil, nil, bestSurface)
+		hurt(best, SpeedCurve.toVirtual(bestSpeed) * C.Share, "contact", nil, nil, bestSurface)
 	end
 end
 
@@ -129,7 +138,7 @@ local function step(dt)
 		return
 	end
 	local scale = State.timeScale
-	local gravityStep = Vector3.new(0, -State.gravity * scale * scale * dt, 0)
+	local gravityStep = Vector3.new(0, -State.gravity * scale * scale * dt, 0) + SpeedCap.correction("body")
 	local now = os.clock()
 	for _, part in parts do
 		checkHit(part, gravityStep, now, dt)
