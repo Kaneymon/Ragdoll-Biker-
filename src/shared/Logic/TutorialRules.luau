@@ -9,7 +9,7 @@ local TutorialRules = {}
 
 -- Stats --------------------------------------------------------------------------------------------
 local levels = {}
-for _, def in BikeUpgrades.list do
+for _, def in BikeUpgrades do -- (Config/BikeUpgrades is the list itself)
 	levels[def.id] = math.min(Tutorial.bikeLevel, def.maxLevel)
 end
 table.freeze(levels)
