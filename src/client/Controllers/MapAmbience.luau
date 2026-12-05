@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MapLighting = require(Shared.Config.MapLighting)
 local Location = require(Shared.Logic.Location)
+local EventRules = require(Shared.Logic.EventRules)
 local State = require(script.Parent.Parent.State)
 
 local MapAmbience = {}
@@ -188,10 +189,11 @@ local function apply(preset, seconds)
 end
 
 local function loadedMap()
-	if Location.of(Players.LocalPlayer) ~= Location.RAMP or not State.profile then
+	local location = Location.of(Players.LocalPlayer)
+	if (location ~= Location.RAMP and location ~= Location.EVENT) or not State.profile then
 		return ""
 	end
-	return State.profile.maps.selected
+	return EventRules.lightingId(State.profile, location) -- the event arena looks like the map it copies
 end
 
 local function refresh(instant)

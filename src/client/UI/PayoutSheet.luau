@@ -114,9 +114,12 @@ local function show(sheet)
 	if sheet.moneyMult > 1 then -- 2x Money pass / 2x MONEY button
 		line(totals, 5, Localize.get("PAY_MONEY_BONUS"), "x" .. Format.mult(sheet.moneyMult))
 	end
-	line(totals, 6, Localize.get("PAY_TOTAL"), Format.money(sheet.total), "total")
-	doubleButton.Visible = not sheet.doubled
+	-- Workstream 7: a daily event run (sheet.event) is a score only: no doubling, and the green
+	-- button just starts the next run
+	line(totals, 6, Localize.get(if sheet.event then "PAY_EVENT_SCORE" else "PAY_TOTAL"), Format.money(sheet.total), "total")
+	doubleButton.Visible = not sheet.doubled and not sheet.event
 	UiKit.setText(doubleButton, if StoreWindow.isTesting() then "BTN_DOUBLE_FREE" else "BTN_DOUBLE", Economy.DoubleMoneyRobux)
+	UiKit.setText(cashButton, if sheet.event then "BTN_EVENT_NEXT" else "BTN_CASH_OUT")
 	cashButton:SetAttribute("Disabled", false)
 	root.Visible = true
 	UiKit.pop(root)

@@ -12,6 +12,12 @@
 return {
 	GravityRange = { min = 0.25, max = 10 }, -- Gravity Controller slider (x normal gravity)
 	DoublePayoutId = "double_payout", -- the 2x MONEY button on the payout sheet (price: Economy.DoubleMoneyRobux)
+	-- Workstream 7: power-ups that are only ever given as rewards (daily event prizes, Config/Event),
+	-- never sold or offered. They run like power-ups (profile.powerups, Progression.effects); the
+	-- giver sets the duration.
+	rewards = {
+		{ id = "event_2x_money", nameKey = "PW_EVENT_2X_MONEY", effects = { payoutMult = 2 } },
+	},
 	tabs = {
 		{
 			id = "passes",

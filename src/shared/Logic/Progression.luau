@@ -77,6 +77,9 @@ for _, tab in Store.tabs do
 		storeItems[item.id] = item
 	end
 end
+for _, item in Store.rewards or {} do -- reward-only power-ups (daily event prizes)
+	storeItems[item.id] = item
+end
 
 function Progression.storeItem(id)
 	return storeItems[id]

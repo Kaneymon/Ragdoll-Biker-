@@ -1,9 +1,11 @@
--- Where a player is: riding round the Lobby (and its obby) or riding their map's Ramp for a payout.
+-- Where a player is: riding round the Lobby (and its obby), riding their map's Ramp for a payout,
+-- or riding the daily event's arena for a score (Event).
 -- The server (Services/LocationService) sets it as a player attribute; both sides read the riding
 -- rules from here.
 local Location = {
 	LOBBY = "Lobby",
 	RAMP = "Ramp",
+	EVENT = "Event", -- the daily event's arena (Services/EventService, Config/Event)
 	ATTRIBUTE = "Location",
 }
 
@@ -16,6 +18,9 @@ local Location = {
 local RULES = {
 	Lobby = { tricks = true, hop = true, bail = false, gear = false, payout = false, bump = true },
 	Ramp = { tricks = true, hop = false, bail = true, gear = true, payout = true, bump = false },
+	-- Workstream 7 (daily event): like a ramp, but no boosters or bombs (fair play), and the payout
+	-- is a score only (scoreOnly: never paid, Services/RunTracker and Services/EventService)
+	Event = { tricks = true, hop = false, bail = true, gear = false, payout = true, bump = false, scoreOnly = true },
 }
 
 function Location.of(player)

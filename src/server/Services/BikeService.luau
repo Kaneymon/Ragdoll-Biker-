@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Progression = require(Shared.Logic.Progression)
 local Location = require(Shared.Logic.Location)
+local EventRules = require(Shared.Logic.EventRules)
 local MapGeometry = require(Shared.Logic.MapGeometry)
 local Ragdoll = require(Shared.Logic.Ragdoll)
 local BikeWreck = require(Shared.Logic.BikeWreck)
@@ -161,20 +162,22 @@ function BikeService.detach(player)
 	end
 	if character then
 		local profile = DataService.get(player)
-		Ragdoll.enable(character, Ragdoll.surface(Progression.stats(profile, os.time())))
+		Ragdoll.enable(character, Ragdoll.surface(EventRules.stats(profile, os.time(), Location.of(player))))
 	end
 end
 
--- Ramp riders past their map's kicker lip are "on the slope" and collide with each other.
+-- Ramp riders past their map's kicker lip are "on the slope" and collide with each other (event
+-- riders likewise on the arena).
 local function watchZones()
 	while true do
 		task.wait(ZONE_CHECK)
 		for _, player in Players:GetPlayers() do
 			local character = player.Character
 			local core = character and Ragdoll.core(character)
-			local profile = core and Location.of(player) == Location.RAMP and DataService.get(player)
+			local location = Location.of(player)
+			local profile = core and (location == Location.RAMP or location == Location.EVENT) and DataService.get(player)
 			if profile then
-				local lip = MapGeometry.get(MapGeometry.def(profile.maps.selected)).lip
+				local lip = MapGeometry.get(EventRules.mapFor(profile, location)).lip
 				setGroup(player, if core.Position.Z > lip.Z then WorldService.SLOPE_GROUP else WorldService.RIDERS_GROUP)
 			end
 		end

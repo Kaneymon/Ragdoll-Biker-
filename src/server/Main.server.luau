@@ -12,3 +12,6 @@ for _, name in ORDER do
 		service.start()
 	end
 end
+
+-- Workstream 7: the daily event, last (it hooks into RunTracker and LocationService)
+require(Services.EventService).start()

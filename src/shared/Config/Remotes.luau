@@ -10,6 +10,8 @@ return {
 		"PayoutReady", -- server -> client: insurance sheet
 		"Notify", -- server -> client: short message key
 		"Status", -- server -> client: special impact ("concussion") or ("limb", limbId), Config/ImpactFx
+		-- Workstream 7 (daily event, Services/EventService)
+		"EventResults", -- server -> client: final standings and this player's prize (results table)
 	},
 	Functions = {
 		"GetProfile",
@@ -21,5 +23,8 @@ return {
 		"PromptRobux",
 		"TogglePass", -- switch an owned gamepass on/off
 		"Travel", -- go to the Lobby or your Ramp (Logic/Location)
+		-- Workstream 7 (daily event, Services/EventService)
+		"EventJoin", -- answer the call to join: () -> ok, noteKey
+		"EventDebugStart", -- test mode only: start an event now: () -> ok, noteKey
 	},
 }

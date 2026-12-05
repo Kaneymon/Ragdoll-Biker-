@@ -125,6 +125,15 @@ return {
 	Concussed = { ids = ids("117467964555413"), volume = 1, pitch = INJURY_PITCH, group = "Injury" }, -- Battle_Impact_Heavy, low
 	LimbPop = { ids = ids("122449234141719", "85215879845242", "75235528514424"), volume = 0.9, pitch = INJURY_PITCH, group = "Injury" }, -- gore foley: long wet tearing, slow flesh rip, Wett peeling tear
 
+	-- Workstream 7: the daily event (Feedback/EventAudio). All play flat (not from a part).
+	-- TODO id: Fantasy Arena SFX "Battle_Charge_Horn" (assets/sound effects/fantasy-arena-sfx.zip) is the
+	-- intended horn; until it's uploaded the Arena_Roar (LuckyBig) stands in.
+	EventHorn = { ids = ids("87535083560358"), volume = 0.9 }, -- the call to join, and GO at the start
+	-- TODO id: JDSherbert UI "Cursor - 1" would make a cleaner tick; UI Select 1 (Click) pitched up for now.
+	EventTick = { ids = ids("105755889781423"), volume = 0.6, pitch = { 1.35, 1.35 } }, -- each of the last seconds
+	-- TODO id: Fantasy Arena SFX "Arena_Victory" is the intended fanfare; the magic offer chord stands in.
+	EventFanfare = { clips = clips("sfx_gen", "magic_offer"), volume = 0.9 }, -- results (louder for the winners)
+
 	-- Break sounds per body area (Config/BreakSounds picks one for each bone-breaking hit). All of them
 	-- use BREAK_VOLUME, BREAK_PITCH and the Break group (top of this file).
 	-- Sounds from assets/sound effects/gore foley. Empty hooks fall back to BoneCrack.

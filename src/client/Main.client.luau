@@ -27,5 +27,10 @@ require(UI.OfferPopup).create(windows)
 require(UI.GravitySlider).create()
 require(UI.ShopPrompts).start(windows)
 
+-- Workstream 7 (daily event): the replicated event clock, its sounds and its HUD / popups
+require(Controllers.EventWatch).start()
+require(Client.Feedback.EventAudio).start()
+require(UI.EventBoard).create(windows)
+
 -- Last: starts receiving the profile and the character's bike.
 require(Controllers.Session).start()

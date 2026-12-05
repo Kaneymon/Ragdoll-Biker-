@@ -26,12 +26,15 @@ local function render(window, kind)
 			button = { if wearing then "BTN_EQUIPPED" else "BTN_EQUIP", color = if wearing then P.Grape else P.Sky, onClick = function()
 				Shop.equip(kind, def.id)
 			end }
+		elseif def.event then -- Workstream 7: daily event prizes are won, never sold (Config/Event)
+			button = { "BTN_EVENT_PRIZE", color = P.Disabled, disabled = true }
 		else
 			button = Shop.priceButton(def.price, function()
 				Shop.buy(kind, def.id)
 			end, "BTN_BUY")
 		end
-		Card.new(window.body, { title = { def.nameKey }, lines = { { if kind == "paints" then "GARAGE_PAINT_DESC" else "GARAGE_TRAIL_DESC" } }, buttons = { button }, color = if kind == "paints" then def.frame else nil, order = i })
+		local desc = if def.event then "GARAGE_EVENT_DESC" elseif kind == "paints" then "GARAGE_PAINT_DESC" else "GARAGE_TRAIL_DESC"
+		Card.new(window.body, { title = { def.nameKey }, lines = { { desc } }, buttons = { button }, color = if kind == "paints" then def.frame else nil, order = i })
 	end
 end
 

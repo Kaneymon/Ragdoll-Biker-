@@ -61,9 +61,11 @@ local function setupEnvironment()
 	end
 end
 
+-- mapId can also be a map def table (the daily event's arena, Logic/EventRules.arena).
 function WorldService.spawnCFrame(mapId, rampLevel, slot)
 	local side = ((slot % 3) - 1) * SPAWN_SPREAD
-	return MapGeometry.spawnCFrame(MapGeometry.def(mapId), rampLevel, Bike.Hover, side)
+	local def = if type(mapId) == "table" then mapId else MapGeometry.def(mapId)
+	return MapGeometry.spawnCFrame(def, rampLevel, Bike.Hover, side)
 end
 
 function WorldService.start()
