@@ -272,15 +272,21 @@ local function lawns(def, g, folder, rng)
 	end
 end
 
--- Trees on the grass beside the mega ramp.
+-- Trees on the grassy terrain just outside the hill under the mega ramp lanes (the lanes fill the
+-- hill inside the force field), dropped onto the terrain.
 local function rampTrees(def, g, folder, rng)
-	local half = def.ramp.width / 2
-	for along = 40, def.ramp.length - 30, 48 do
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { workspace.Terrain }
+	for along = 40, g.rampLength - 30, 48 do
 		for _, side in { -1, 1 } do
-			local x = side * (half + rng:NextNumber(22, 70))
-			local tree = Dress.pick(rng, { "PineTree_Tall", "PineTree_Medium", "RoundTree_Large", "BirchTree" })
-			local at = g.origin + g.down * along + Vector3.new(x, -1.5, 0)
-			Dress.put(tree, CFrame.new(at) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), folder, rng:NextNumber(0.9, 1.2))
+			local x = side * (g.hillHalf + 60 + rng:NextNumber(0, 110))
+			local z = (g.origin + g.down * along).Z
+			local hit = workspace:Raycast(Vector3.new(g.origin.X + x, g.origin.Y + 1200, z), Vector3.new(0, -4000, 0), params)
+			if hit and hit.Material ~= Enum.Material.Water then
+				local tree = Dress.pick(rng, { "PineTree_Tall", "PineTree_Medium", "RoundTree_Large", "BirchTree" })
+				Dress.put(tree, CFrame.new(hit.Position - Vector3.new(0, 1.5, 0)) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), folder, rng:NextNumber(0.9, 1.2))
+			end
 		end
 	end
 end

@@ -1,15 +1,18 @@
 -- Maps. Geometry feeds Logic/MapGeometry (maths) and World/MapBuilder (parts).
--- Each map: ramp length 2x the previous map, landing slope 3x the previous map.
--- origin = top of the mega ramp (downhill is +Z); all maps end near y = -250, side by side on X,
--- SPACING apart, so every map can see (and see the riders on) its neighbours (the Mountain sits on
--- the far side of the Hill Park, at -SPACING).
+-- Every map has the same standard mega ramp (Config/MegaRamp standard) with each player's own
+-- lane on it (Config/Lanes); maps differ by their landing slope (each 3x the previous map's),
+-- theme and payout.
+-- x = the map's centre line. origin (worked out at the bottom of this file, don't set it here) =
+-- the top of the standard mega ramp on that line (downhill is +Z), so that every map's park ends
+-- at END_Y. Maps sit side by side on X, SPACING apart, so every map can see (and see the riders
+-- on) its neighbours (the Mountain sits on the far side of the Hill Park, at -SPACING).
 -- props = how many of each prop per 1000 studs of landing slope (capped by PropCap).
 -- propAreas = where across the slope a prop may go: { from, to } studs from the centre line
 --   (either side); anything not listed can go anywhere.
 -- street = draw a road down the middle, pavements either side and houses along the outside.
 -- path = a brick-lined path winding down the landing slope (amplitude/wavelength in studs),
 --   starting `start` studs down it; props keep clear of it.
--- hillTrees = prop keys planted along both sides of the mega ramp (hillTreeCount of them, default 24).
+-- hillTrees = prop keys planted beside the mega ramp lanes (hillTreeCount of them, default 24).
 -- surfaces = stripes of a different floor down the slope ({ width, color, material }, centred).
 -- barrier = { height, chunk, hidden } overrides the force field ceiling (BarrierHeight) and chunk
 --   length; hidden = the force field is see-through (it still stops riders).
@@ -36,16 +39,18 @@
 --   down, thickness, step = length of each wall section.
 -- Prop keys: the part-built props in World/Props and the textured meshes in Config/MeshProps.
 local P = require(script.Parent.Palette)
+local MegaRamp = require(script.Parent.MegaRamp)
 
 local SPACING = 2000 -- studs between map centres on X (each force field box is 1620 wide)
+local END_Y = -250 -- height of every map's park (the bottom of its landing slope)
 
 -- kickerA / kickerB = colours of the small launch-ramp props; material = surface texture for the
--- ground (nil = smooth plastic). The mega ramps themselves all look the same (Config/MegaRamp).
+-- ground (nil = smooth plastic). The mega ramp lanes all look the same (Config/MegaRamp).
 local function theme(ground, groundDark, kickerA, kickerB, material)
 	return { ground = ground, groundDark = groundDark, kickerA = kickerA, kickerB = kickerB, material = material }
 end
 
-return {
+local Maps = {
 	default = "hill_park",
 	PropCap = 220, -- max of one prop type on a map
 	FenceSpacing = 24, -- studs between fence posts
@@ -53,9 +58,7 @@ return {
 	list = {
 		{
 			id = "hill_park", nameKey = "MAP_HILL_PARK", price = 0, level = 1, payoutMult = 1,
-			origin = Vector3.new(0, 480, 0), seed = 7,
-			ramp = { angle = 32, length = 680, width = 44, thickness = 6 },
-			runout = 50, kicker = { radius = 80, endAngle = 40, segments = 10 }, gap = 50,
+			x = 0, seed = 7,
 			landing = { angle = 14, length = 1700, width = 420 },
 			theme = theme(P.Grass, P.GrassDark, P.Coral, P.Orange, Enum.Material.Grass),
 			props = {},
@@ -76,9 +79,7 @@ return {
 		},
 		{
 			id = "skate_park", nameKey = "MAP_SKATE_PARK", price = 75000, level = 12, payoutMult = 2,
-			origin = Vector3.new(SPACING * 1, 1705, 0), seed = 11,
-			ramp = { angle = 32, length = 1360, width = 50, thickness = 8 },
-			runout = 70, kicker = { radius = 120, endAngle = 40, segments = 12 }, gap = 70,
+			x = SPACING * 1, seed = 11,
 			landing = {
 				angle = 14, length = 5100, width = 420,
 				-- steepest roll-in about 33 degrees, rolling out about 8 degrees uphill
@@ -98,9 +99,7 @@ return {
 		},
 		{
 			id = "streets", nameKey = "MAP_STREETS", price = 2500000, level = 20, payoutMult = 4,
-			origin = Vector3.new(SPACING * 2, 4893, 0), seed = 23,
-			ramp = { angle = 32, length = 2720, width = 56, thickness = 10 },
-			runout = 90, kicker = { radius = 160, endAngle = 40, segments = 14 }, gap = 90,
+			x = SPACING * 2, seed = 23,
 			landing = { angle = 14, length = 15300, width = 420 },
 			theme = theme(P.Asphalt, P.Ink, P.Sun, P.Orange),
 			props = {},
@@ -108,9 +107,7 @@ return {
 		},
 		{
 			id = "mountain", nameKey = "MAP_MOUNTAIN", price = 25000000, level = 30, payoutMult = 8,
-			origin = Vector3.new(-SPACING, 13737, 0), seed = 31,
-			ramp = { angle = 32, length = 5440, width = 64, thickness = 12 },
-			runout = 110, kicker = { radius = 200, endAngle = 40, segments = 16 }, gap = 110,
+			x = -SPACING, seed = 31,
 			landing = { angle = 14, length = 45900, width = 420 },
 			theme = theme(P.Snow, P.Stone, P.Sky, P.White),
 			props = {},
@@ -132,9 +129,7 @@ return {
 		},
 		{
 			id = "space_station", nameKey = "MAP_SPACE", price = 250000000, level = 40, payoutMult = 16,
-			origin = Vector3.new(SPACING * 4, 38828, 0), seed = 47,
-			ramp = { angle = 32, length = 10880, width = 72, thickness = 14 },
-			runout = 130, kicker = { radius = 240, endAngle = 40, segments = 18 }, gap = 130,
+			x = SPACING * 4, seed = 47,
 			landing = { angle = 14, length = 137700, width = 420 },
 			theme = theme(P.SpaceFloor, P.Ink, P.Grape, P.Coral),
 			props = {},
@@ -160,3 +155,16 @@ return {
 		},
 	},
 }
+
+-- Each map's origin: the top of its standard mega ramp, high enough that its landing slope ends at
+-- END_Y. (A copy of a map built somewhere else, like an event arena, gets its own origin on a copy
+-- of its entry; MapBuilder and Logic/MapGeometry only read def.origin.)
+local function drop(angle, length)
+	return length * math.sin(math.rad(angle))
+end
+local standard = MegaRamp.standard.ramp
+for _, def in Maps.list do
+	def.origin = Vector3.new(def.x, END_Y + drop(standard.angle, standard.length) + drop(def.landing.angle, def.landing.length), 0)
+end
+
+return Maps

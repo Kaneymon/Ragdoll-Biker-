@@ -1,5 +1,6 @@
 -- Wooden mega ramp pieces in the Config/MegaRamp look (chipboard decks, metal barriers, curved
--- kickers with metal side walls). Used for the maps' mega ramps and the lobby obby.
+-- kickers with metal side walls). Used for the players' mega ramp lanes (World/LaneBuilder) and
+-- the lobby obby.
 -- Directions: `forward` = the way riders go along the piece, `up` = the riding surface's normal.
 local ServerStorage = game:GetService("ServerStorage")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,27 +23,45 @@ local function barrierFolder(parent)
 	return parent:FindFirstChild("Barriers") or Build.model("Barriers", parent)
 end
 
+-- Stretches a barrier model along its length (its Z axis) by `factor`.
+local function stretchBarrier(barrier, factor)
+	local pivot = barrier:GetPivot()
+	for _, part in barrier:GetDescendants() do
+		if part:IsA("BasePart") then
+			local offset = pivot:ToObjectSpace(part.CFrame)
+			part.Size = Vector3.new(part.Size.X, part.Size.Y, part.Size.Z * factor)
+			part.CFrame = pivot * (offset.Rotation + Vector3.new(offset.X, offset.Y, offset.Z * factor))
+		end
+	end
+end
+
 -- Metal barrier sections along a straight line from `from`, `length` studs along `forward`.
-function RampKit.barrierLine(parent, from, forward, up, length)
+-- stretch = each section is the barrier mesh stretched this much along the line (fewer parts on
+-- long runs; default 1).
+function RampKit.barrierLine(parent, from, forward, up, length, stretch)
 	local spec = MegaRamp.barrier
 	local folder = barrierFolder(parent)
-	local count = math.max(1, math.ceil(length / spec.length - 0.25))
+	local count = math.max(1, math.ceil(length / (spec.length * (stretch or 1)) - 0.25))
 	local step = length / count
 	for i = 1, count do
 		local barrier = ServerStorage.Assets[spec.folder][spec.mesh]:Clone()
+		if stretch and stretch ~= 1 then
+			stretchBarrier(barrier, step / spec.length)
+		end
 		barrier:PivotTo(CFrame.lookAt(from + forward * (step * (i - 0.5)), from + forward * (step * i), up))
 		barrier.Parent = folder
 	end
 end
 
 -- A straight deck whose top surface starts at `from` and runs `length` studs along `forward`
--- (which may slope), with barriers down both sides. Returns where the top surface ends.
-function RampKit.deck(parent, name, from, forward, up, length, width, thickness)
+-- (which may slope), with barriers down both sides (stretched by `barrierStretch`, default 1).
+-- Returns where the top surface ends.
+function RampKit.deck(parent, name, from, forward, up, length, width, thickness, barrierStretch)
 	local right = up:Cross(forward).Unit
 	local centre = from + forward * (length / 2) - up * (thickness / 2)
 	RampKit.wood({ Name = name, Size = Vector3.new(width, thickness, length + OVERLAP), CFrame = CFrame.fromMatrix(centre, right, up), Parent = parent }, true)
 	for _, side in { -1, 1 } do
-		RampKit.barrierLine(parent, from + right * (side * (width / 2 + MegaRamp.barrier.inset)), forward, up, length)
+		RampKit.barrierLine(parent, from + right * (side * (width / 2 + MegaRamp.barrier.inset)), forward, up, length, barrierStretch)
 	end
 	return from + forward * length
 end

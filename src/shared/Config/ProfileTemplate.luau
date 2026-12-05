@@ -4,6 +4,8 @@ return {
 	money = 0,
 	totalEarned = 0,
 	rampLevel = 0,
+	-- Ramp lanes (workstream 5, Config/Lanes): upgrade levels, and launchers = id -> true when owned
+	lane = { steepness = 0, wideness = 0, launchers = {} },
 	bike = { handles = 0, frame = 0, pedals = 0, sprocket = 0, wheels = 0, seat = 0 },
 	boosters = { owned = {}, equipped = "" }, -- owned: id -> level
 	exploders = { owned = {}, charges = {}, equipped = "" }, -- charges: id -> bombs per run

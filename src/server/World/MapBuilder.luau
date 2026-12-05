@@ -1,5 +1,8 @@
--- Builds a map from its Config/Maps entry: mega ramp hill, kicker, landing slope, fences, props,
--- and a sealed force-field box around it all. Big shapes are tiled (parts max out at 2048 studs).
+-- Builds a map from its Config/Maps entry: the hill the mega ramp lanes stand on, the flat shelf
+-- for their kickers, landing slope, fences, props, and a sealed force-field box around it all. Big
+-- shapes are tiled (parts max out at 2048 studs). The lanes themselves (one per player, from the
+-- standard ramp in Config/MegaRamp) are built while the game runs by Services/LaneService
+-- (World/LaneBuilder), so a baked map has a bare hill until players join.
 -- Maps with a `terrain` entry get Roblox terrain ground (World/TerrainBuilder) instead of the
 -- part hill, ground and landing slope, and their props are dropped onto it. Maps with a `surround`
 -- entry keep the part runway and get rolling terrain round it. Maps with a `dress` entry are then
@@ -15,17 +18,15 @@ local Surfaces = require(Shared.Config.Surfaces)
 local MapGeometry = require(Shared.Logic.MapGeometry)
 local Build = require(script.Parent.Build)
 local Props = require(script.Parent.Props)
-local RampKit = require(script.Parent.RampKit)
 local TerrainBuilder = require(script.Parent.TerrainBuilder)
 local ZFight = require(script.Parent.ZFight)
 
 local MapBuilder = {}
 
-local KICKER_DEPTH = 40
-local START_DECK = 30 -- flat deck behind the top of the mega ramp
 local PARK_LENGTH = 400
 local BACK_LENGTH = 100
-local HILL_MARGIN = 80 -- grass either side of the mega ramp
+local HILL_TOP = 80 -- flat hilltop behind the top of the mega ramp
+local HILL_BELOW = 0.4 -- the hill's surface sits this far under the ramp line (World/LaneBuilder)
 local FLOOR_MARGIN = 600 -- valley floor beyond the force field
 local WALL_THICKNESS = 100 -- thick so fast ragdolls can't pass through
 local WALL_DEPTH = 500 -- how far walls reach below the ground
@@ -80,28 +81,23 @@ local function fillUnder(model, name, x, width, zA, yA, zB, yB, floorY, color, m
 	end
 end
 
-local function buildRamp(def, g, model, floorY)
-	local ramp, theme = def.ramp, def.theme
-	RampKit.deck(model, "StartDeck", g.origin - Vector3.zAxis * START_DECK, Vector3.zAxis, Vector3.yAxis, START_DECK, ramp.width, ramp.thickness)
-	RampKit.deck(model, "Ramp", g.origin, g.down, g.normal, ramp.length, ramp.width, ramp.thickness)
-	if not def.terrain then -- (on terrain maps the terrain is the hill)
-		local hillWidth = ramp.width + HILL_MARGIN * 2
-		fillUnder(model, "Hill", g.origin.X, hillWidth, g.origin.Z, g.origin.Y - 0.4, g.bottom.Z, g.bottom.Y - 0.4, floorY, theme.ground, theme.material)
-		fillUnder(model, "HillTop", g.origin.X, hillWidth, g.origin.Z - HILL_MARGIN, g.origin.Y - 0.4, g.origin.Z, g.origin.Y - 0.4, floorY, theme.ground, theme.material)
+-- The hill the lanes stand on: the standard ramp's slope (Steepness level 0; steeper lanes stand
+-- on their own supports), as wide as the force field box so every lane slot is on it, with a flat
+-- top behind. On terrain maps the terrain is the hill.
+local function buildHill(def, g, model, floorY)
+	if def.terrain then
+		return
 	end
-end
-
-local function buildKicker(def, g, model)
-	local kicker, width = def.kicker, def.ramp.width
-	RampKit.deck(model, "Runout", g.bottom, Vector3.zAxis, Vector3.yAxis, def.runout, width, def.ramp.thickness)
-	RampKit.kicker(model, g.kickStart, Vector3.zAxis, width, kicker.radius, kicker.endAngle, kicker.segments, KICKER_DEPTH)
+	local theme, width = def.theme, g.hillHalf * 2
+	fillUnder(model, "Hill", g.origin.X, width, g.origin.Z, g.origin.Y - HILL_BELOW, g.bottom.Z, g.bottom.Y - HILL_BELOW, floorY, theme.ground, theme.material)
+	fillUnder(model, "HillTop", g.origin.X, width, g.origin.Z - HILL_TOP, g.origin.Y - HILL_BELOW, g.origin.Z, g.origin.Y - HILL_BELOW, floorY, theme.ground, theme.material)
 end
 
 local function buildGround(def, g, model, floorY)
 	local theme, width = def.theme, def.landing.width
 	local backZ, parkEnd = g.origin.Z - BACK_LENGTH, g.landEnd.Z + PARK_LENGTH
-	-- flat ground around the kicker, solid down to the floor
-	fillUnder(model, "Ground", g.origin.X, width, backZ, g.bottom.Y - 0.4, g.landStart.Z, g.bottom.Y - 0.4, floorY, theme.groundDark, theme.material)
+	-- flat ground around the kickers, solid down to the floor
+	fillUnder(model, "Ground", g.origin.X, width, backZ, g.bottom.Y - HILL_BELOW, g.landStart.Z, g.bottom.Y - HILL_BELOW, floorY, theme.groundDark, theme.material)
 	-- the landing slope (and its dips), solid down to the floor
 	for _, seg in MapGeometry.landSegments(g) do
 		local a, b = MapGeometry.landPoint(g, seg[1]), MapGeometry.landPoint(g, seg[2])
@@ -113,19 +109,8 @@ local function buildGround(def, g, model, floorY)
 	Build.tiled({ Name = "Floor", Size = Vector3.new(width + margin * 2, 20, parkEnd - backZ + margin), CFrame = CFrame.new(g.origin.X, floorY - 10, (backZ + parkEnd) / 2), Color = theme.ground, Material = theme.material, Parent = model })
 end
 
--- Ground height along the map's centre line at a given z.
-local function groundProfile(g)
-	local points = {
-		Vector2.new(g.origin.Z - BACK_LENGTH, g.origin.Y),
-		Vector2.new(g.origin.Z, g.origin.Y),
-		Vector2.new(g.bottom.Z, g.bottom.Y),
-	}
-	for _, seg in MapGeometry.landSegments(g, 4) do
-		local p = MapGeometry.landPoint(g, seg[1])
-		table.insert(points, Vector2.new(p.Z, p.Y))
-	end
-	table.insert(points, Vector2.new(g.landEnd.Z, g.landEnd.Y))
-	table.insert(points, Vector2.new(g.landEnd.Z + PARK_LENGTH, g.landEnd.Y))
+-- Ground height along the map's centre line at a given z, as a line through points (z, y).
+local function polyline(points)
 	local function heightAt(z)
 		for i = 1, #points - 1 do
 			local a, b = points[i], points[i + 1]
@@ -135,8 +120,8 @@ local function groundProfile(g)
 		end
 		return points[#points].Y
 	end
-	-- highest and lowest ground between z0 and z1
-	local function range(z0, z1)
+	-- highest and lowest point between z0 and z1
+	return function(z0, z1)
 		local hi, lo = math.max(heightAt(z0), heightAt(z1)), math.min(heightAt(z0), heightAt(z1))
 		for _, p in points do
 			if p.X > z0 and p.X < z1 then
@@ -145,7 +130,31 @@ local function groundProfile(g)
 		end
 		return hi, lo
 	end
-	return points[1].X, points[#points].X, range
+end
+
+-- The ground along the map's centre line: range(z0, z1) = the highest thing there (over the ramp,
+-- the steepest lane anyone can have, Logic/Lanes, level with its top behind it) and the lowest
+-- ground (the hill at the standard angle).
+local function groundProfile(g)
+	local backZ = g.origin.Z - BACK_LENGTH
+	local top = MapGeometry.highestTop(g)
+	local low = { Vector2.new(backZ, g.origin.Y), Vector2.new(g.origin.Z, g.origin.Y), Vector2.new(g.bottom.Z, g.bottom.Y) }
+	local high = { Vector2.new(backZ, top.Y), Vector2.new(top.Z, top.Y), Vector2.new(g.bottom.Z, g.bottom.Y) }
+	for _, list in { low, high } do
+		for _, seg in MapGeometry.landSegments(g, 4) do
+			local p = MapGeometry.landPoint(g, seg[1])
+			table.insert(list, Vector2.new(p.Z, p.Y))
+		end
+		table.insert(list, Vector2.new(g.landEnd.Z, g.landEnd.Y))
+		table.insert(list, Vector2.new(g.landEnd.Z + PARK_LENGTH, g.landEnd.Y))
+	end
+	local highRange, lowRange = polyline(high), polyline(low)
+	local function range(z0, z1)
+		local hi = highRange(z0, z1)
+		local _, lo = lowRange(z0, z1)
+		return hi, lo
+	end
+	return backZ, g.landEnd.Z + PARK_LENGTH, range
 end
 
 -- A closed force-field box: side walls, ceiling and end walls, in z chunks that each reach from
@@ -477,13 +486,14 @@ local function placeProps(def, g, model)
 			prop.Parent = folder
 		end
 	end
-	-- trees along the sides of the mega ramp hill
-	local outer = if def.terrain then def.landing.width / 2 else def.ramp.width / 2 + HILL_MARGIN - 5
+	-- trees on the hill beside the mega ramp lanes (between the outermost lane and the force field)
+	local inner = g.bankHalf + 6
+	local outer = math.max(inner, def.landing.width / 2 - 4)
 	for i, key in def.hillTrees or {} do
 		for n = 1, (def.hillTreeCount or HILL_TREES) / #def.hillTrees do
-			local along = rng:NextNumber(40, def.ramp.length - 20)
+			local along = rng:NextNumber(40, g.rampLength - 20)
 			local side = if (n + i) % 2 == 0 then 1 else -1
-			local x = side * rng:NextNumber(def.ramp.width / 2 + 12, outer)
+			local x = side * rng:NextNumber(inner, outer)
 			local tree = PROP_BUILDERS[key].build(rng, def.theme)
 			tree:PivotTo(CFrame.new(g.origin + g.down * along + Vector3.new(x, -0.6, 0)))
 			settle(def, tree, PROP_BUILDERS[key].sink)
@@ -494,13 +504,14 @@ end
 
 MapBuilder.PARK_LENGTH = PARK_LENGTH
 
--- options.skipTerrain = the terrain is already laid (Studio tools lay big maps in batches).
+-- def = a Config/Maps entry, or a copy of one with its own id and origin (an event arena built
+-- somewhere else; give it lanes with LaneService.addMap). options.skipTerrain = the terrain is
+-- already laid (Studio tools lay big maps in batches).
 function MapBuilder.build(def, parent, options)
 	local g = MapGeometry.get(def)
 	local floorY = g.landEnd.Y
 	local model = Build.model(def.id)
-	buildRamp(def, g, model, floorY)
-	buildKicker(def, g, model)
+	buildHill(def, g, model, floorY)
 	if def.terrain then
 		if not (options and options.skipTerrain) then
 			TerrainBuilder.buildAll(def, g, PARK_LENGTH)

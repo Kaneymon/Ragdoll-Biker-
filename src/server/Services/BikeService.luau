@@ -16,6 +16,7 @@ local RiderPose = require(Shared.Logic.RiderPose)
 local DataService = require(script.Parent.DataService)
 local WorldService = require(script.Parent.WorldService)
 local LocationService = require(script.Parent.LocationService)
+local LaneService = require(script.Parent.LaneService)
 local GearService = require(script.Parent.GearService)
 local BikeBuilder = require(script.Parent.Parent.World.BikeBuilder)
 
@@ -54,8 +55,12 @@ local function setGroup(player, group)
 	end
 end
 
-local function spawnSlot(player)
-	return table.find(Players:GetPlayers(), player) or 1
+-- Riders start on their own ramp lane (LaneService), built for their current upgrades first.
+local function spawnSlot(player, profile)
+	if Location.of(player) == Location.RAMP then
+		LaneService.ensure(player, profile.maps.selected)
+	end
+	return LaneService.slot(player)
 end
 
 local function gearFor(profile, rules)
@@ -96,7 +101,7 @@ local function mount(player, character)
 	BikeService.remove(player)
 	local bike = BikeBuilder.build(gearFor(profile, rules))
 	bike.Name = "Bike_" .. player.UserId
-	local start = LocationService.rideStart(player, profile, spawnSlot(player))
+	local start = LocationService.rideStart(player, profile, spawnSlot(player, profile))
 	-- StreamingEnabled: load the ground round the start before the rider is put there
 	pcall(player.RequestStreamAroundAsync, player, start.Position, STREAM_TIMEOUT)
 	if not character.Parent or player.Character ~= character then
@@ -165,7 +170,8 @@ function BikeService.detach(player)
 	end
 end
 
--- Ramp riders past their map's kicker lip are "on the slope" and collide with each other.
+-- Ramp riders past their map's kicker line (the furthest lip of any lane's kicker) are "on the
+-- slope" and collide with each other.
 local function watchZones()
 	while true do
 		task.wait(ZONE_CHECK)
@@ -174,8 +180,8 @@ local function watchZones()
 			local core = character and Ragdoll.core(character)
 			local profile = core and Location.of(player) == Location.RAMP and DataService.get(player)
 			if profile then
-				local lip = MapGeometry.get(MapGeometry.def(profile.maps.selected)).lip
-				setGroup(player, if core.Position.Z > lip.Z then WorldService.SLOPE_GROUP else WorldService.RIDERS_GROUP)
+				local lipZ = MapGeometry.get(MapGeometry.def(profile.maps.selected)).lipZ
+				setGroup(player, if core.Position.Z > lipZ then WorldService.SLOPE_GROUP else WorldService.RIDERS_GROUP)
 			end
 		end
 	end

@@ -33,12 +33,13 @@ local function lobbySpawn()
 	return CFrame.lookAt(at, at + Vector3.zAxis)
 end
 
--- Where a rider's bike starts: the top of their ramp, or the middle of the lobby.
+-- Where a rider's bike starts: up their own ramp lane (slot = their lane slot, LaneService), or
+-- the middle of the lobby.
 function LocationService.rideStart(player, profile, slot)
 	if Location.of(player) == Location.LOBBY then
 		return lobbySpawn()
 	end
-	return WorldService.spawnCFrame(profile.maps.selected, profile.rampLevel, slot)
+	return WorldService.spawnCFrame(profile.maps.selected, profile.rampLevel, slot, profile.lane)
 end
 
 local function onTravel(player, location)

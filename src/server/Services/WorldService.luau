@@ -16,7 +16,6 @@ local WorldService = {}
 
 WorldService.RIDERS_GROUP = "Riders" -- riders on the ramps: pass through each other
 WorldService.SLOPE_GROUP = "Slope" -- riders past the kicker: bump into each other, not into ramp riders
-local SPAWN_SPREAD = 14
 
 local function folder(name)
 	local existing = workspace:FindFirstChild(name)
@@ -61,9 +60,46 @@ local function setupEnvironment()
 	end
 end
 
-function WorldService.spawnCFrame(mapId, rampLevel, slot)
-	local side = ((slot % 3) - 1) * SPAWN_SPREAD
-	return MapGeometry.spawnCFrame(MapGeometry.def(mapId), rampLevel, Bike.Hover, side)
+-- Where a rider starts on their own lane (Services/LaneService): map = a map id or a map def
+-- (e.g. a copy of one built somewhere else), slot = their lane slot, laneUpgrades = profile.lane.
+function WorldService.spawnCFrame(map, rampLevel, slot, laneUpgrades)
+	local def = if type(map) == "table" then map else MapGeometry.def(map)
+	local lane = MapGeometry.lane(MapGeometry.get(def), slot or 1, nil, laneUpgrades)
+	return MapGeometry.spawnCFrame(def, rampLevel, Bike.Hover, lane)
+end
+
+-- Rebuilds maps from code (Config/Maps), replacing the baked Workspace.World.<id> models (hand
+-- edits to them are lost). ids = map ids (nil = every map). Terrain belongs to the maps (the Hill
+-- Park's hills and the Mountain), so when any map with terrain is rebuilt, ALL terrain is cleared
+-- and every terrain map is rebuilt too. Yields (terrain is laid in batches): run it from the
+-- command bar in edit mode, then set LevelOfDetail = Disabled on each new map model by hand
+-- (scripts can't) and save. Ramp lanes are never baked: LaneService builds them while playing.
+function WorldService.rebuildMaps(ids)
+	local world = folder("World")
+	local list, terrain = {}, false
+	for _, def in Maps.list do
+		if not def.comingSoon and (ids == nil or table.find(ids, def.id)) then
+			table.insert(list, def)
+			terrain = terrain or def.terrain ~= nil or def.surround ~= nil
+		end
+	end
+	if terrain then
+		workspace.Terrain:Clear()
+		for _, def in Maps.list do
+			if not def.comingSoon and (def.terrain or def.surround) and not table.find(list, def) then
+				table.insert(list, def)
+			end
+		end
+	end
+	for _, def in list do
+		local old = world:FindFirstChild(def.id)
+		if old then
+			old:Destroy()
+		end
+		MapBuilder.build(def, world)
+		task.wait()
+	end
+	return #list
 end
 
 function WorldService.start()

@@ -1,8 +1,15 @@
--- Pure map maths from Config/Maps: where the ramp, kicker and landing slope are, and where
--- riders spawn. Shared so the server (building, spawning) and client (out-of-map checks) agree.
+-- Pure map maths from Config/Maps and the standard mega ramp (Config/MegaRamp): where the ramp,
+-- kicker line and landing slope are, where each player's lane sits (Logic/Lanes), and where riders
+-- spawn. Shared so the server (building, spawning) and client (out-of-map checks) agree.
+-- The map-level ramp (g.origin, g.down, g.bottom ...) is the standard ramp at Steepness level 0 on
+-- the map's centre line: the hill under the lanes follows it. Every lane shares its foot (g.bottom
+-- height and z) and kicker line (g.kickStart z), so all lanes feed the same landing slope; steeper
+-- lanes simply start higher.
 local Config = script.Parent.Parent.Config
 local Maps = require(Config.Maps)
+local MegaRamp = require(Config.MegaRamp)
 local Ramp = require(Config.Ramp)
+local Lanes = require(script.Parent.Lanes)
 
 local MapGeometry = {}
 
@@ -21,30 +28,90 @@ function MapGeometry.def(id)
 end
 
 function MapGeometry.get(def)
-	local origin, ramp, kicker = def.origin, def.ramp, def.kicker
+	local standard = MegaRamp.standard
+	local origin, ramp, kicker = def.origin, standard.ramp, standard.kicker
 	local down, normal = slopeVectors(ramp.angle)
 	local bottom = origin + down * ramp.length
-	local kickStart = bottom + Vector3.new(0, 0, def.runout)
+	local kickStart = bottom + Vector3.new(0, 0, standard.runout)
 	local centre = kickStart + Vector3.new(0, kicker.radius, 0)
 	local e = math.rad(kicker.endAngle)
 	local lip = centre + Vector3.new(0, -kicker.radius * math.cos(e), kicker.radius * math.sin(e))
 	local landDown, landNormal = slopeVectors(def.landing.angle)
-	local landStart = Vector3.new(origin.X, bottom.Y, lip.Z + def.gap)
+	local landStart = Vector3.new(origin.X, bottom.Y, lip.Z + standard.gap)
 	local landEnd = landStart + landDown * def.landing.length
+	local slots = Lanes.slots()
 	return {
 		origin = origin,
 		down = down,
 		normal = normal,
 		bottom = bottom,
+		rampAngle = ramp.angle,
+		rampLength = ramp.length,
 		kickStart = kickStart,
 		kickCentre = centre,
-		lip = lip,
+		lip = lip, -- the standard kicker's lip
+		lipZ = kickStart.Z + Lanes.furthestLip(), -- past every kicker of every lane
 		landDown = landDown,
 		landNormal = landNormal,
 		landStart = landStart,
 		landEnd = landEnd,
 		landLength = def.landing.length,
 		dips = def.landing.dips or {},
+		slots = slots,
+		bankHalf = Lanes.bankHalf(), -- lanes never reach further than this from the centre line
+		hillHalf = def.landing.width / 2 + standard.hillMargin, -- half the width of the hill under them
+	}
+end
+
+-- Height of the map-level ramp line (the hill's surface, before any sink) at world z: flat behind
+-- the top, down the standard ramp, then flat at the foot.
+function MapGeometry.rampY(g, z: number): number
+	if z <= g.origin.Z then
+		return g.origin.Y
+	elseif z >= g.bottom.Z then
+		return g.bottom.Y
+	end
+	return g.bottom.Y + (g.bottom.Z - z) * (g.origin.Y - g.bottom.Y) / (g.bottom.Z - g.origin.Z)
+end
+
+-- The top of the steepest lane anyone can have (the force field's ceiling clears it).
+function MapGeometry.highestTop(g): Vector3
+	local down = slopeVectors(Lanes.maxAngle())
+	return g.bottom - down * g.rampLength
+end
+
+-- One player's lane: slot (1 = the middle, Logic/Lanes) of `slots`, shaped by their upgrades
+-- (profile.lane). Returns { slot, x, width, angle, down, normal, top, bottom, kickStart,
+-- kickers = { { id, x, width, radius, endAngle, segments, start, lip } }, lipZ }. Positions are world
+-- positions on the riding surface.
+function MapGeometry.lane(g, slot: number, slots: number?, upgrades)
+	slots = slots or g.slots
+	local x = g.origin.X + Lanes.offset(slot, slots)
+	local width = Lanes.width(slots, upgrades)
+	local angle = Lanes.angle(upgrades)
+	local down, normal = slopeVectors(angle)
+	local bottom = Vector3.new(x, g.bottom.Y, g.bottom.Z)
+	local kickStart = Vector3.new(x, g.kickStart.Y, g.kickStart.Z)
+	local kickers, lipZ = {}, kickStart.Z
+	for _, k in Lanes.kickers(upgrades, width) do
+		local e = math.rad(k.endAngle)
+		k.start = kickStart + Vector3.new(k.x, 0, 0)
+		k.lip = k.start + Vector3.new(0, k.radius * (1 - math.cos(e)), k.radius * math.sin(e))
+		lipZ = math.max(lipZ, k.lip.Z)
+		table.insert(kickers, k)
+	end
+	return {
+		slot = slot,
+		x = x,
+		width = width,
+		angle = angle,
+		down = down,
+		normal = normal,
+		top = bottom - down * g.rampLength,
+		bottom = bottom,
+		kickStart = kickStart,
+		kickers = kickers,
+		lipZ = lipZ,
 	}
 end
 
@@ -101,16 +168,18 @@ function MapGeometry.landSegments(g, perDip: number?)
 	return segments
 end
 
--- Studs up the ramp from the bottom for a ramp level (a fraction of this map's ramp).
-function MapGeometry.startDistance(def, rampLevel)
+-- Studs up the ramp from the bottom for a ramp level (a fraction of the standard ramp).
+function MapGeometry.startDistance(_def, rampLevel)
 	local t = math.clamp(rampLevel, 0, Ramp.maxLevel) / Ramp.maxLevel
-	return def.ramp.length * (Ramp.startFraction + (Ramp.topFraction - Ramp.startFraction) * t)
+	return MegaRamp.standard.ramp.length * (Ramp.startFraction + (Ramp.topFraction - Ramp.startFraction) * t)
 end
 
-function MapGeometry.spawnCFrame(def, rampLevel, hover, sideOffset)
-	local g = MapGeometry.get(def)
-	local position = g.bottom - g.down * MapGeometry.startDistance(def, rampLevel) + g.normal * hover + Vector3.new(sideOffset, 0, 0)
-	return CFrame.lookAt(position, position + g.down, g.normal)
+-- Where a rider starts on a lane (MapGeometry.lane; nil = the middle lane with no upgrades),
+-- `hover` studs off the deck, facing down it.
+function MapGeometry.spawnCFrame(def, rampLevel, hover, lane)
+	lane = lane or MapGeometry.lane(MapGeometry.get(def), 1, 1, nil)
+	local position = lane.bottom - lane.down * MapGeometry.startDistance(def, rampLevel) + lane.normal * hover
+	return CFrame.lookAt(position, position + lane.down, lane.normal)
 end
 
 -- Lowest ground height of the map (the park at the bottom of the landing slope).

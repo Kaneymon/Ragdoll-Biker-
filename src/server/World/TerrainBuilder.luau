@@ -34,7 +34,7 @@ local function rideLine(g, t, z)
 	elseif z <= g.bottom.Z then
 		local f = (z - g.origin.Z) / (g.bottom.Z - g.origin.Z)
 		return g.origin.Y + (g.bottom.Y - g.origin.Y) * f - t.underRamp
-	elseif z <= g.lip.Z then
+	elseif z <= g.lipZ then
 		return g.bottom.Y - t.underShelf
 	elseif z <= g.landStart.Z then
 		return g.bottom.Y
@@ -184,7 +184,7 @@ local function surroundHeight(def, g, x, z)
 	local ax = math.abs(x)
 	-- under the runway's parts the terrain stays well down (voxels round off by a few studs);
 	-- beside them it comes up to just under their surface
-	local inner = if z < g.bottom.Z then def.ramp.width / 2 + 80 else def.landing.width / 2
+	local inner = if z < g.bottom.Z then g.hillHalf else def.landing.width / 2
 	local h = runwayY(g, z) - 0.6 - 11.4 * (1 - smoothstep(inner - 5, inner + 35, ax))
 	local grow = smoothstep(s.flat, s.flat + s.blend, ax)
 	local hills = s.hills.amplitude * fbm(x / s.hills.scale, z / s.hills.scale, def.seed) + s.hills.rise * smoothstep(s.flat, s.halfWidth, ax)

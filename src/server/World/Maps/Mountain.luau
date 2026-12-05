@@ -91,14 +91,16 @@ local function walls(def, g, folder, rng)
 	end
 end
 
--- Pines both sides of the mega ramp, up the mountain.
+-- Pines on the ravine walls either side of the mega ramp lanes, up the mountain (the lanes fill
+-- the floor of the ravine between the force field walls).
 local function rampTrees(def, g, folder, rng)
-	for along = 60, def.ramp.length - 40, 70 do
+	local inner = def.landing.width / 2 + 40
+	for along = 60, g.rampLength - 40, 70 do
 		for _, side in { -1, 1 } do
-			local x = side * rng:NextNumber(def.ramp.width / 2 + 25, def.landing.width / 2)
+			local x = side * rng:NextNumber(inner, inner + 220)
 			local z = (g.origin + g.down * along).Z
-			local at = ground(g, x, z)
-			if at then
+			local at, normal = ground(g, x, z)
+			if at and normal.Y > 0.72 then
 				local tree = if snowy(g, at.Y) then Dress.pick(rng, { "PineTree_Snowy", "PineTree_SnowySmall" }) else Dress.pick(rng, { "PineTree_Tall", "PineTree_Medium" })
 				Dress.put(tree, CFrame.new(at - Vector3.new(0, 1, 0)) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), folder, rng:NextNumber(1.3, 2))
 			end
