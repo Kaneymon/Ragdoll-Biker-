@@ -13,6 +13,7 @@ local MapGeometry = require(Shared.Logic.MapGeometry)
 local Ragdoll = require(Shared.Logic.Ragdoll)
 local BikeWreck = require(Shared.Logic.BikeWreck)
 local RiderPose = require(Shared.Logic.RiderPose)
+local StarterHandling = require(Shared.Logic.StarterHandling)
 local DataService = require(script.Parent.DataService)
 local WorldService = require(script.Parent.WorldService)
 local LocationService = require(script.Parent.LocationService)
@@ -69,6 +70,7 @@ local function gearFor(profile, rules)
 		paint = Progression.equippedCosmetic(profile, "paints"),
 		trail = Progression.equippedCosmetic(profile, "trails"),
 		booster = if rules.gear then booster else nil,
+		template = StarterHandling.template(profile.bike), -- busted starter bike until it's repaired
 	}
 end
 

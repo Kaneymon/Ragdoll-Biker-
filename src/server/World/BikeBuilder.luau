@@ -289,8 +289,8 @@ local function buildMesh(model, chassis, template, gear)
 	model:SetAttribute("WheelRadius", template:GetAttribute("WheelRadius") or Bike.WheelRadius)
 end
 
--- gear = { paint = paint def, trail = trail def?, booster = booster def? } (exploder bombs ride on
--- the rider's belt, see GearService)
+-- gear = { paint = paint def, trail = trail def?, booster = booster def?, template = name? } (exploder
+-- bombs ride on the rider's belt, see GearService; template = ServerStorage.Assets model to use)
 function BikeBuilder.build(gear)
 	local model = Instance.new("Model")
 	model.Name = "Bike"
@@ -300,7 +300,9 @@ function BikeBuilder.build(gear)
 	model.PrimaryPart = chassis
 
 	local assets = ServerStorage:FindFirstChild("Assets")
-	local template = assets and assets:FindFirstChild("Bike")
+	-- gear.template picks the model by repair state (Logic/StarterHandling: the busted starter BMX
+	-- until it's repaired); a template that isn't in the place yet falls back to the clean "Bike"
+	local template = assets and (gear.template and assets:FindFirstChild(gear.template) or assets:FindFirstChild("Bike"))
 	if template then
 		buildMesh(model, chassis, template, gear)
 	else

@@ -62,6 +62,9 @@ return {
 	BikeLand = { clips = clips("sfx_bike", "land_1", "land_2", "land_3", "land_4", "land_double"), volume = 0.8, pitch = BIKE_PITCH },
 	BikeLandHeavy = { clips = clips("sfx_bike", "land_heavy_1", "land_heavy_2"), volume = 1, pitch = BIKE_PITCH },
 	BikeLandSoft = { clips = clips("sfx_bike", "bump_1", "bump_2", "bump_3", "bump_4"), volume = 0.7, pitch = BIKE_PITCH },
+	-- Workstream 4 (repairs): the busted starter bike's chain jumping the teeth (Logic/StarterHandling).
+	-- Reuses recorded metal knocks; a real chain clatter would be better (TODO id).
+	ChainSlip = { clips = clips("sfx_surfaces", "soft_metal_knock_01", "metal_tink_01", "hollow_knock_01"), volume = 0.6, pitch = { 1.1, 1.35 } },
 
 	-- What got hit (Config/Surfaces picks the kind). Hit* = the body hitting it, Land* = a layer under
 	-- the bike landing on it. Recorded object impacts from the project's sfx/ folder.

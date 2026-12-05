@@ -6,12 +6,15 @@ local P = require(Shared.Config.Palette)
 local Maps = require(Shared.Config.Maps)
 local Ramp = require(Shared.Config.Ramp)
 local Progression = require(Shared.Logic.Progression)
+local GearGate = require(Shared.Logic.GearGate)
+local StarterHandling = require(Shared.Logic.StarterHandling)
 local MapGeometry = require(Shared.Logic.MapGeometry)
 local Format = require(Shared.Util.Format)
 local Net = require(Shared.Net)
 local State = require(script.Parent.Parent.State)
 local Window = require(script.Parent.Window)
 local Card = require(script.Parent.Card)
+local GearThumb = require(script.Parent.GearThumb)
 local Shop = require(script.Parent.Shop)
 local RampLaneCards = require(script.Parent.RampLaneCards) -- workstream 5: ramp lane upgrades
 
@@ -28,16 +31,8 @@ local TABS = {
 
 local buy, equip, moneyButton = Shop.buy, Shop.equip, Shop.priceButton
 
-local function statText(def, value)
-	if def.format == "mult" then
-		return "x" .. Format.mult(value)
-	elseif def.format == "plus" then
-		return "+" .. Format.mult(value)
-	elseif def.format == "percent" then
-		return math.floor(value * 100 + 0.5) .. "%"
-	end
-	return Format.number(value)
-end
+-- Hidden gear's description: dark bars like blacked-out words (share of the text width each).
+local REDACTED = { 0.3, 0.18, 0.34 }
 
 local renderers = {}
 
@@ -83,18 +78,20 @@ function renderers.ramp(window)
 	RampLaneCards.render(window.body, 1)
 end
 
--- Bike parts and biker gear: one card per upgrade with its stat now and next.
+-- Bike repairs and biker gear: one card per upgrade with a short description and its level.
+-- A bike repair that still has fixing to do on the busted starter bike says what it fixes
+-- (Logic/StarterHandling); after that it shows what more levels do.
 local function renderUpgrades(set)
 	return function(window)
+		local levels = State.profile[set]
 		for i, def in Progression.upgradeSet(set).list do
-			local level = State.profile[set][def.id] or 0
-			local nextLevel = math.min(level + 1, def.maxLevel)
+			local level = levels[def.id] or 0
+			local descKey = if set == "bike" and StarterHandling.fixing(levels, def.id) then StarterHandling.fixKey(def.id) else def.descKey
 			Card.new(window.body, {
 				title = { def.nameKey },
+				desc = { descKey },
 				lines = {
-					{ def.descKey },
 					{ "UPG_LEVEL", { level, def.maxLevel } },
-					{ "UPG_STAT", { statText(def, Progression.statValue(set, def, level)), statText(def, Progression.statValue(set, def, nextLevel)) } },
 				},
 				buttons = { moneyButton(Progression.upgradeCost(def, level), function()
 					buy(set, def.id)
@@ -107,22 +104,39 @@ end
 renderers.bike = renderUpgrades("bike")
 renderers.biker = renderUpgrades("biker")
 
-local function gearLines(kind, def, level)
+local function gearDesc(kind, def, level)
 	local shown = level or 0
 	if kind == "boosters" then
 		local stats = Progression.boosterStats(def, shown)
-		return { { "BOOST_DESC", { Format.number(stats.thrust), string.format("%.1f", stats.fuel) } } }
+		return { "BOOST_DESC", { Format.number(stats.thrust), string.format("%.1f", stats.fuel) } }
 	end
-	return { { "EXP_DESC", { Format.number(Progression.exploderForce(def, shown)) } } }
+	return { "EXP_DESC", { Format.number(Progression.exploderForce(def, shown)) } }
+end
+
+-- Gear the player hasn't reached the level for (Logic/GearGate): black silhouette, "???",
+-- redacted description and the level that unlocks it.
+local function hiddenGearCard(window, kind, def, order)
+	Card.new(window.body, {
+		title = { "GEAR_HIDDEN" },
+		desc = { redacted = REDACTED },
+		thumb = GearThumb.new(kind, def.id, true),
+		buttons = { { "BTN_LOCKED", { GearGate.level(def) }, color = P.Disabled, disabled = true } },
+		order = order,
+	})
 end
 
 local function renderGear(kind)
 	return function(window)
 		local gear = Progression.gear(kind)
-		local slot = State.profile[kind]
+		local profile = State.profile
+		local slot = profile[kind]
 		for i, def in gear.list do
+			if GearGate.hidden(profile, kind, def, Progression.testMode(profile)) then
+				hiddenGearCard(window, kind, def, i)
+				continue
+			end
 			local level = slot.owned[def.id]
-			local lines = gearLines(kind, def, level)
+			local lines = {}
 			local buttons = { moneyButton(Progression.gearCost(kind, def, level), function()
 				buy(kind, def.id)
 			end, if level == nil then "BTN_BUY" else "BTN_UPGRADE") }
@@ -140,7 +154,7 @@ local function renderGear(kind)
 					equip(kind, def.id)
 				end })
 			end
-			Card.new(window.body, { title = { def.nameKey }, lines = lines, buttons = buttons, order = i })
+			Card.new(window.body, { title = { def.nameKey }, desc = gearDesc(kind, def, level), thumb = GearThumb.new(kind, def.id, false), lines = lines, buttons = buttons, order = i })
 		end
 	end
 end
