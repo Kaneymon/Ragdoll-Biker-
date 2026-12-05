@@ -20,6 +20,7 @@ local Concussion = require(script.Parent.Concussion)
 local Wind = require(script.Parent.Wind)
 local BikeAudio = require(script.Parent.BikeAudio)
 local SpinWhoosh = require(script.Parent.SpinWhoosh)
+local AbilityAudio = require(script.Parent.AbilityAudio) -- workstream 3: ability slots and the wheelie
 local BikeController = require(script.Parent.Parent.Controllers.BikeController)
 local CameraController = require(script.Parent.Parent.Controllers.CameraController)
 
@@ -287,6 +288,7 @@ function Feedback.start()
 	Wind.start()
 	BikeAudio.start()
 	SpinWhoosh.start()
+	AbilityAudio.start()
 	State.Status:Connect(onStatus)
 	State.SlowMo:Connect(onSlowMo)
 	State.SlowMoHit:Connect(function()
@@ -315,7 +317,7 @@ function Feedback.start()
 			local root = character and character.PrimaryPart
 			Sfx.play("BailJump", root)
 			Sfx.play("BailLeap", root)
-		else
+		elseif reason ~= "loopout" then -- looping out a wheelie: Feedback/AbilityAudio
 			Sfx.play("Bail")
 		end
 	end)

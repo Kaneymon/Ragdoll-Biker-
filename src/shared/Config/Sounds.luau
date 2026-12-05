@@ -95,6 +95,12 @@ return {
 	TrickSpin = { ids = ids("9126283592", "9126283272", "9126283906", "9126284094", "9126283275"), volume = 0.7, pitch = { 0.95, 1.25 } }, -- tailwhip / barspin: PSE Wood Swish Ruler Whoosh
 	TrickCatch = { clips = clips("sfx_bike", "bump_1", "bump_2", "bump_3", "bump_4"), volume = 0.6, pitch = BIKE_PITCH }, -- frame or bars caught: recorded bike clunks
 	TrickGrab = { ids = ids("9126283592", "9126283272", "9126283906", "9126284094", "9126283275"), volume = 0.5, pitch = { 0.7, 0.85 } }, -- body swish into a grab pose: the same swishes, lower
+	-- Abilities (workstream 3; Feedback/AbilityAudio): swapping a slot, the wheelie, looping out.
+	AbilitySwap = { clips = clips("sfx_bike", "tick_a", "tick_b", "tick_c"), volume = 0.8, pitch = { 1.1, 1.3 } }, -- recorded freewheel ticks as a click-in (TODO id: a proper equip clunk)
+	WheelieStart = { clips = clips("sfx_bike", "takeoff_1", "takeoff_2"), volume = 0.6, pitch = { 0.75, 0.9 } }, -- recorded tyre pop, lower: the front wheel lifting
+	WheelieDown = { clips = clips("sfx_bike", "bump_1", "bump_2", "bump_3", "bump_4"), volume = 0.6, pitch = BIKE_PITCH }, -- the front wheel back on the ground
+	WheelieWarn = { ids = ids("91648768815102"), volume = 0.35, pitch = { 1.3, 1.4 } }, -- needle nearly looping out: UI Error 1 as a stand-in (TODO id: a short warning creak/beep)
+	LoopOut = { clips = clips("sfx_bike", "land_heavy_1", "land_heavy_2"), volume = 1, pitch = { 0.8, 0.95 } }, -- back wheel slams down as the bike loops out (under BailLeap)
 	-- The empty bike hitting things after a bail (Controllers/WreckDetector), plus what it hit.
 	BikeHit = { ids = ids("9113423878", "9113423884", "9113423874", "9113424101"), clips = clips("sfx_surfaces", "metal_hit_01", "soft_metal_knock_01", "hollow_knock_01", "clatter_01", "clatter_02"), volume = 0.8, pitch = BIKE_PITCH, group = "Wreck" }, -- PSE Bicycle Drop 1-4 (BMX); recorded metal
 	Bail = { ids = ids("98663860953691"), volume = 0.7 }, -- Arena_Slow_Motion (idle and blast bails)

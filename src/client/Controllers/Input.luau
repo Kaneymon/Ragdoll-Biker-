@@ -114,6 +114,20 @@ function Input.setRules(rules)
 	end
 end
 
+-- Press or let go of a bound action from one of our own on-screen buttons (the HUD ability bar's
+-- slots on phones, UI/AbilityBar), as if its key had been pressed.
+function Input.press(name: string, isDown: boolean)
+	if not bound[name] or (down[name] == true) == isDown then
+		return
+	end
+	down[name] = isDown
+	if isDown then
+		Input.Began:Fire(name)
+	else
+		Input.Ended:Fire(name)
+	end
+end
+
 function Input.start()
 	Input.setRules(State.rules())
 end

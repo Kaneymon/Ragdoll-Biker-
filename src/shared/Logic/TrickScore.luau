@@ -1,13 +1,19 @@
 -- Trick lookup and multiplier maths (shared so the client HUD and server payout agree).
+-- Tricks are the flips (Config/Tricks) and the abilities (Config/Abilities: moves, grabs, the
+-- wheelie and the ragdoll poses), looked up by id.
 -- Variety rules: a move/grab worth more after a different trick, a flip worth more after a
 -- different flip. Grab ticks are repeats of the same id, so only the first tick gets variety.
+-- A trick with maxPerRun scores at most that many times in a run (later entries add nothing).
 local Tricks = require(script.Parent.Parent.Config.Tricks)
+local Abilities = require(script.Parent.Parent.Config.Abilities)
 
 local TrickScore = {}
 
 local byId = {}
-for _, def in Tricks.list do
-	byId[def.id] = def
+for _, list in { Tricks.list, Abilities.list } do
+	for _, def in list do
+		byId[def.id] = def
+	end
 end
 
 function TrickScore.def(id)
@@ -43,6 +49,7 @@ function TrickScore.multiplier(trickIds, trickBonus, ragdollIds)
 	local combo = TrickScore.newCombo()
 	local mult = Tricks.StartMultiplier
 	local count = 0
+	local perId = {} -- times each trick has scored (maxPerRun)
 	for _, list in { trickIds, ragdollIds or {} } do
 		local ragdoll = list == ragdollIds
 		for _, id in list do
@@ -50,7 +57,11 @@ function TrickScore.multiplier(trickIds, trickBonus, ragdollIds)
 			if count > Tricks.MaxTricksPerRun then
 				break
 			end
-			mult += TrickScore.award(combo, id, trickBonus, ragdoll)
+			local def = byId[id]
+			perId[id] = (perId[id] or 0) + 1
+			if not (def and def.maxPerRun and perId[id] > def.maxPerRun) then
+				mult += TrickScore.award(combo, id, trickBonus, ragdoll)
+			end
 		end
 	end
 	return math.floor(mult * 100 + 0.5) / 100

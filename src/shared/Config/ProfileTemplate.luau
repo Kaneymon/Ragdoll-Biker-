@@ -1,4 +1,6 @@
 -- Shape of saved player data. Missing fields in old saves are filled in from here.
+local Abilities = require(script.Parent.Abilities)
+
 return {
 	version = 1,
 	money = 0,
@@ -13,6 +15,9 @@ return {
 	maps = { owned = { hill_park = true }, selected = "hill_park" },
 	paints = { owned = { classic = true }, equipped = "classic" }, -- bike paint jobs (Config/Cosmetics)
 	trails = { owned = {}, equipped = "" }, -- bike trails (Config/Cosmetics), "" = none
+	-- ability slots (workstream 3, Config/Abilities): owned = id -> true (free starters are always owned),
+	-- bike / ragdoll = the ability id in each slot, "" = empty
+	abilities = { owned = {}, bike = table.clone(Abilities.Defaults.bike), ragdoll = table.clone(Abilities.Defaults.ragdoll) },
 	passes = {}, -- Robux gamepasses (Config/Store): id -> switched on
 	powerups = {}, -- Robux power-ups: id -> os.time() when it runs out
 	settings = { sfx = true, vfx = true, injuryFx = true, testMode = false, gravity = 1 }, -- gravity = Gravity Controller slider

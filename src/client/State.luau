@@ -50,6 +50,11 @@ local State = {
 	BikeHit = Signal.new(), -- (part, speedChange, surface) the empty bike hit something after a bail
 	-- (Controllers/WreckDetector); surface = the RaycastResult of what it hit
 	ChainSlipped = Signal.new(), -- () the busted starter bike's chain slipped (Logic/StarterHandling)
+	-- Abilities (workstream 3): Controllers/AbilityController and Controllers/Wheelie
+	AbilitiesChanged = Signal.new(), -- (set, slot?, id?) a slot was changed here (slot = nil: just redraw)
+	WheelieStarted = Signal.new(), -- () the front wheel lifts
+	WheelieWarning = Signal.new(), -- () the balance needle nears looping out
+	WheelieEnded = Signal.new(), -- (reason) "down" (front wheel back down), "loopout" or "cancel"
 }
 
 function State.setPhase(phase)
@@ -100,7 +105,10 @@ function State.resetRun()
 		maxSpeed = 0,
 		trickBusy = false,
 		posed = false, -- a ragdoll pose is held (the stick turns the body, Controllers/RagdollController)
-		posedSpin = 1, -- how much faster it turns in that pose (Config/Tricks spin)
+		posedSpin = 1, -- how much faster it turns in that pose (Config/Abilities spin)
+		posedFlip = 0, -- the pose keeps flipping on its own this way (Config/Abilities flip; 0 = no)
+		groundPose = nil, -- rider pose an ability holds on the ground (the wheelie), over Ride/Stand
+		wheelie = nil, -- while wheelying: { needle, balanced, warning, holder } (UI/BalanceBar)
 		report = InjuryModel.new(),
 	}
 	State.RunReset:Fire()

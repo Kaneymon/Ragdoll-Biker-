@@ -21,5 +21,6 @@ return {
 		"PromptRobux",
 		"TogglePass", -- switch an owned gamepass on/off
 		"Travel", -- go to the Lobby or your Ramp (Logic/Location)
+		"EquipAbility", -- (set, slot, abilityId or "") put an owned ability in a slot (workstream 3)
 	},
 }

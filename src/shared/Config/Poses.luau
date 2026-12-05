@@ -86,8 +86,18 @@ return {
 		LeftElbow = { 10, 0, 0 }, RightElbow = { 10, 0, 0 },
 		Waist = { -10, 0, 15 },
 	}, true, "Right"),
+	-- Wheelie (Config/Abilities, workstream 3): sat back with straight arms pulling on the bars, the
+	-- body leant forward on the bike so it stays about upright as the bike tips back
+	-- (Controllers/Wheelie turns the rider with the bike, RiderPose.tilt).
+	Wheelie = pose(CFrame.new(0, -0.15, 0.35), {
+		LeftHip = { 75, 0, -6 }, RightHip = { 75, 0, 6 },
+		LeftKnee = { -80, 0, 0 }, RightKnee = { -80, 0, 0 },
+		LeftShoulder = { 70, 0, 10 }, RightShoulder = { 70, 0, -10 },
+		LeftElbow = { 0, 0, 0 }, RightElbow = { 0, 0, 0 },
+		Waist = { -30, 0, 0 },
+	}, true, true),
 
-	-- Ragdoll poses (Config/Tricks, ragdoll = true): held while flying limp, no bike, so the offset
+	-- Ragdoll poses (Config/Abilities, ragdoll set): held while flying limp, no bike, so the offset
 	-- is unused. Shoulders: x raises the arm forwards/overhead, z swings it out to the side (left
 	-- negative, right positive); hips the same for the legs.
 	RagSuperman = pose(CFrame.new(), { -- flying: arms straight out past the head, legs straight back

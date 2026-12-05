@@ -64,7 +64,7 @@ end
 -- Stopped on the bike: waiting at the top of the ramp, or barely moving and not pedalling or
 -- crouching for a hop. The rider puts a foot down (Config/Poses Stand).
 function BikeController.standing(): boolean
-	if not ride or ride.charge then
+	if not ride or ride.charge or State.run.groundPose then -- groundPose: the wheelie (Controllers/Wheelie)
 		return false
 	end
 	if State.phase == "Ready" then

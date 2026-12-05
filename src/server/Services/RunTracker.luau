@@ -12,6 +12,7 @@ local ImpactFx = require(Shared.Config.ImpactFx)
 local InjuryModel = require(Shared.Logic.InjuryModel)
 local ImpactRules = require(Shared.Logic.ImpactRules)
 local TrickScore = require(Shared.Logic.TrickScore)
+local Abilities = require(Shared.Logic.Abilities)
 local Progression = require(Shared.Logic.Progression)
 local Ragdoll = require(Shared.Logic.Ragdoll)
 local Location = require(Shared.Logic.Location)
@@ -49,8 +50,9 @@ local function newRun(player)
 	}
 end
 
--- kind = only accept tricks of this kind (ragdoll poses are grabs).
-local function validTricks(list, kind)
+-- set = the list's ability set: "bike" (the flips and the bike abilities) or "ragdoll" (the ragdoll
+-- poses). Ability tricks only count once the player owns that ability (Logic/Abilities).
+local function validTricks(list, set, profile)
 	local tricks = {}
 	if type(list) ~= "table" then
 		return tricks
@@ -60,7 +62,9 @@ local function validTricks(list, kind)
 			break
 		end
 		local def = type(id) == "string" and TrickScore.def(id)
-		if def and (kind == nil or def.kind == kind) then
+		local ability = def and Abilities.def(id)
+		local fits = if ability then ability.set == set and Abilities.owns(profile, id) else set == "bike"
+		if def and fits then
 			table.insert(tricks, id)
 		end
 	end
@@ -121,7 +125,7 @@ local function finish(player, ragdollTricks)
 		end)
 		return
 	end
-	run.ragdollTricks = validTricks(ragdollTricks, "grab")
+	run.ragdollTricks = validTricks(ragdollTricks, "ragdoll", DataService.get(player))
 	run.phase = "Payout"
 	run.sheet = buildSheet(player, run)
 	Net.event("PayoutReady"):FireClient(player, run.sheet)
@@ -133,7 +137,7 @@ local function onBail(player, trickIds, maxSpeed)
 		return
 	end
 	run.phase = "Ragdoll"
-	run.tricks = validTricks(trickIds)
+	run.tricks = validTricks(trickIds, "bike", DataService.get(player))
 	run.maxSpeed = if type(maxSpeed) == "number" then math.clamp(maxSpeed, 0, Bike.MaxSpeed * 2) else 0
 	run.bailPos = corePosition(player)
 	local stats = Progression.stats(DataService.get(player), os.time())

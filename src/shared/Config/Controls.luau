@@ -3,17 +3,23 @@
 -- touch = show an on-screen button on phones. rule = the Logic/Location rule that turns the action
 -- on (Hop and Bail share a button: Hop in the lobby, Bail on the ramps). airOnly = the key is only
 -- taken in the air, so on the ground it still reaches shop prompts (E).
+-- keys[1] = the PC key and keys[2] = the gamepad button shown in Settings > Controls.
 return {
 	actions = {
 		{ name = "Hop", keys = { Enum.KeyCode.Space, Enum.KeyCode.ButtonA }, touch = true, nameKey = "ACT_HOP", rule = "hop" },
 		{ name = "Bail", keys = { Enum.KeyCode.Space, Enum.KeyCode.ButtonA }, touch = true, nameKey = "ACT_BAIL", rule = "bail" },
 		{ name = "Boost", keys = { Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonR2 }, touch = true, nameKey = "ACT_BOOST", rule = "gear" },
 		{ name = "Explode", keys = { Enum.KeyCode.X, Enum.KeyCode.ButtonY }, touch = true, nameKey = "ACT_EXPLODE", rule = "gear" },
-		{ name = "Tailwhip", keys = { Enum.KeyCode.Q, Enum.KeyCode.ButtonL1 }, touch = true, nameKey = "ACT_TAILWHIP", rule = "tricks", airOnly = true },
-		{ name = "Barspin", keys = { Enum.KeyCode.E, Enum.KeyCode.ButtonR1 }, touch = true, nameKey = "ACT_BARSPIN", rule = "tricks", airOnly = true },
-		{ name = "PoseSuperman", keys = { Enum.KeyCode.R, Enum.KeyCode.ButtonX }, touch = true, nameKey = "ACT_SUPERMAN", rule = "tricks", airOnly = true },
-		{ name = "PoseLazyboy", keys = { Enum.KeyCode.F, Enum.KeyCode.ButtonB }, touch = true, nameKey = "ACT_LAZYBOY", rule = "tricks", airOnly = true },
-		{ name = "PoseCanCan", keys = { Enum.KeyCode.G, Enum.KeyCode.DPadUp }, touch = true, nameKey = "ACT_CANCAN", rule = "tricks", airOnly = true },
+		-- Abilities (workstream 3): the three ability slots (Config/Abilities, Controllers/AbilityController).
+		-- ability = the slot the key uses; swap = the slot the key cycles through your abilities.
+		-- No touch buttons: on phones the HUD ability bar's slots and arrow tabs are the buttons
+		-- (UI/AbilityBar). E is left free for the lobby shop prompts.
+		{ name = "Ability1", ability = 1, keys = { Enum.KeyCode.Q, Enum.KeyCode.ButtonX }, nameKey = "ACT_ABILITY_1", rule = "tricks" },
+		{ name = "Ability2", ability = 2, keys = { Enum.KeyCode.R, Enum.KeyCode.ButtonB }, nameKey = "ACT_ABILITY_2", rule = "tricks" },
+		{ name = "Ability3", ability = 3, keys = { Enum.KeyCode.F, Enum.KeyCode.ButtonL1 }, nameKey = "ACT_ABILITY_3", rule = "tricks" },
+		{ name = "AbilitySwap1", swap = 1, keys = { Enum.KeyCode.One, Enum.KeyCode.DPadLeft }, nameKey = "ACT_SWAP_1", rule = "tricks" },
+		{ name = "AbilitySwap2", swap = 2, keys = { Enum.KeyCode.Two, Enum.KeyCode.DPadUp }, nameKey = "ACT_SWAP_2", rule = "tricks" },
+		{ name = "AbilitySwap3", swap = 3, keys = { Enum.KeyCode.Three, Enum.KeyCode.DPadRight }, nameKey = "ACT_SWAP_3", rule = "tricks" },
 	},
 	-- Shown in Settings > Controls. pc/console/touch are display labels.
 	stick = {
