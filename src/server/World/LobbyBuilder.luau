@@ -1,5 +1,7 @@
 -- Builds the Lobby from Config/Lobby: the floating chipboard deck with its rim, railings and
--- underside, the title sign, the shop stalls, the leaderboards, the AFK corner and the obby course.
+-- underside, the title sign, the shop stalls, the leaderboards, the AFK corner, the fountain with
+-- the daily event's countdown sign (World/FountainBuilder; Services/EventService also adds it to a
+-- lobby baked before it existed) and the obby course.
 -- What other services need is left on the model: shop prompts carry Window/Tab attributes
 -- (client), boards carry Board, the AFK rug is named AfkZone, and the model has ObbyLowestY and
 -- ObbyFinish (the finish line part).
@@ -16,6 +18,7 @@ local Localize = require(Shared.Services.Localize)
 local Build = require(script.Parent.Build)
 local RampKit = require(script.Parent.RampKit)
 local ZFight = require(script.Parent.ZFight)
+local FountainBuilder = require(script.Parent.FountainBuilder)
 
 local LobbyBuilder = {}
 
@@ -276,6 +279,7 @@ function LobbyBuilder.build(parent)
 	buildStalls(model)
 	buildBoards(model)
 	buildAfk(model)
+	FountainBuilder.ensure(model) -- the fountain and event countdown sign in the middle (Config/Event)
 	local finish = buildObby(model)
 	local link = Instance.new("ObjectValue")
 	link.Name = "ObbyFinish"

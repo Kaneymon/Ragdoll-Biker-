@@ -13,6 +13,8 @@ return {
 		-- workstream 8: AFK zone, server buffs
 		"AfkEarned", -- server -> client: AFK cash since the last popup (amount, cash per second now)
 		"ServerBuffGifted", -- server -> all clients: someone bought a server buff (userId, displayName, storeItemId)
+		-- Workstream 7 (daily event, Services/EventService)
+		"EventResults", -- server -> client: final standings and this player's prize (results table)
 	},
 	Functions = {
 		"GetProfile",
@@ -25,5 +27,8 @@ return {
 		"TogglePass", -- switch an owned gamepass on/off
 		"Travel", -- go to the Lobby or your Ramp (Logic/Location)
 		"EquipAbility", -- (set, slot, abilityId or "") put an owned ability in a slot (workstream 3)
+		-- Workstream 7 (daily event, Services/EventService)
+		"EventJoin", -- answer the call to join: () -> ok, noteKey
+		"EventDebugStart", -- test mode only: start an event now: () -> ok, noteKey
 	},
 }

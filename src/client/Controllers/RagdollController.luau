@@ -9,6 +9,7 @@ local Bike = require(Shared.Config.Bike)
 local Ragdoll = require(Shared.Logic.Ragdoll)
 local BikeWreck = require(Shared.Logic.BikeWreck)
 local MapGeometry = require(Shared.Logic.MapGeometry)
+local EventRules = require(Shared.Logic.EventRules)
 local RiderPose = require(Shared.Logic.RiderPose)
 local SpeedCurve = require(Shared.Logic.SpeedCurve)
 local Net = require(Shared.Net)
@@ -69,7 +70,7 @@ function RagdollController.bail(reason: string, extraVelocity: Vector3?)
 	end
 	Ragdoll.setVelocity(character, bailVelocity(ride, extraVelocity, reason))
 
-	local floorY = MapGeometry.floorY(MapGeometry.def(State.profile.maps.selected))
+	local floorY = MapGeometry.floorY(EventRules.mapFor(State.profile, State.location())) -- (the event arena at the event)
 	active = { character = character, core = Ragdoll.core(character), rest = 0, time = 0, floorY = floorY }
 	State.setPhase("Ragdoll")
 	Players.LocalPlayer:SetAttribute("BailReason", reason)

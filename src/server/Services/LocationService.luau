@@ -1,13 +1,15 @@
 -- Where each player is (Logic/Location): everyone starts riding round the Lobby, PLAY takes them to
 -- their map's ramp and the LOBBY button brings them back. Moving somewhere respawns the character
--- there, on a bike (BikeService).
+-- there, on a bike (BikeService). Only Services/EventService sends players to the Event arena.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local Lobby = require(Shared.Config.Lobby)
 local Bike = require(Shared.Config.Bike)
+local Event = require(Shared.Config.Event)
 local Location = require(Shared.Logic.Location)
+local EventRules = require(Shared.Logic.EventRules)
 local Net = require(Shared.Net)
 local Signal = require(Shared.Util.Signal)
 local WorldService = require(script.Parent.WorldService)
@@ -26,18 +28,24 @@ function LocationService.travel(player, location)
 	player:LoadCharacter()
 end
 
--- A random spot near the middle of the deck, facing the ramps.
+-- A random spot in a ring round the fountain in the middle of the deck (Config/Event fountain
+-- spawn), facing the ramps.
 local function lobbySpawn()
 	local a = rng:NextNumber(0, 2 * math.pi)
-	local at = Lobby.centre + Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(0, Lobby.spawnRadius) + Vector3.yAxis * Bike.Hover
+	local ring = Event.fountain.spawn
+	local at = Lobby.centre + Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(ring.from, ring.to) + Vector3.yAxis * Bike.Hover
 	return CFrame.lookAt(at, at + Vector3.zAxis)
 end
 
--- Where a rider's bike starts: up their own ramp lane (slot = their lane slot, LaneService), or
--- the middle of the lobby.
+-- Where a rider's bike starts: up their own ramp lane (slot = their lane slot, LaneService), up
+-- their lane on the event arena (everyone at the same fair height on a plain lane, Config/Event),
+-- or round the middle of the lobby.
 function LocationService.rideStart(player, profile, slot)
-	if Location.of(player) == Location.LOBBY then
+	local location = Location.of(player)
+	if location == Location.LOBBY then
 		return lobbySpawn()
+	elseif location == Location.EVENT then
+		return WorldService.spawnCFrame(EventRules.arena(), Event.fair.rampLevel, slot)
 	end
 	return WorldService.spawnCFrame(profile.maps.selected, profile.rampLevel, slot, profile.lane)
 end

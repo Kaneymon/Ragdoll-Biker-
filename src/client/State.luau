@@ -10,6 +10,7 @@ local InjuryModel = require(Shared.Logic.InjuryModel)
 local TrickScore = require(Shared.Logic.TrickScore)
 local Tricks = require(Shared.Config.Tricks)
 local Location = require(Shared.Logic.Location)
+local EventRules = require(Shared.Logic.EventRules)
 
 local State = {
 	-- Phases: Loading, Ready (on bike, not moving), Riding, Air, Ragdoll, Resting, Payout
@@ -86,9 +87,10 @@ function State.isRiding()
 	return State.phase == "Riding" or State.phase == "Air"
 end
 
--- Upgrade stats plus whatever Robux passes / power-ups are running right now.
+-- Upgrade stats plus whatever Robux passes / power-ups are running right now (at the daily
+-- event: everyone's fixed fair stats instead, Logic/EventRules).
 function State.refreshStats()
-	State.stats = Progression.stats(State.profile, workspace:GetServerTimeNow())
+	State.stats = EventRules.stats(State.profile, workspace:GetServerTimeNow(), State.location())
 	State.StatsChanged:Fire(State.stats)
 end
 

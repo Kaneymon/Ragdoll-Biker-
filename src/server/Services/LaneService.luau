@@ -27,7 +27,7 @@ local NARROW_WARNING = 24 -- warn in the output when a slot is narrower than thi
 local slotCount = Lanes.slots()
 local owners = {} -- slot -> player
 local slotOf = {} -- player -> slot
-local maps = {} -- map id -> { def, g, folder, models = {player -> Model}, built = {player -> signature} }
+local maps = {} -- map id -> { def, g, fair, folder, models = {player -> Model}, built = {player -> signature} }
 local mapOrder = {} -- map ids in the order they were added
 
 local function lanesFolder()
@@ -67,6 +67,12 @@ function LaneService.slot(player): number
 	return slot
 end
 
+-- The ramp upgrades a player's lane on this map is built from: none on a fair map (the daily
+-- event's arena), where every lane is the plain standard one.
+local function upgradesOn(entry, profile)
+	return if entry.fair then nil else profile.lane
+end
+
 -- The player's lane on a map (Logic/MapGeometry.lane), built or not.
 function LaneService.lane(player, mapId)
 	local entry = maps[mapId]
@@ -74,16 +80,17 @@ function LaneService.lane(player, mapId)
 	if not entry or not profile then
 		return nil
 	end
-	return MapGeometry.lane(entry.g, LaneService.slot(player), slotCount, profile.lane)
+	return MapGeometry.lane(entry.g, LaneService.slot(player), slotCount, upgradesOn(entry, profile))
 end
 
 -- Builds the player's lane on one map if it's missing or out of date. No yields.
 local function buildOn(entry, player, profile)
-	local signature = Lanes.signature(profile.lane)
+	local upgrades = upgradesOn(entry, profile)
+	local signature = Lanes.signature(upgrades)
 	if entry.built[player] == signature or not present(player) then
 		return
 	end
-	local lane = MapGeometry.lane(entry.g, LaneService.slot(player), slotCount, profile.lane)
+	local lane = MapGeometry.lane(entry.g, LaneService.slot(player), slotCount, upgrades)
 	local model = LaneBuilder.build(entry.def, entry.g, lane)
 	model:SetAttribute("OwnerId", player.UserId)
 	model:SetAttribute("Signature", signature)
@@ -126,8 +133,9 @@ local function ensureAll(player)
 end
 
 -- Adds lanes to a map (a Config/Maps entry, or a copy of one with its own id and origin). Builds
--- every present player's lane there. Returns the folder its lanes go in.
-function LaneService.addMap(def)
+-- every present player's lane there. Returns the folder its lanes go in. fair = every lane there is
+-- the plain standard lane whatever its owner's upgrades (the daily event's arena).
+function LaneService.addMap(def, fair: boolean?)
 	local existing = maps[def.id]
 	if existing then
 		return existing.folder
@@ -135,7 +143,7 @@ function LaneService.addMap(def)
 	local folder = lanesFolder():FindFirstChild(def.id) or Instance.new("Folder")
 	folder.Name = def.id
 	folder.Parent = lanesFolder()
-	maps[def.id] = { def = def, g = MapGeometry.get(def), folder = folder, models = {}, built = {} }
+	maps[def.id] = { def = def, g = MapGeometry.get(def), fair = fair == true, folder = folder, models = {}, built = {} }
 	table.insert(mapOrder, def.id)
 	for player in slotOf do
 		local profile = DataService.get(player)

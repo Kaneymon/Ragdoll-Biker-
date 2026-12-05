@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local P = require(Shared.Config.Palette)
 local Store = require(Shared.Config.Store)
+local Location = require(Shared.Logic.Location)
 local Localize = require(Shared.Services.Localize)
 local Sfx = require(Shared.Services.Sfx)
 local State = require(script.Parent.Parent.State)
@@ -70,6 +71,9 @@ function OfferPopup.create(windows)
 	UiKit.button({ key = "BTN_PLAY", color = P.Sky, style = "Heading", Size = UDim2.new(0.4, 0, 0, 62), Position = UDim2.new(0.71, 0, 0, 332), AnchorPoint = Vector2.new(0.5, 0.5), Parent = root, onClick = hide })
 
 	State.CashedOut:Connect(function()
+		if State.location() == Location.EVENT then
+			return -- Workstream 7: no offers between daily event runs
+		end
 		local connection
 		connection = State.PhaseChanged:Connect(function(phase)
 			if phase == "Ready" then

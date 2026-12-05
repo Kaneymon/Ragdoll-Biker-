@@ -1,6 +1,8 @@
 -- One run per life: Riding -> Ragdoll -> Payout -> cash out (respawn).
 -- The server re-scores tricks and impacts itself; the client only reports what happened.
 -- Rides that don't pay (riding round the lobby, Logic/Location) end back in the lobby's middle.
+-- Score-only rides (the daily event, Logic/Location scoreOnly) build the same sheet with the
+-- event's fair stats (Logic/EventRules), pay nothing, and fire Scored for Services/EventService.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -17,14 +19,17 @@ local Progression = require(Shared.Logic.Progression)
 local Ragdoll = require(Shared.Logic.Ragdoll)
 local SpeedCurve = require(Shared.Logic.SpeedCurve)
 local Location = require(Shared.Logic.Location)
+local EventRules = require(Shared.Logic.EventRules)
 local Net = require(Shared.Net)
+local Signal = require(Shared.Util.Signal)
 local DataService = require(script.Parent.DataService)
 local GearService = require(script.Parent.GearService)
 local BikeService = require(script.Parent.BikeService)
 local ShopService = require(script.Parent.ShopService)
 local LocationService = require(script.Parent.LocationService)
 
-local RunTracker = {}
+-- Scored(player, sheet, bailedAt): a score-only run's sheet is ready (bailedAt = os.clock() at the bail)
+local RunTracker = { Scored = Signal.new() }
 
 local MAX_IMPACTS_PER_BATCH = 40
 -- Sanity caps on client speeds. Clients report virtual speeds (Logic/SpeedCurve), so the caps are the
@@ -78,8 +83,9 @@ end
 
 local function buildSheet(player, run)
 	local profile = DataService.get(player)
-	local stats = Progression.stats(profile, os.time())
-	local map = Progression.map(profile.maps.selected)
+	local location = Location.of(player)
+	local stats = EventRules.stats(profile, os.time(), location) -- fair stats at the daily event
+	local map = EventRules.mapFor(profile, location)
 	local multiplier = TrickScore.multiplier(run.tricks, stats.trickBonus, run.ragdollTricks, TrickScore.bonusMult(stats, run.trickBonusMult))
 	local summary = InjuryModel.summary(run.report, multiplier, map.payoutMult)
 	local limbs = 0
@@ -113,6 +119,7 @@ local function buildSheet(player, run)
 		maxSpeed = run.maxSpeed,
 		distance = if finalPos and run.bailPos then (finalPos - run.bailPos).Magnitude else 0,
 		fall = if finalPos and run.startPos then math.max(0, run.startPos.Y - finalPos.Y) else 0,
+		event = Location.rules(location).scoreOnly == true or nil, -- a daily event score, not money
 	}
 end
 
@@ -134,6 +141,9 @@ local function finish(player, ragdollTricks)
 	run.phase = "Payout"
 	run.sheet = buildSheet(player, run)
 	Net.event("PayoutReady"):FireClient(player, run.sheet)
+	if run.sheet.event then
+		RunTracker.Scored:Fire(player, run.sheet, run.bailedAt)
+	end
 end
 
 local function onBail(player, trickIds, maxSpeed)
@@ -145,7 +155,8 @@ local function onBail(player, trickIds, maxSpeed)
 	run.tricks = validTricks(trickIds, "bike", DataService.get(player))
 	run.maxSpeed = if type(maxSpeed) == "number" and maxSpeed == maxSpeed then math.clamp(maxSpeed, 0, MAX_RUN_SPEED) else 0
 	run.bailPos = corePosition(player)
-	local stats = Progression.stats(DataService.get(player), os.time())
+	run.bailedAt = os.clock()
+	local stats = EventRules.stats(DataService.get(player), os.time(), Location.of(player))
 	run.bonesPerHit = stats.bonesPerHit
 	run.endlessBones = stats.endlessBones
 	run.trickBonusMult = stats.trickBonusMult -- the 2x Trick Multiplier server buff as it was for the tricks
@@ -233,13 +244,17 @@ local function recordStats(profile, sheet)
 	s.bestTricks = math.max(s.bestTricks, sheet.tricks)
 end
 
-local function onCashOut(player)
+-- Pays the sheet the player is looking at (once). Returns ok, total.
+local function settle(player)
 	local run = runs[player]
 	if not run or run.phase ~= "Payout" then
 		return false
 	end
 	run.phase = "Done"
 	local sheet = run.sheet
+	if sheet.event then -- daily event: the score was counted when the sheet was built; nothing is paid
+		return true, 0
+	end
 	local levelBefore, levelAfter
 	DataService.update(player, function(profile)
 		levelBefore = Progression.level(profile.totalEarned)
@@ -252,14 +267,25 @@ local function onCashOut(player)
 	if levelAfter and levelAfter > levelBefore then
 		Net.event("Notify"):FireClient(player, "NOTE_LEVEL_UP", levelAfter)
 	end
-	task.defer(player.LoadCharacter, player)
 	return true, sheet.total
 end
+
+local function onCashOut(player)
+	local ok, total = settle(player)
+	if ok then
+		task.defer(player.LoadCharacter, player)
+	end
+	return ok, total
+end
+
+-- Workstream 7: pays a payout sheet that's still open before the player is moved somewhere else
+-- (joining the daily event respawns them, which would drop it). Returns ok, total.
+RunTracker.settle = settle
 
 -- The 2x MONEY button: doubles the payout on the sheet the player is looking at (once per run).
 function RunTracker.doublePayout(player)
 	local run = runs[player]
-	if not run or run.phase ~= "Payout" or run.sheet.doubled then
+	if not run or run.phase ~= "Payout" or run.sheet.doubled or run.sheet.event then
 		return false
 	end
 	run.sheet.doubled = true

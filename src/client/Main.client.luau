@@ -38,5 +38,10 @@ require(UI.ShopPrompts).start(windows)
 require(UI.AbilityBar).create(windows) -- workstream 3: slot bar
 require(UI.BalanceBar).create() -- workstream 3: wheelie balance meter
 
+-- Workstream 7 (daily event): the replicated event clock, its sounds and its HUD / popups
+require(Controllers.EventWatch).start()
+require(Client.Feedback.EventAudio).start()
+require(UI.EventBoard).create(windows)
+
 -- Last: starts receiving the profile and the character's bike.
 require(Controllers.Session).start()

@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Progression = require(Shared.Logic.Progression)
 local Location = require(Shared.Logic.Location)
+local EventRules = require(Shared.Logic.EventRules)
 local MapGeometry = require(Shared.Logic.MapGeometry)
 local Ragdoll = require(Shared.Logic.Ragdoll)
 local BikeWreck = require(Shared.Logic.BikeWreck)
@@ -56,10 +57,12 @@ local function setGroup(player, group)
 	end
 end
 
--- Riders start on their own ramp lane (LaneService), built for their current upgrades first.
+-- Riders start on their own ramp lane (LaneService), built for their current upgrades first (at
+-- the daily event, their plain lane on the arena).
 local function spawnSlot(player, profile)
-	if Location.of(player) == Location.RAMP then
-		LaneService.ensure(player, profile.maps.selected)
+	local location = Location.of(player)
+	if location == Location.RAMP or location == Location.EVENT then
+		LaneService.ensure(player, EventRules.mapFor(profile, location).id)
 	end
 	return LaneService.slot(player)
 end
@@ -168,21 +171,22 @@ function BikeService.detach(player)
 	end
 	if character then
 		local profile = DataService.get(player)
-		Ragdoll.enable(character, Ragdoll.surface(Progression.stats(profile, os.time())))
+		Ragdoll.enable(character, Ragdoll.surface(EventRules.stats(profile, os.time(), Location.of(player))))
 	end
 end
 
 -- Ramp riders past their map's kicker line (the furthest lip of any lane's kicker) are "on the
--- slope" and collide with each other.
+-- slope" and collide with each other (event riders likewise on the arena).
 local function watchZones()
 	while true do
 		task.wait(ZONE_CHECK)
 		for _, player in Players:GetPlayers() do
 			local character = player.Character
 			local core = character and Ragdoll.core(character)
-			local profile = core and Location.of(player) == Location.RAMP and DataService.get(player)
+			local location = Location.of(player)
+			local profile = core and (location == Location.RAMP or location == Location.EVENT) and DataService.get(player)
 			if profile then
-				local lipZ = MapGeometry.get(MapGeometry.def(profile.maps.selected)).lipZ
+				local lipZ = MapGeometry.get(EventRules.mapFor(profile, location)).lipZ
 				setGroup(player, if core.Position.Z > lipZ then WorldService.SLOPE_GROUP else WorldService.RIDERS_GROUP)
 			end
 		end

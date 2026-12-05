@@ -22,6 +22,12 @@ return {
 		maxLeft = 2 * 60 * 60, -- buying again adds the buff's time on top of what's left, up to this many seconds
 		withOwn = "multiply", -- "multiply" = a 2x Money server buff on top of the 2x Money pass makes 4x; "max" = the bigger one wins
 	},
+	-- Workstream 7: power-ups that are only ever given as rewards (daily event prizes, Config/Event),
+	-- never sold or offered. They run like power-ups (profile.powerups, Progression.effects); the
+	-- giver sets the duration.
+	rewards = {
+		{ id = "event_2x_money", nameKey = "PW_EVENT_2X_MONEY", effects = { payoutMult = 2 } },
+	},
 	tabs = {
 		{
 			id = "passes",
