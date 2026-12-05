@@ -61,7 +61,12 @@ To keep progress in Studio tests, turn on Game Settings > Security > Enable Stud
 | Bunnyhop (lobby: hold to crouch, let go to pop) / Bail (ramps) | Space | A |
 | Boost | Left Shift | R2 |
 | Explode | X | Y |
-| Tailwhip / Barspin | Q / E | L1 / R1 |
-| Superman / Lazy Boy | R / F | X / B |
+| Trick slots 1 / 2 / 3 (hold) | Q / R / F | X / B / L1 |
+| Swap what's in slot 1 / 2 / 3 | 1 / 2 / 3 | D-pad left / up / right |
 
-Phones get on-screen buttons for every action.
+Phones get on-screen buttons for every action; the trick slots are the ability bar at the bottom of the screen.
+
+The three trick slots (`Config/Abilities`) hold one set of abilities on the bike and another while
+flying limp. A new player has the Wheelie (hold on the ground, keep the balance needle in the green)
+and the Tuck Flip; the rest (tailwhip, barspin, superman, can-can, lazy boy, ragdoll poses) unlock
+with in-game money at level gates in the Tricks window (EDIT on the bar).

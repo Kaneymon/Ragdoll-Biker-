@@ -1,4 +1,5 @@
--- In-game money purchases: bike parts, ramp, boosters, exploders, maps. Also equip/select/settings.
+-- In-game money purchases: bike parts, ramp, boosters, exploders, maps, abilities. Also
+-- equip/select/settings and the ability slots.
 -- Every price comes from Logic/Progression so the menus and the server always agree.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,6 +11,7 @@ local Template = require(Shared.Config.ProfileTemplate)
 local Economy = require(Shared.Config.Economy)
 local Injuries = require(Shared.Config.Injuries)
 local Store = require(Shared.Config.Store)
+local Abilities = require(Shared.Logic.Abilities)
 local Net = require(Shared.Net)
 local DataService = require(script.Parent.DataService)
 
@@ -158,6 +160,22 @@ local purchases = {
 			profile.maps.owned[id] = true
 		end)
 	end,
+
+	-- Abilities (workstream 3, Config/Abilities): unlocked once at a level gate, then put in a slot
+	-- (the first empty one of its set straight away).
+	ability = function(profile, id)
+		local def = Abilities.def(id)
+		if not def or Abilities.owns(profile, id) then
+			return "NOTE_ERROR"
+		end
+		if not Abilities.levelReached(profile, def) and not testing(buyer, profile) then
+			return "NOTE_NEED_LEVEL"
+		end
+		return charge(profile, def.price, function()
+			profile.abilities.owned[id] = true
+			Abilities.autoEquip(profile, def)
+		end)
+	end,
 }
 
 local function onPurchase(player, kind, id)
@@ -203,6 +221,22 @@ local function onSelectMap(player, id)
 	profile.maps.selected = id
 	DataService.push(player)
 	ShopService.LoadoutChanged:Fire(player)
+	return true
+end
+
+-- Put an owned ability in one of a set's slots ("" empties it); it leaves any other slot it was in.
+-- Abilities swap at any time, so this never respawns the rider (workstream 3).
+local function onEquipAbility(player, set, slot, id)
+	local profile = DataService.get(player)
+	if not profile or type(set) ~= "string" then
+		return false
+	end
+	local slots = Abilities.place(profile, set, Abilities.slots(profile, set), slot, id)
+	if not slots then
+		return false
+	end
+	profile.abilities[set] = slots
+	DataService.push(player)
 	return true
 end
 
@@ -255,6 +289,7 @@ function ShopService.start()
 	Net.func("Equip").OnServerInvoke = onEquip
 	Net.func("SelectMap").OnServerInvoke = onSelectMap
 	Net.func("SetSetting").OnServerInvoke = onSetSetting
+	Net.func("EquipAbility").OnServerInvoke = onEquipAbility
 end
 
 return ShopService

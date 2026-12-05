@@ -13,6 +13,7 @@ Localize.init()
 for _, name in { "Input", "BikeController", "TrickController", "RagdollController", "DamageDetector", "WreckDetector", "GearController", "HazardController", "CameraController", "RobuxEffects", "SlowMo", "MapAmbience", "SpaceHazards", "BoosterSpin" } do
 	require(Controllers[name]).start()
 end
+require(Controllers.AbilityController).start() -- workstream 3: ability slots (and the wheelie)
 require(Client.Feedback.Feedback).start()
 
 local windows = {
@@ -21,11 +22,14 @@ local windows = {
 	settings = require(UI.SettingsWindow).create(),
 	garage = require(UI.GarageWindow).create(),
 }
+windows.abilities = require(UI.AbilitiesWindow).create() -- workstream 3: the Tricks window
 require(UI.Hud).create(windows)
 require(UI.PayoutSheet).create()
 require(UI.OfferPopup).create(windows)
 require(UI.GravitySlider).create()
 require(UI.ShopPrompts).start(windows)
+require(UI.AbilityBar).create(windows) -- workstream 3: slot bar
+require(UI.BalanceBar).create() -- workstream 3: wheelie balance meter
 
 -- Last: starts receiving the profile and the character's bike.
 require(Controllers.Session).start()

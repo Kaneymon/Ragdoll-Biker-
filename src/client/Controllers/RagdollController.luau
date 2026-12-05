@@ -26,11 +26,12 @@ local function flat(v)
 	return if f.Magnitude > 1e-3 then f.Unit else Vector3.zero
 end
 
-local function bailVelocity(ride)
+local function bailVelocity(ride, reason)
 	if not ride then
 		return Vector3.zero
 	end
-	local force = State.stats.bailForce
+	-- looping out of a wheelie (Controllers/Wheelie) falls off the back, it isn't a jump
+	local force = if reason == "loopout" then 0 else State.stats.bailForce
 	local look = ride.chassis.CFrame.LookVector
 	-- Hitting something stops the bike, not the rider: keep the speed the bike had before the hit.
 	local velocity = ride.chassis.AssemblyLinearVelocity
@@ -59,7 +60,7 @@ function RagdollController.bail(reason: string, extraVelocity: Vector3?)
 	if humanoid then
 		humanoid:ChangeState(Enum.HumanoidStateType.Physics)
 	end
-	Ragdoll.setVelocity(character, bailVelocity(ride) + (extraVelocity or Vector3.zero))
+	Ragdoll.setVelocity(character, bailVelocity(ride, reason) + (extraVelocity or Vector3.zero))
 
 	local floorY = MapGeometry.floorY(MapGeometry.def(State.profile.maps.selected))
 	active = { character = character, core = Ragdoll.core(character), rest = 0, time = 0, floorY = floorY }
@@ -217,7 +218,12 @@ local function posedSpin(dt)
 	end
 	local move = Input.move()
 	local rate = State.stats.spinSpeed * Bike.Glide.PosedSpin * State.run.posedSpin
-	local pitch = turnAxis("pitch", stickDir(move.Z), Bike.AirSpin.Pitch * rate, dt)
+	-- flips (the tuck flip, Config/Abilities flip) keep rolling their own way with no stick input
+	local roll = stickDir(move.Z)
+	if roll == 0 then
+		roll = State.run.posedFlip or 0
+	end
+	local pitch = turnAxis("pitch", roll, Bike.AirSpin.Pitch * rate, dt)
 	local yaw = turnAxis("yaw", stickDir(move.X), Bike.AirSpin.Yaw * rate, dt)
 	-- W (move.Z < 0) turns round -right: the head goes the way the chest faces, a forward roll.
 	-- With no turn going the spin is zero, so the body holds still.

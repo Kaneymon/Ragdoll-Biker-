@@ -17,7 +17,8 @@ local Joints = require(script.Parent.Joints)
 
 local RiderPose = {}
 
--- character -> { target, weld, r6, fit, current = { [jointName] = CFrame }, joints = cache, limbs = { limb } }
+-- character -> { target, weld, r6, fit, current = { [jointName] = CFrame }, joints = cache, limbs = { limb },
+--   seatC0 = the seat weld's blended C0 before any tilt, tilt = see RiderPose.tilt }
 local tracked = {}
 
 -- Reach points. Arms: chain = R15 IK chain. Legs: hip/knee/ankle joints and the foot part.
@@ -250,6 +251,16 @@ function RiderPose.blend(character, poseName)
 	end
 end
 
+-- Turns the rider with the bike's frame while it tips up off the ground (the wheelie,
+-- Controllers/Wheelie): tilt = a chassis-space CFrame put on top of the seat, nil = none.
+-- Applied straight away each frame, not blended (the caller smooths it).
+function RiderPose.tilt(character, tilt: CFrame?)
+	local state = tracked[character]
+	if state then
+		state.tilt = tilt
+	end
+end
+
 -- Stop posing (e.g. when the rider bails and goes limp).
 function RiderPose.release(character)
 	local state = tracked[character]
@@ -383,7 +394,8 @@ local function step(dt)
 			end
 		end
 		if state.weld and state.weld.Parent then
-			state.weld.C0 = state.weld.C0:Lerp(RiderPose.seat(state.target, state.fit), alpha)
+			state.seatC0 = (state.seatC0 or state.weld.C0):Lerp(RiderPose.seat(state.target, state.fit), alpha)
+			state.weld.C0 = if state.tilt then state.tilt * state.seatC0 else state.seatC0
 		end
 	end
 end
