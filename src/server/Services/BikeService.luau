@@ -15,6 +15,7 @@ local Ragdoll = require(Shared.Logic.Ragdoll)
 local BikeWreck = require(Shared.Logic.BikeWreck)
 local RiderPose = require(Shared.Logic.RiderPose)
 local StarterHandling = require(Shared.Logic.StarterHandling)
+local TutorialRules = require(Shared.Logic.TutorialRules)
 local DataService = require(script.Parent.DataService)
 local WorldService = require(script.Parent.WorldService)
 local LocationService = require(script.Parent.LocationService)
@@ -67,13 +68,14 @@ local function spawnSlot(player, profile)
 	return LaneService.slot(player)
 end
 
-local function gearFor(profile, rules)
+local function gearFor(profile, rules, location)
 	local _, booster = Progression.equippedBooster(profile)
 	return {
 		paint = Progression.equippedCosmetic(profile, "paints"),
 		trail = Progression.equippedCosmetic(profile, "trails"),
 		booster = if rules.gear then booster else nil,
-		template = StarterHandling.template(profile.bike), -- busted starter bike until it's repaired
+		-- busted starter bike until it's repaired (the tutorial lends a repaired one, Logic/TutorialRules)
+		template = StarterHandling.template(TutorialRules.bikeLevels(profile, location)),
 	}
 end
 
@@ -97,14 +99,15 @@ local function mount(player, character)
 	if not profile or not character.Parent or player.Character ~= character then
 		return
 	end
-	local rules = Location.rules(Location.of(player))
+	local location = Location.of(player)
+	local rules = Location.rules(location)
 	setGroup(player, if rules.bump then WorldService.SLOPE_GROUP else WorldService.RIDERS_GROUP)
 	humanoid.BreakJointsOnDeath = false
 	humanoid.RequiresNeck = false
 	Ragdoll.setup(character)
 
 	BikeService.remove(player)
-	local bike = BikeBuilder.build(gearFor(profile, rules))
+	local bike = BikeBuilder.build(gearFor(profile, rules, location))
 	bike.Name = "Bike_" .. player.UserId
 	local start = LocationService.rideStart(player, profile, spawnSlot(player, profile))
 	-- StreamingEnabled: load the ground round the start before the rider is put there

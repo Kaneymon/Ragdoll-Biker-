@@ -6,6 +6,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Net = require(Shared.Net)
 local RiderPose = require(Shared.Logic.RiderPose)
 local InjuryModel = require(Shared.Logic.InjuryModel)
+local Location = require(Shared.Logic.Location)
 local State = require(script.Parent.Parent.State)
 local BikeController = require(script.Parent.BikeController)
 local Input = require(script.Parent.Input)
@@ -88,6 +89,13 @@ function Session.start()
 	end)
 	State.setProfile(Net.func("GetProfile"):InvokeServer())
 
+	-- moved without a respawn (a new player put on the tutorial hill, Services/LocationService.place):
+	-- the keys follow the new place's rules
+	player:GetAttributeChangedSignal(Location.ATTRIBUTE):Connect(function()
+		if State.character then
+			Input.setRules(State.rules())
+		end
+	end)
 	player.CharacterAdded:Connect(onCharacter)
 	if player.Character then
 		task.spawn(onCharacter, player.Character)

@@ -1,11 +1,12 @@
 -- Where a player is: riding round the Lobby (and its obby), riding their map's Ramp for a payout,
--- or riding the daily event's arena for a score (Event).
+-- riding the daily event's arena for a score (Event), or riding the new-player tutorial hill (Tutorial).
 -- The server (Services/LocationService) sets it as a player attribute; both sides read the riding
 -- rules from here.
 local Location = {
 	LOBBY = "Lobby",
 	RAMP = "Ramp",
 	EVENT = "Event", -- the daily event's arena (Services/EventService, Config/Event)
+	TUTORIAL = "Tutorial", -- the new-player tutorial hill (Services/TutorialService, Config/Tutorial)
 	ATTRIBUTE = "Location",
 }
 
@@ -14,13 +15,16 @@ local Location = {
 -- (and stopping for a while bails you), gear = boosters and exploders work, payout = the run is
 -- paid (else stopping after a crash sends you back to the lobby's middle), bump = riders collide
 -- with each other from the start (on the ramps they only do once they're past their kicker, see
--- BikeService)
+-- BikeService), tutorial = the tutorial hill (its run pays the fixed tutorial cash, once)
 local RULES = {
 	Lobby = { tricks = true, hop = true, bail = false, gear = false, payout = false, bump = true },
 	Ramp = { tricks = true, hop = false, bail = true, gear = true, payout = true, bump = false },
 	-- Workstream 7 (daily event): like a ramp, but no boosters or bombs (fair play), and the payout
 	-- is a score only (scoreOnly: never paid, Services/RunTracker and Services/EventService)
 	Event = { tricks = true, hop = false, bail = true, gear = false, payout = true, bump = false, scoreOnly = true },
+	-- The tutorial: like a ramp without boosters or bombs; the payout is the fixed tutorial cash
+	-- (Config/Tutorial, Services/RunTracker)
+	Tutorial = { tricks = true, hop = false, bail = true, gear = false, payout = true, bump = false, tutorial = true },
 }
 
 function Location.of(player)

@@ -6,6 +6,7 @@ local Maps = require(Config.Maps)
 local BikerItems = require(Config.BikerItems)
 local Location = require(script.Parent.Location)
 local Progression = require(script.Parent.Progression)
+local TutorialRules = require(script.Parent.TutorialRules)
 
 local EventRules = {}
 
@@ -85,11 +86,14 @@ function EventRules.fairProfile(profile)
 	return fair
 end
 
--- Progression.stats for where the player is: at the event everyone gets the same fair stats.
+-- Progression.stats for where the player is: at the event everyone gets the same fair stats, and on
+-- the tutorial hill every new player the same tutorial stats (Logic/TutorialRules).
 -- now = os.time() on the server, workspace:GetServerTimeNow() on the client.
 function EventRules.stats(profile, now, location)
 	if location == Location.EVENT then
 		return Progression.stats(EventRules.fairProfile(profile), now)
+	elseif location == Location.TUTORIAL then
+		return Progression.stats(TutorialRules.profile(profile), now)
 	end
 	return Progression.stats(profile, now)
 end

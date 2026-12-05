@@ -1,4 +1,4 @@
--- Slow motion (Config/ImpactFx). Three kinds; when two would overlap the stronger one wins:
+-- Slow motion (Config/ImpactFx). Four kinds; when two would overlap the stronger one wins:
 --   big    (SlowMo)       once per run, when the ragdoll beats your top speed, it looks one moment
 --                         down your flight path; if that ends in a hard hit, time slows until the
 --                         hit and for a few seconds after it, then speeds back up.
@@ -6,6 +6,8 @@
 --                         motion in the air or ragdolling, then a cooldown.
 --   cut    (SlowMoCut)    every hit of the body or the empty bike on the world cuts to half a
 --                         second of slow motion; after one, the next waits for more air time.
+--   tutorial (Config/Tutorial slowMo) the tutorial's kicker jump, from Controllers/Tutorial; ends
+--                         when the bike lands.
 -- Roblox has no time scale, so this slows the rider's own physics (simulated on this client):
 -- every assembly's velocity is scaled by the change and gravity by the scale squared
 -- (Controllers/RobuxEffects). Code that reads speeds divides by State.timeScale for real speeds.
@@ -30,11 +32,13 @@ local SlowMo = {}
 local S = ImpactFx.SlowMo
 local CUT = ImpactFx.SlowMoCut
 local BUTTON = ImpactFx.SlowMoButton
+local TUTORIAL = require(Shared.Config.Tutorial).slowMo
 -- spec = its tuning, rank = which wins (higher), phases = where it can run, limit = safety stop (s)
 local KINDS = {
 	big = { spec = S, rank = 3, phases = { Ragdoll = true }, limit = S.MaxTime },
 	button = { spec = BUTTON, rank = 2, phases = { Air = true, Ragdoll = true }, limit = BUTTON.Duration + 0.5 },
 	cut = { spec = CUT, rank = 1, phases = { Ragdoll = true }, limit = CUT.Duration + 0.5 },
+	tutorial = { spec = TUTORIAL, rank = 4, phases = { Air = true }, limit = TUTORIAL.Duration + 0.5 },
 }
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Include
@@ -274,6 +278,14 @@ function SlowMo.button(): boolean
 		return false
 	end
 	return start("button")
+end
+
+-- The tutorial's jump (Controllers/Tutorial): slow motion until the bike lands. Returns whether it started.
+function SlowMo.tutorial(): boolean
+	if not KINDS.tutorial.phases[State.phase] then
+		return false
+	end
+	return start("tutorial")
 end
 
 function SlowMo.start()

@@ -15,6 +15,8 @@ return {
 		"ServerBuffGifted", -- server -> all clients: someone bought a server buff (userId, displayName, storeItemId)
 		-- Workstream 7 (daily event, Services/EventService)
 		"EventResults", -- server -> client: final standings and this player's prize (results table)
+		-- Tutorial (Services/TutorialService)
+		"TutorialRestart", -- client -> server: missed the spin or crashed, back to the top of the hill
 	},
 	Functions = {
 		"GetProfile",
@@ -30,5 +32,7 @@ return {
 		-- Workstream 7 (daily event, Services/EventService)
 		"EventJoin", -- answer the call to join: () -> ok, noteKey
 		"EventDebugStart", -- test mode only: start an event now: () -> ok, noteKey
+		-- Tutorial (Services/TutorialService)
+		"TutorialFinish", -- GO on the last step (or Skip): () -> ok; marks it done and rides to the first map
 	},
 }

@@ -16,6 +16,7 @@ end
 require(Controllers.AbilityController).start() -- workstream 3: ability slots (and the wheelie)
 require(Controllers.SpeedCap).start() -- impact feel: speed soft cap on gravity
 require(Controllers.ImpactRecorder).start() -- workstream 2: records the hardest hit for the payout replay
+require(Controllers.Tutorial).start() -- the new-player tutorial's steps
 require(Client.Feedback.Feedback).start()
 
 local windows = {
@@ -42,6 +43,10 @@ require(UI.BalanceBar).create() -- workstream 3: wheelie balance meter
 require(Controllers.EventWatch).start()
 require(Client.Feedback.EventAudio).start()
 require(UI.EventBoard).create(windows)
+
+-- The new-player tutorial: prompts, and its sounds (after every other screen: it hides the HUD)
+require(UI.TutorialPrompts).create(windows)
+require(Client.Feedback.TutorialAudio).start()
 
 -- Last: starts receiving the profile and the character's bike.
 require(Controllers.Session).start()

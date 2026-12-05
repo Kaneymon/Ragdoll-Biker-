@@ -3,6 +3,7 @@
 -- Rides that don't pay (riding round the lobby, Logic/Location) end back in the lobby's middle.
 -- Score-only rides (the daily event, Logic/Location scoreOnly) build the same sheet with the
 -- event's fair stats (Logic/EventRules), pay nothing, and fire Scored for Services/EventService.
+-- The tutorial run (Logic/Location tutorial) pays the fixed tutorial cash (Config/Tutorial), once.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -11,6 +12,7 @@ local Bike = require(Shared.Config.Bike)
 local Economy = require(Shared.Config.Economy)
 local Tricks = require(Shared.Config.Tricks)
 local ImpactFx = require(Shared.Config.ImpactFx)
+local Tutorial = require(Shared.Config.Tutorial)
 local InjuryModel = require(Shared.Logic.InjuryModel)
 local ImpactRules = require(Shared.Logic.ImpactRules)
 local TrickScore = require(Shared.Logic.TrickScore)
@@ -98,7 +100,7 @@ local function buildSheet(player, run)
 	for _, id in run.report.injuryOrder do
 		table.insert(injuries, { id = id, count = run.report.injuries[id] })
 	end
-	return {
+	local sheet = {
 		bones = run.report.bones,
 		injuries = injuries,
 		bill = summary.bill,
@@ -121,6 +123,11 @@ local function buildSheet(player, run)
 		fall = if finalPos and run.startPos then math.max(0, run.startPos.Y - finalPos.Y) else 0,
 		event = Location.rules(location).scoreOnly == true or nil, -- a daily event score, not money
 	}
+	if Location.rules(location).tutorial then -- the tutorial run: the fixed starter cash, paid once
+		sheet.tutorial = true
+		sheet.total = if profile.tutorialPaid then 0 else Tutorial.cash
+	end
+	return sheet
 end
 
 local function finish(player, ragdollTricks)
@@ -258,6 +265,9 @@ local function settle(player)
 	local levelBefore, levelAfter
 	DataService.update(player, function(profile)
 		levelBefore = Progression.level(profile.totalEarned)
+		if sheet.tutorial then
+			profile.tutorialPaid = true
+		end
 		profile.money += sheet.total
 		profile.totalEarned += sheet.total
 		levelAfter = Progression.level(profile.totalEarned)
@@ -285,7 +295,7 @@ RunTracker.settle = settle
 -- The 2x MONEY button: doubles the payout on the sheet the player is looking at (once per run).
 function RunTracker.doublePayout(player)
 	local run = runs[player]
-	if not run or run.phase ~= "Payout" or run.sheet.doubled or run.sheet.event then
+	if not run or run.phase ~= "Payout" or run.sheet.doubled or run.sheet.event or run.sheet.tutorial then
 		return false
 	end
 	run.sheet.doubled = true

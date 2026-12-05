@@ -428,6 +428,21 @@ local Text = {
 	NOTE_EVENT_SCORE = "Event score +{1}",
 	NOTE_EVENT_BUSY = "An event is already on!",
 	NOTE_EVENT_DEBUG = "Event started (test mode)",
+	-- Tutorial (Config/Tutorial, UI/TutorialPrompts)
+	TUT_SPIN = "HOLD A OR D TO SPIN!",
+	TUT_SPIN_PAD = "HOLD THE STICK SIDEWAYS TO SPIN!",
+	TUT_SPIN_TOUCH = "HOLD THE STICK SIDEWAYS TO SPIN!",
+	TUT_LAND = "NICE SPIN! NOW LAND IT!",
+	TUT_BAIL = "PRESS SPACE TO BAIL!",
+	TUT_BAIL_PAD = "PRESS A TO BAIL!",
+	TUT_BAIL_TOUCH = "TAP BAIL TO BAIL!",
+	TUT_MISSED = "No spin! Back to the top...",
+	TUT_CRASHED = "Crashed! Back to the top...",
+	TUT_UPGRADE = "PICK AN UPGRADE!",
+	TUT_MAPS = "GO TO THE NEXT MAP!",
+	TUT_GO = "GO!",
+	TUT_SKIP = "Skip tutorial",
+	PAY_TUTORIAL = "STARTER CASH",
 }
 
 -- One name per bone: BONE_<id>

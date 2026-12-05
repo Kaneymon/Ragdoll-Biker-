@@ -131,19 +131,23 @@ local function show(sheet)
 	if order == 0 then
 		line(list, 1, "- " .. Localize.get("PAY_NONE"), "")
 	end
-	line(totals, 1, Localize.get("PAY_BILL"), Format.money(sheet.bill), "bill")
-	line(totals, 2, Localize.get("PAY_TRICKS"), "x" .. Format.mult(sheet.multiplier))
-	line(totals, 3, Localize.get("PAY_MAP"), "x" .. Format.mult(sheet.mapMult))
-	if (sheet.bonusMult or 1) > 1 then
-		line(totals, 4, Localize.get("PAY_BONUS"), "x" .. Format.mult(sheet.bonusMult))
-	end
-	if sheet.moneyMult > 1 then -- 2x Money pass / 2x MONEY button
-		line(totals, 5, Localize.get("PAY_MONEY_BONUS"), "x" .. Format.mult(sheet.moneyMult))
+	if sheet.tutorial then -- the tutorial run pays the fixed starter cash (Config/Tutorial)
+		line(totals, 1, Localize.get("PAY_TUTORIAL"), Format.money(sheet.total), "bill")
+	else
+		line(totals, 1, Localize.get("PAY_BILL"), Format.money(sheet.bill), "bill")
+		line(totals, 2, Localize.get("PAY_TRICKS"), "x" .. Format.mult(sheet.multiplier))
+		line(totals, 3, Localize.get("PAY_MAP"), "x" .. Format.mult(sheet.mapMult))
+		if (sheet.bonusMult or 1) > 1 then
+			line(totals, 4, Localize.get("PAY_BONUS"), "x" .. Format.mult(sheet.bonusMult))
+		end
+		if sheet.moneyMult > 1 then -- 2x Money pass / 2x MONEY button
+			line(totals, 5, Localize.get("PAY_MONEY_BONUS"), "x" .. Format.mult(sheet.moneyMult))
+		end
 	end
 	-- Workstream 7: a daily event run (sheet.event) is a score only: no doubling, and the green
 	-- button just starts the next run
 	line(totals, 6, Localize.get(if sheet.event then "PAY_EVENT_SCORE" else "PAY_TOTAL"), Format.money(sheet.total), "total")
-	doubleButton.Visible = not sheet.doubled and not sheet.event
+	doubleButton.Visible = not sheet.doubled and not sheet.event and not sheet.tutorial
 	UiKit.setText(doubleButton, if StoreWindow.isTesting() then "BTN_DOUBLE_FREE" else "BTN_DOUBLE", Economy.DoubleMoneyRobux)
 	UiKit.setText(cashButton, if sheet.event then "BTN_EVENT_NEXT" else "BTN_CASH_OUT")
 	cashButton:SetAttribute("Disabled", false)

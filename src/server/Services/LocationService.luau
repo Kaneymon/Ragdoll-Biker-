@@ -1,6 +1,7 @@
 -- Where each player is (Logic/Location): everyone starts riding round the Lobby, PLAY takes them to
 -- their map's ramp and the LOBBY button brings them back. Moving somewhere respawns the character
--- there, on a bike (BikeService). Only Services/EventService sends players to the Event arena.
+-- there, on a bike (BikeService). Only Services/EventService sends players to the Event arena, and
+-- only Services/TutorialService to (and out of) the tutorial hill.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -10,6 +11,7 @@ local Bike = require(Shared.Config.Bike)
 local Event = require(Shared.Config.Event)
 local Location = require(Shared.Logic.Location)
 local EventRules = require(Shared.Logic.EventRules)
+local TutorialRules = require(Shared.Logic.TutorialRules)
 local Net = require(Shared.Net)
 local Signal = require(Shared.Util.Signal)
 local WorldService = require(script.Parent.WorldService)
@@ -28,6 +30,13 @@ function LocationService.travel(player, location)
 	player:LoadCharacter()
 end
 
+-- Says where the player is without respawning them (a character that hasn't been put on its bike
+-- yet starts there; Services/TutorialService on join).
+function LocationService.place(player, location)
+	player:SetAttribute(Location.ATTRIBUTE, location)
+	LocationService.Moved:Fire(player, location)
+end
+
 -- A random spot in a ring round the fountain in the middle of the deck (Config/Event fountain
 -- spawn), facing the ramps.
 local function lobbySpawn()
@@ -39,20 +48,23 @@ end
 
 -- Where a rider's bike starts: up their own ramp lane (slot = their lane slot, LaneService), up
 -- their lane on the event arena (everyone at the same fair height on a plain lane, Config/Event),
--- or round the middle of the lobby.
+-- at the top of the tutorial hill (Config/Tutorial), or round the middle of the lobby.
 function LocationService.rideStart(player, profile, slot)
 	local location = Location.of(player)
 	if location == Location.LOBBY then
 		return lobbySpawn()
 	elseif location == Location.EVENT then
 		return WorldService.spawnCFrame(EventRules.arena(), Event.fair.rampLevel, slot)
+	elseif location == Location.TUTORIAL then
+		return TutorialRules.spawnCFrame(Bike.Hover, rng:NextNumber(-1, 1))
 	end
 	return WorldService.spawnCFrame(profile.maps.selected, profile.rampLevel, slot, profile.lane)
 end
 
 local function onTravel(player, location)
 	local now = os.clock()
-	if not CLIENT_DESTINATIONS[location] or now - (lastTravel[player] or 0) < TRAVEL_COOLDOWN then
+	-- the tutorial hill is only left through Services/TutorialService (GO / Skip)
+	if not CLIENT_DESTINATIONS[location] or Location.of(player) == Location.TUTORIAL or now - (lastTravel[player] or 0) < TRAVEL_COOLDOWN then
 		return false
 	end
 	lastTravel[player] = now
@@ -62,7 +74,10 @@ end
 
 function LocationService.start()
 	local function onPlayer(player)
-		player:SetAttribute(Location.ATTRIBUTE, Location.LOBBY)
+		-- (Services/TutorialService may already have placed a new player on the tutorial hill)
+		if player:GetAttribute(Location.ATTRIBUTE) == nil then
+			player:SetAttribute(Location.ATTRIBUTE, Location.LOBBY)
+		end
 	end
 	Players.PlayerAdded:Connect(onPlayer)
 	for _, player in Players:GetPlayers() do

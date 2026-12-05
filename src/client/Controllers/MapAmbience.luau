@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MapLighting = require(Shared.Config.MapLighting)
+local Tutorial = require(Shared.Config.Tutorial)
 local Location = require(Shared.Logic.Location)
 local EventRules = require(Shared.Logic.EventRules)
 local State = require(script.Parent.Parent.State)
@@ -190,6 +191,9 @@ end
 
 local function loadedMap()
 	local location = Location.of(Players.LocalPlayer)
+	if location == Location.TUTORIAL then
+		return Tutorial.lighting -- the tutorial hill (Config/Tutorial)
+	end
 	if (location ~= Location.RAMP and location ~= Location.EVENT) or not State.profile then
 		return ""
 	end

@@ -11,6 +11,7 @@ local MapGeometry = require(Shared.Logic.MapGeometry)
 local Localize = require(Shared.Services.Localize)
 local MapBuilder = require(script.Parent.Parent.World.MapBuilder)
 local LobbyBuilder = require(script.Parent.Parent.World.LobbyBuilder)
+local TutorialBuilder = require(script.Parent.Parent.World.TutorialBuilder)
 
 local WorldService = {}
 
@@ -35,8 +36,8 @@ local function setupCollisionGroups()
 	PhysicsService:CollisionGroupSetCollidable(WorldService.RIDERS_GROUP, WorldService.SLOPE_GROUP, false)
 end
 
--- Maps and the lobby already baked into the place are kept (so they can be hand-edited); missing
--- ones are built.
+-- Maps, the lobby and the tutorial hill already baked into the place are kept (so they can be
+-- hand-edited); missing ones are built. (To rebuild the tutorial hill, delete World.Tutorial.)
 local function buildMaps()
 	local world = folder("World")
 	for _, def in Maps.list do
@@ -46,6 +47,9 @@ local function buildMaps()
 	end
 	if not world:FindFirstChild("Lobby") then
 		LobbyBuilder.build(world)
+	end
+	if not world:FindFirstChild("Tutorial") then
+		TutorialBuilder.build(world)
 	end
 end
 

@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Ground = require(Shared.Logic.Ground)
 local StarterHandling = require(Shared.Logic.StarterHandling)
+local TutorialRules = require(Shared.Logic.TutorialRules)
 local Bike = require(Shared.Config.Bike)
 local SpeedCurve = require(Shared.Logic.SpeedCurve)
 local State = require(script.Parent.Parent.State)
@@ -26,6 +27,7 @@ local CRASH_MIN_SPEED = 70
 local TRUE_SPEED_RESPONSE = 12 -- how fast the measured speed follows (higher = jumpier)
 
 local ride = nil -- current bike context
+local held = false -- BikeController.setHeld: the bike waits at its start whatever the stick does
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Include
 
@@ -317,7 +319,7 @@ local function stepReady(dt)
 	chassis.AssemblyLinearVelocity = (ride.hold.Position - chassis.Position) * 10
 	chassis.AssemblyAngularVelocity = Vector3.zero
 	ride.align.CFrame = ride.hold.Rotation * stepLean(dt)
-	if Input.move().Z < -0.3 or ride.charge then
+	if not held and (Input.move().Z < -0.3 or ride.charge) then
 		State.setPhase("Riding")
 	end
 end
@@ -417,13 +419,20 @@ function BikeController.attach(bike: Model, isCurrent: () -> boolean): boolean
 		wheelRadius = bike:GetAttribute("WheelRadius") or Bike.WheelRadius,
 		wheelAngle = 0,
 		crankAngle = 0,
-		-- the busted starter bike's handling, from the repairs bought (Logic/StarterHandling)
-		handling = StarterHandling.new(State.profile and State.profile.bike),
+		-- the busted starter bike's handling, from the repairs bought (Logic/StarterHandling; the
+		-- tutorial lends a repaired bike, Logic/TutorialRules)
+		handling = StarterHandling.new(TutorialRules.bikeLevels(State.profile, State.location())),
 	}
 	ride.align.CFrame = chassis.CFrame.Rotation
 	ride.align.Enabled = true
 	State.setPhase("Ready")
 	return true
+end
+
+-- Keep the bike waiting at its start (Ready) even when the stick is pushed: the tutorial holds it
+-- while its menus are up (Controllers/Tutorial).
+function BikeController.setHeld(on: boolean)
+	held = on
 end
 
 -- Stop driving the bike (bail). Returns the old context so the rider can inherit its motion.
@@ -458,7 +467,7 @@ function BikeController.start()
 	-- a repair bought mid-ride (lobby) fixes the bike straight away
 	State.ProfileChanged:Connect(function(profile)
 		if ride then
-			StarterHandling.refresh(ride.handling, profile.bike)
+			StarterHandling.refresh(ride.handling, TutorialRules.bikeLevels(profile, State.location()))
 		end
 	end)
 end

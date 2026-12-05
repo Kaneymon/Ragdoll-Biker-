@@ -218,7 +218,7 @@ local function onJoin(player)
 	if phase ~= "join" or not arenaReady then
 		return false, "NOTE_EVENT_CLOSED"
 	end
-	if not DataService.get(player) then
+	if not DataService.get(player) or Location.of(player) == Location.TUTORIAL then -- new players finish the tutorial first
 		return false, "NOTE_ERROR"
 	end
 	local p = participants[player]

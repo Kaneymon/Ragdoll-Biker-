@@ -63,6 +63,9 @@ local State = {
 	-- workstream 8: AFK zone, server buffs
 	AfkEarned = Signal.new(), -- (amount, perSecond) AFK cash since the last popup (Services/AfkService)
 	Gifted = Signal.new(), -- (userId, displayName, storeItemId) someone gifted the server a buff (Logic/ServerBuffs)
+	-- (step, previous) the tutorial moved on (Controllers/Tutorial): "ride", "spin", "land", "bail",
+	-- "ragdoll", "missed" / "crashed" (back to the top), "upgrade", "maps", "done"; nil = not in it
+	TutorialStep = Signal.new(),
 }
 
 function State.setPhase(phase)

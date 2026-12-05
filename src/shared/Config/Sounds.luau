@@ -121,6 +121,11 @@ return {
 	Offer = { clips = clips("sfx_gen", "magic_offer"), volume = 0.6 },
 	-- workstream 8: AFK zone and server buffs (Feedback/RewardAudio)
 	AfkCoin = { clips = clips("sfx_gen", "coins_1", "coins_2", "coins_3"), volume = 0.35, pitch = { 1.3, 1.45 } }, -- a light coin tick with each AFK popup: the cash-out coins, higher and quieter
+	-- Tutorial (Feedback/TutorialAudio): a chime as each prompt comes up, a thud when it sends you back
+	-- to the top, and the offer shimmer when you're through to the maps.
+	TutorialPrompt = { ids = ids("72774655718013"), volume = 0.6, pitch = { 1.15, 1.2 } }, -- UI Popup Open, pitched up (TODO id: a short tutorial chime)
+	TutorialFail = { ids = ids("91648768815102"), volume = 0.5 }, -- UI Error 1
+	TutorialDone = { clips = clips("sfx_gen", "magic_offer"), volume = 0.7, pitch = { 1.1, 1.15 } },
 	GiftFanfare = { clips = clips("sfx_gen", "magic_offer"), volume = 0.8, pitch = { 1.05, 1.1 } }, -- someone gifted the server a buff. TODO id: a short dedicated fanfare (the offer shimmer stands in)
 	Lucky = { ids = ids("108250426852713"), volume = 0.8 }, -- Magic_Shatter
 	LuckyBig = { ids = ids("87535083560358"), volume = 0.9 }, -- Arena_Roar
