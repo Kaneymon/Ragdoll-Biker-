@@ -271,6 +271,17 @@ local Text = {
 	OBBY_FINISH = "FINISH!",
 	NOTE_OBBY_DONE = "Obby complete! +{1}",
 
+	-- Ramp lane upgrades (workstream 5, Config/Lanes; cards on the Upgrades window's Ramp tab)
+	LANE_STEEP = "Steepness",
+	LANE_STEEP_DESC = "Steeper ramp, more speed",
+	LANE_WIDE = "Wideness",
+	LANE_WIDE_DESC = "Wider lane, easier riding",
+	LANE_FLAT = "Flat Launcher",
+	LANE_FLAT_DESC = "Long, low, fly further",
+	LANE_HIGH = "High Launcher",
+	LANE_HIGH_DESC = "Steep kicker, huge air",
+	LANE_PICK = "Steer to pick one",
+
 	-- Garage (Config/Cosmetics)
 	WIN_GARAGE = "GARAGE",
 	TAB_BIKES = "Bikes",

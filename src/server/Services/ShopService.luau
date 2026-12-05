@@ -10,6 +10,7 @@ local Template = require(Shared.Config.ProfileTemplate)
 local Economy = require(Shared.Config.Economy)
 local Injuries = require(Shared.Config.Injuries)
 local Store = require(Shared.Config.Store)
+local Lanes = require(Shared.Logic.Lanes)
 local Net = require(Shared.Net)
 local DataService = require(script.Parent.DataService)
 
@@ -17,7 +18,7 @@ local Signal = require(Shared.Util.Signal)
 
 -- Fired when something that changes the bike/spawn was bought or picked (ramp, gear, map).
 local ShopService = { LoadoutChanged = Signal.new() }
-local LOADOUT_KINDS = { ramp = true, boosters = true, exploders = true, charge = true, paints = true, trails = true }
+local LOADOUT_KINDS = { ramp = true, boosters = true, exploders = true, charge = true, paints = true, trails = true, lane = true, launcher = true }
 local ALWAYS_EQUIPPED = { paints = true } -- slots that can't be emptied (a bike always has paint)
 local TEST_MODE_ATTRIBUTE = "CanTestMode"
 
@@ -135,6 +136,27 @@ local purchases = {
 	ramp = function(profile)
 		return charge(profile, Progression.rampCost(profile.rampLevel), function()
 			profile.rampLevel += 1
+		end)
+	end,
+
+	-- Ramp lane upgrades (workstream 5, Config/Lanes): LaneService rebuilds the lane on LoadoutChanged.
+	lane = function(profile, id)
+		local def = id and Lanes.upgrade(id)
+		if not def then
+			return "NOTE_ERROR"
+		end
+		local level = Lanes.level(profile.lane, id)
+		return charge(profile, Progression.upgradeCost(def, level), function()
+			profile.lane[id] = level + 1
+		end)
+	end,
+	launcher = function(profile, id)
+		local def = id and Lanes.launcher(id)
+		if not def or Lanes.owns(profile.lane, id) then
+			return "NOTE_ERROR"
+		end
+		return charge(profile, def.price, function()
+			profile.lane.launchers[id] = true
 		end)
 	end,
 

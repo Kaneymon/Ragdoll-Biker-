@@ -13,6 +13,7 @@ local State = require(script.Parent.Parent.State)
 local Window = require(script.Parent.Window)
 local Card = require(script.Parent.Card)
 local Shop = require(script.Parent.Shop)
+local RampLaneCards = require(script.Parent.RampLaneCards) -- workstream 5: ramp lane upgrades
 
 local UpgradesWindow = {}
 
@@ -79,6 +80,7 @@ function renderers.ramp(window)
 			buy("ramp")
 		end) },
 	})
+	RampLaneCards.render(window.body, 1)
 end
 
 -- Bike parts and biker gear: one card per upgrade with its stat now and next.
