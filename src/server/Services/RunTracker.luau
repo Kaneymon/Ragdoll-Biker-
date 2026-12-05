@@ -234,7 +234,8 @@ local function recordStats(profile, sheet)
 	s.bestTricks = math.max(s.bestTricks, sheet.tricks)
 end
 
-local function onCashOut(player)
+-- Pays the sheet the player is looking at (once). Returns ok, total.
+local function settle(player)
 	local run = runs[player]
 	if not run or run.phase ~= "Payout" then
 		return false
@@ -242,7 +243,6 @@ local function onCashOut(player)
 	run.phase = "Done"
 	local sheet = run.sheet
 	if sheet.event then -- daily event: the score was counted when the sheet was built; nothing is paid
-		task.defer(player.LoadCharacter, player)
 		return true, 0
 	end
 	local levelBefore, levelAfter
@@ -257,9 +257,20 @@ local function onCashOut(player)
 	if levelAfter and levelAfter > levelBefore then
 		Net.event("Notify"):FireClient(player, "NOTE_LEVEL_UP", levelAfter)
 	end
-	task.defer(player.LoadCharacter, player)
 	return true, sheet.total
 end
+
+local function onCashOut(player)
+	local ok, total = settle(player)
+	if ok then
+		task.defer(player.LoadCharacter, player)
+	end
+	return ok, total
+end
+
+-- Workstream 7: pays a payout sheet that's still open before the player is moved somewhere else
+-- (joining the daily event respawns them, which would drop it). Returns ok, total.
+RunTracker.settle = settle
 
 -- The 2x MONEY button: doubles the payout on the sheet the player is looking at (once per run).
 function RunTracker.doublePayout(player)

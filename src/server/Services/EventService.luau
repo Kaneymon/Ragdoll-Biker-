@@ -228,6 +228,7 @@ local function onJoin(player)
 	participants[player] = { score = 0, runs = 0, order = joinCount, left = false }
 	player:SetAttribute(A.joined, true)
 	player:SetAttribute(A.score, 0)
+	RunTracker.settle(player) -- a payout sheet still open is paid, not lost to the respawn
 	LocationService.travel(player, Location.EVENT)
 	return true, "NOTE_EVENT_JOINED"
 end
