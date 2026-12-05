@@ -245,6 +245,24 @@ local Text = {
 	CASH_10M = "$10 Million",
 	CASH_INF = "Endless Money",
 
+	-- workstream 8: server buffs (Config/Store server tab, UI/GiftPopup), AFK popup, live minimap
+	TAB_SERVER_BUFFS = "For Everyone",
+	SB_MONEY2 = "2x Money for Everyone",
+	SB_GRAVITY2 = "2x Gravity for Everyone",
+	SB_TRICKSPEED2 = "2x Trick Speed for Everyone",
+	SB_TRICKMULT2 = "2x Trick Multiplier for Everyone",
+	SB_MONEY2_GIFT = "2x Money",
+	SB_GRAVITY2_GIFT = "2x Gravity",
+	SB_TRICKSPEED2_GIFT = "2x Trick Speed",
+	SB_TRICKMULT2_GIFT = "2x Trick Multiplier",
+	SB_FOR_EVERYONE = "Everyone in the server gets it for {1} min",
+	SB_ACTIVE = "{1} left for everyone",
+	GIFT_POPUP = "{1} has gifted everyone {2}!",
+	GIFT_POPUP_SUB = "Everyone gets it for {1} min. Say thanks!",
+	AFK_POPUP = "+{1}",
+	AFK_RATE = "AFK: {1} a second",
+	MINIMAP_TITLE = "LIVE: {1}",
+
 	-- Stats
 	STAT_totalRuns = "Total runs",
 	STAT_totalDistance = "Distance flown",
@@ -313,7 +331,7 @@ local Text = {
 	BOARD_EARNED = "TOP EARNERS",
 	BOARD_BONES = "MOST BONES BROKEN",
 	AFK_TITLE = "AFK ZONE",
-	AFK_SUBTITLE = "Chill here and earn cash every minute",
+	AFK_SUBTITLE = "Chill here and earn cash every second. Stay longer, earn more!",
 	NOTE_AFK_PAID = "AFK bonus: {1}",
 	OBBY_TITLE = "OBBY",
 	OBBY_SUBTITLE = "Ride off the edge here and make it to the end!",

@@ -59,6 +59,9 @@ local State = {
 	WheelieStarted = Signal.new(), -- () the front wheel lifts
 	WheelieWarning = Signal.new(), -- () the balance needle nears looping out
 	WheelieEnded = Signal.new(), -- (reason) "down" (front wheel back down), "loopout" or "cancel"
+	-- workstream 8: AFK zone, server buffs
+	AfkEarned = Signal.new(), -- (amount, perSecond) AFK cash since the last popup (Services/AfkService)
+	Gifted = Signal.new(), -- (userId, displayName, storeItemId) someone gifted the server a buff (Logic/ServerBuffs)
 }
 
 function State.setPhase(phase)

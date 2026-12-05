@@ -4,15 +4,24 @@
 --   pass = owned forever, can be switched on/off in Settings; effects apply while it's on
 --   duration = seconds a power-up lasts (buying again adds time); effects apply while it runs
 --   money = cash added to the wallet
+--   serverBuff = seconds it buffs EVERY player in the server (Services/ServerBuffService, rules in
+--     ServerBuffs below); giftKey = the buff's short name in the "{player} has gifted everyone ..." popup
 -- effects (combined in Logic/Progression.effects):
 --   payoutMult = payouts x this, endlessBones = bones never get harder to break,
 --   gravityControl = the gravity slider (GravityRange), gravityMult = gravity x this,
 --   speedMult = bike pedal / top speed x this, trickSpeedMult = tricks go x this fast,
 --   endlessBoost = boost fuel never runs out, freeShopping = in-game money purchases are free,
 --   slowMoButton = the slow-mo button in the air (UI/SlowMoButton, tuning Config/ImpactFx SlowMoButton)
+--   trickBonusMult = each trick adds x this much to the trick multiplier (Logic/TrickScore)
 return {
 	GravityRange = { min = 0.25, max = 10 }, -- Gravity Controller slider (x normal gravity)
 	DoublePayoutId = "double_payout", -- the 2x MONEY button on the payout sheet (price: Economy.DoubleMoneyRobux)
+	-- Server buffs (workstream 8): how buying the same buff again stacks, and how a server buff
+	-- combines with the player's own passes and power-ups.
+	ServerBuffs = {
+		maxLeft = 2 * 60 * 60, -- buying again adds the buff's time on top of what's left, up to this many seconds
+		withOwn = "multiply", -- "multiply" = a 2x Money server buff on top of the 2x Money pass makes 4x; "max" = the bigger one wins
+	},
 	tabs = {
 		{
 			id = "passes",
@@ -46,6 +55,17 @@ return {
 				{ id = "cash_1m", nameKey = "CASH_1M", robux = 299, productId = 0, money = 1000000 },
 				{ id = "cash_10m", nameKey = "CASH_10M", robux = 1999, productId = 0, money = 10000000 },
 				{ id = "cash_inf", nameKey = "CASH_INF", robux = 4999, gamePassId = 0, pass = true, effects = { freeShopping = true } },
+			},
+		},
+		-- Server buffs (workstream 8): developer products that buff everyone in the server for 15 minutes.
+		{
+			id = "server",
+			nameKey = "TAB_SERVER_BUFFS",
+			items = {
+				{ id = "sb_money2", nameKey = "SB_MONEY2", giftKey = "SB_MONEY2_GIFT", robux = 99, productId = 0, serverBuff = 900, effects = { payoutMult = 2 } },
+				{ id = "sb_gravity2", nameKey = "SB_GRAVITY2", giftKey = "SB_GRAVITY2_GIFT", robux = 49, productId = 0, serverBuff = 900, effects = { gravityMult = 2 } },
+				{ id = "sb_trickspeed2", nameKey = "SB_TRICKSPEED2", giftKey = "SB_TRICKSPEED2_GIFT", robux = 49, productId = 0, serverBuff = 900, effects = { trickSpeedMult = 2 } },
+				{ id = "sb_trickmult2", nameKey = "SB_TRICKMULT2", giftKey = "SB_TRICKMULT2_GIFT", robux = 79, productId = 0, serverBuff = 900, effects = { trickBonusMult = 2 } },
 			},
 		},
 	},

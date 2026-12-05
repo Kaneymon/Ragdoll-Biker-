@@ -20,12 +20,19 @@ function TrickScore.def(id)
 	return byId[id]
 end
 
+-- What every trick bonus is multiplied by: the Aura Farmer Cape (stats.trickMult) x the 2x Trick
+-- Multiplier server buff (stats.trickBonusMult, or the buff as it was at the bail: serverBuff).
+function TrickScore.bonusMult(stats, serverBuff: number?): number
+	return (stats.trickMult or 1) * (serverBuff or stats.trickBonusMult or 1)
+end
+
 function TrickScore.newCombo()
 	return { lastTrick = nil, lastFlip = nil }
 end
 
 -- Bonus for doing `id` next in this combo (updates the combo). ragdoll = posed while limp.
--- trickMult = x on the whole bonus (the Aura Farmer Cape, Config/BikerItems; nil = 1).
+-- trickMult = x on the whole bonus (TrickScore.bonusMult: the Aura Farmer Cape x the 2x Trick
+-- Multiplier server buff; nil = 1).
 function TrickScore.award(combo, id, trickBonus, ragdoll, trickMult)
 	local def = byId[id]
 	if not def then

@@ -11,11 +11,15 @@ local Net = require(Shared.Net)
 local DataService = require(script.Parent.DataService)
 local ShopService = require(script.Parent.ShopService)
 local RunTracker = require(script.Parent.RunTracker)
+local ServerBuffService = require(script.Parent.ServerBuffService)
 
 local MonetizationService = {}
 
 -- Gives the player a Store item. Returns false if there was nothing to give.
 local function grantItem(player, item)
+	if item.serverBuff then -- buffs everyone in the server, not just the buyer
+		return ServerBuffService.gift(player, item)
+	end
 	if item.pass or item.duration or item.money then
 		DataService.update(player, function(profile)
 			if item.pass then

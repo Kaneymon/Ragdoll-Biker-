@@ -5,6 +5,7 @@ local ORDER = {
 	"WorldService", "DataService", "ShopService", "MonetizationService", "LocationService", "LaneService", "BikeService", "RunTracker",
 	"ObbyService", "AfkService", "LeaderboardService",
 	"BikerItemsService", -- workstream 6: biker items (after DataService and ShopService)
+	"ServerBuffService", "MinimapService", -- workstream 8: server buffs, live minimap
 }
 
 for _, name in ORDER do

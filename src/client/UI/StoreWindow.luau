@@ -1,4 +1,5 @@
--- STORE: Robux gamepasses, power-ups and money packs. Real Robux purchases aren't wired yet;
+-- STORE: Robux gamepasses, power-ups, money packs and server buffs (for everyone in the server).
+-- Real Robux purchases aren't wired yet;
 -- in test mode every item is FREE and works straight away (Services/MonetizationService).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -7,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local P = require(Shared.Config.Palette)
 local Store = require(Shared.Config.Store)
 local Progression = require(Shared.Logic.Progression)
+local ServerBuffs = require(Shared.Logic.ServerBuffs)
 local Net = require(Shared.Net)
 local State = require(script.Parent.Parent.State)
 local Window = require(script.Parent.Window)
@@ -45,9 +47,14 @@ end
 
 local function card(window, item, order)
 	local lines = { { "BTN_ROBUX", { item.robux } } }
-	local left = if item.duration then Progression.powerupLeft(State.profile, item.id, workspace:GetServerTimeNow()) else 0
+	local now = workspace:GetServerTimeNow()
+	local left = if item.duration then Progression.powerupLeft(State.profile, item.id, now) else 0
+	if item.serverBuff then -- server buffs: for everyone, time left is everyone's (Logic/ServerBuffs)
+		left = ServerBuffs.left(item.id, now)
+		table.insert(lines, { "SB_FOR_EVERYONE", { item.serverBuff // 60 } })
+	end
 	if left > 0 then
-		table.insert(lines, { "BTN_ACTIVE", { clock(math.floor(left)) } })
+		table.insert(lines, { if item.serverBuff then "SB_ACTIVE" else "BTN_ACTIVE", { clock(math.floor(left)) } })
 	end
 	local button
 	if StoreWindow.owns(item) then

@@ -24,6 +24,7 @@ local AbilityAudio = require(script.Parent.AbilityAudio) -- workstream 3: abilit
 local BodyTint = require(script.Parent.BodyTint)
 local SpeedFeel = require(script.Parent.SpeedFeel)
 local PayoutSounds = require(script.Parent.PayoutSounds)
+local RewardAudio = require(script.Parent.RewardAudio) -- workstream 8: AFK coin tick, gift fanfare
 local BikeController = require(script.Parent.Parent.Controllers.BikeController)
 local CameraController = require(script.Parent.Parent.Controllers.CameraController)
 
@@ -305,6 +306,7 @@ function Feedback.start()
 	BodyTint.start()
 	SpeedFeel.start()
 	PayoutSounds.start()
+	RewardAudio.start()
 	State.Status:Connect(onStatus)
 	State.SlowMo:Connect(onSlowMo)
 	State.SlowMoHit:Connect(function()

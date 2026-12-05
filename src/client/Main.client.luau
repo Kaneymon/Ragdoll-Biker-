@@ -30,6 +30,10 @@ require(UI.PayoutSheet).create()
 require(UI.OfferPopup).create(windows)
 require(UI.GravitySlider).create()
 require(UI.SlowMoButton).create() -- impact feel: the slow-mo pass's button
+-- workstream 8: live minimap, server buff gift popup, AFK cash popup (after Hud: the minimap finds its menu)
+require(UI.Minimap).create()
+require(UI.GiftPopup).create()
+require(UI.AfkPopup).create()
 require(UI.ShopPrompts).start(windows)
 require(UI.AbilityBar).create(windows) -- workstream 3: slot bar
 require(UI.BalanceBar).create() -- workstream 3: wheelie balance meter
