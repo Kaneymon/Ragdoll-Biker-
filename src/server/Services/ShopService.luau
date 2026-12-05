@@ -22,6 +22,7 @@ local Signal = require(Shared.Util.Signal)
 
 -- Fired when something that changes the bike/spawn was bought or picked (ramp, gear, map).
 local ShopService = { LoadoutChanged = Signal.new() }
+ShopService.ItemsChanged = Signal.new() -- (player) a biker item was bought or put on / taken off (workstream 6)
 local LOADOUT_KINDS = { ramp = true, boosters = true, exploders = true, charge = true, paints = true, trails = true, lane = true, launcher = true }
 local ALWAYS_EQUIPPED = { paints = true } -- slots that can't be emptied (a bike always has paint)
 local TEST_MODE_ATTRIBUTE = "CanTestMode"
@@ -95,7 +96,7 @@ local function buyGear(kind)
 	end
 end
 
--- Bike parts ("bike") and biker gear ("biker") level up the same way.
+-- Bike parts ("bike") level up one step at a time.
 local function buyUpgrade(set)
 	return function(profile, id)
 		local def = Progression.upgrade(set, id)
@@ -124,6 +125,34 @@ local function buyCosmetic(kind)
 	end
 end
 
+-- Biker items (workstream 6): bought once at level 1 and worn straight away, then upgraded.
+local function buyItem(profile, id)
+	local def = Progression.item(id)
+	if not def then
+		return "NOTE_ERROR"
+	end
+	local items = profile.items
+	local level = items.owned[id]
+	return charge(profile, Progression.itemCost(def, level), function()
+		items.owned[id] = if level == nil then 1 else level + 1
+		if level == nil then
+			items.equipped[id] = true
+		end
+	end)
+end
+
+-- Biker items can all be worn at once, so Equip puts this one on or takes it off.
+local function wearItem(player, profile, id)
+	if profile.items.owned[id] == nil then
+		return false
+	end
+	local equipped = profile.items.equipped
+	equipped[id] = if equipped[id] then nil else true
+	DataService.push(player)
+	ShopService.ItemsChanged:Fire(player)
+	return true
+end
+
 -- Extra bombs for an owned exploder (1x, 5x, 25x the price).
 local function buyCharge(profile, id)
 	local def = Progression.gearDef("exploders", id)
@@ -138,7 +167,7 @@ end
 
 local purchases = {
 	bike = buyUpgrade("bike"),
-	biker = buyUpgrade("biker"),
+	items = buyItem, -- biker items (workstream 6)
 	charge = buyCharge,
 
 	ramp = function(profile)
@@ -225,11 +254,17 @@ local function onPurchase(player, kind, id)
 	if LOADOUT_KINDS[kind] or (look and look ~= StarterHandling.template(profile.bike)) then
 		ShopService.LoadoutChanged:Fire(player)
 	end
+	if kind == "items" then
+		ShopService.ItemsChanged:Fire(player)
+	end
 	return true, "NOTE_BOUGHT"
 end
 
 local function onEquip(player, kind, id)
 	local profile = DataService.get(player)
+	if profile and kind == "items" and type(id) == "string" then
+		return wearItem(player, profile, id)
+	end
 	if not profile or not (Progression.gear(kind) or Progression.cosmetics(kind)) or type(id) ~= "string" then
 		return false
 	end

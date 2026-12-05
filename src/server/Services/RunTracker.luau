@@ -80,7 +80,7 @@ local function buildSheet(player, run)
 	local profile = DataService.get(player)
 	local stats = Progression.stats(profile, os.time())
 	local map = Progression.map(profile.maps.selected)
-	local multiplier = TrickScore.multiplier(run.tricks, stats.trickBonus, run.ragdollTricks)
+	local multiplier = TrickScore.multiplier(run.tricks, stats.trickBonus, run.ragdollTricks, stats.trickMult)
 	local summary = InjuryModel.summary(run.report, multiplier, map.payoutMult)
 	local limbs = 0
 	for _ in run.limbsLost do

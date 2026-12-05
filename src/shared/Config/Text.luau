@@ -353,6 +353,20 @@ local Text = {
 	HUD_SLOWMO = "SLOW-MO (T)",
 	HUD_SLOWMO_PAD = "SLOW-MO (DOWN)",
 	HUD_SLOWMO_TOUCH = "SLOW-MO",
+	-- Biker items (workstream 6, Config/BikerItems). The old UPG_HELMET..UPG_BOOTS_DESC keys above are unused now.
+	ITEM_ARMBANDS = "Arm Bands",
+	ITEM_ARMBANDS_DESC = "Bounce higher off everything",
+	ITEM_BABYOIL = "Baby Oil",
+	ITEM_BABYOIL_DESC = "Slide much further",
+	ITEM_WINGS = "Cardboard Wings",
+	ITEM_WINGS_DESC = "Steer while flying",
+	ITEM_CAPE = "Aura Farmer Cape",
+	ITEM_CAPE_DESC = "Bigger trick multiplier",
+	ITEM_LEVEL = "Lv {1}/{2}",
+	ITEM_WEAR = "Wear it",
+	ITEM_WEARING = "Wearing",
+	ITEM_STAT_MAX = "{1}  (MAX)",
+	NOTE_ITEMS_REFUND = "Biker upgrades are now items! You got {1} back.",
 }
 
 -- One name per bone: BONE_<id>

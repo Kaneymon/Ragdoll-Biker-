@@ -46,10 +46,10 @@ return {
 		Tyre = { Density = 1.2, Friction = 0.9, Elasticity = 0.4, FrictionWeight = 1, ElasticityWeight = 1 },
 	},
 	-- Ragdoll steering: Accel pushes you camera-relative, Spin tumbles you (both x control).
-	-- In the air, control = Helmet airControl, rising to full (1) as speed nears FullSpeed while
-	-- airControl is below 1 (Helmet level 20 = always full, like the original steering).
-	-- On the ground, control = GroundShare, rising with Kneepads slide: slide == FullGroundSlide
-	-- (Kneepads level 20) gives full ground control; more slide keeps going up.
+	-- In the air, control = airControl (Cardboard Wings), rising to full (1) as speed nears FullSpeed while
+	-- airControl is below 1 (Wings level 3 = always full, like the original steering).
+	-- On the ground, control = GroundShare, rising with slide (Baby Oil): slide == FullGroundSlide
+	-- (Baby Oil level 3 is just past it) gives full ground control; more slide keeps going up.
 	-- PoseTorque = how hard a held pose bends the limp body (ragdoll poses); PoseResponsiveness = how
 	-- fast it gets there on Motor6D rigs (AnimationConstraint rigs use their own drive).
 	-- PosedSpin: while a ragdoll pose is held the stick turns the body round its own axes instead
@@ -60,7 +60,7 @@ return {
 	-- poses aren't cut short by the limp body's joint limits.
 	Glide = { Accel = 110, Spin = 16, MaxSpin = 20, FullSpeed = 250, GroundShare = 0.25, FullGroundSlide = 0.36, GroundReach = 3, PoseTorque = 4000, PoseResponsiveness = 40, PosedSpin = 1, PosedTapBoost = 1.35, PosedLimits = { 150, 175 } },
 	Rest = { Speed = 4, Time = 1.2, MaxTime = 30, FallBelowMap = 150 },
-	-- Ragdoll body surface (Kneepads lower the friction, Body Armour raises the bounce).
+	-- Ragdoll body surface (Baby Oil lowers the friction, Arm Bands raise the bounce).
 	RagdollPhysics = { Density = 0.9, Friction = 1.2, Elasticity = 0.15, FrictionWeight = 5, ElasticityWeight = 1 },
 	-- Upgradable stats and their starting values (see BikeUpgrades.luau).
 	Base = {

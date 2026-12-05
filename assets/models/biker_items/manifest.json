@@ -1,0 +1,168 @@
+{
+  "units": "studs",
+  "axes": "Roblox item space: x = wearer's right, y = up, z = wearer's back",
+  "items": {
+    "ArmBand": {
+      "fbx": "ArmBand.fbx",
+      "size": [
+        2.22,
+        0.88,
+        2.29
+      ],
+      "centre": [
+        0.0,
+        0.0,
+        0.035
+      ],
+      "triangles": 776,
+      "textures": [
+        "ArmBand_Color.png",
+        "ArmBand_Normal.png"
+      ],
+      "thumbnail": "thumbs/ArmBand_Thumb.png"
+    },
+    "BabyOil": {
+      "fbx": "BabyOil.fbx",
+      "size": [
+        0.45,
+        1.025,
+        0.352
+      ],
+      "centre": [
+        0.0,
+        0.1325,
+        -0.029
+      ],
+      "triangles": 1056,
+      "textures": [
+        "BabyOil_Color.png",
+        "BabyOil_Normal.png"
+      ],
+      "thumbnail": "thumbs/BabyOil_Thumb.png"
+    },
+    "CardboardWings": {
+      "fbx": "CardboardWings.fbx",
+      "size": [
+        5.3302,
+        2.5696,
+        1.0654
+      ],
+      "centre": [
+        0.0,
+        0.7848,
+        0.5477
+      ],
+      "triangles": 1832,
+      "textures": [
+        "CardboardWings_Color.png",
+        "CardboardWings_Normal.png"
+      ],
+      "thumbnail": "thumbs/CardboardWings_Thumb.png"
+    },
+    "AuraCape": {
+      "fbx": "AuraCape.fbx",
+      "size": [
+        3.59,
+        4.8362,
+        1.35
+      ],
+      "centre": [
+        0.0,
+        -2.0231,
+        -0.42
+      ],
+      "triangles": 1536,
+      "textures": [
+        "AuraCape_Color.png",
+        "AuraCape_Normal.png"
+      ],
+      "thumbnail": "thumbs/AuraCape_Thumb.png",
+      "bones": [
+        {
+          "name": "CapeRoot",
+          "parent": null,
+          "head": [
+            0.0,
+            0.0,
+            -0.3
+          ],
+          "tail": [
+            0.0,
+            0.4,
+            -0.3
+          ]
+        },
+        {
+          "name": "Cape1",
+          "parent": "CapeRoot",
+          "head": [
+            0.0,
+            -0.0,
+            0.06
+          ],
+          "tail": [
+            0.0,
+            -0.88,
+            0.06
+          ]
+        },
+        {
+          "name": "Cape2",
+          "parent": "Cape1",
+          "head": [
+            0.0,
+            -0.88,
+            0.06
+          ],
+          "tail": [
+            0.0,
+            -1.76,
+            0.06
+          ]
+        },
+        {
+          "name": "Cape3",
+          "parent": "Cape2",
+          "head": [
+            0.0,
+            -1.76,
+            0.06
+          ],
+          "tail": [
+            0.0,
+            -2.64,
+            0.06
+          ]
+        },
+        {
+          "name": "Cape4",
+          "parent": "Cape3",
+          "head": [
+            0.0,
+            -2.64,
+            0.06
+          ],
+          "tail": [
+            0.0,
+            -3.52,
+            0.06
+          ]
+        },
+        {
+          "name": "Cape5",
+          "parent": "Cape4",
+          "head": [
+            0.0,
+            -3.52,
+            0.06
+          ],
+          "tail": [
+            0.0,
+            -4.4,
+            0.06
+          ]
+        }
+      ]
+    }
+  }
+}

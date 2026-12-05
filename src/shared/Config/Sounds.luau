@@ -166,4 +166,8 @@ return {
 	-- Extra crunch on top of a break at high speed (Config/BreakSounds Crunch): pitched higher the faster
 	-- the hit, from this range times Crunch.Pitch.
 	BreakCrunch = { ids = ids("134745234436025", "127796441402213", "121255208803589", "81976892030227", "99607603147272"), volume = BREAK_VOLUME, pitch = { 0.95, 1.08 }, group = "Crunch" }, -- gore foley: loud crunch, bone crunch, small bone crunch, small crunching, small bones breaking
+
+	-- Biker items (workstream 6, UI/BikerItemsTab): putting an item on / taking it off.
+	ItemWear = { clips = clips("sfx_body", "swing_punch_02"), volume = 0.6, pitch = { 1.1, 1.25 } }, -- TODO id: a cloth / strap sound would fit better
+	ItemOff = { clips = clips("sfx_body", "slap_02"), volume = 0.5, pitch = { 1.2, 1.35 } }, -- TODO id: a cloth / strap sound would fit better
 }

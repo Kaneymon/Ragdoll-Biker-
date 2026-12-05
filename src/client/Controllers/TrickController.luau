@@ -58,8 +58,8 @@ local function award(def, ragdoll)
 		return false
 	end
 	table.insert(list, def.id)
-	local bonus = TrickScore.award(run.combo, def.id, State.stats.trickBonus, ragdoll)
-	run.multiplier = TrickScore.multiplier(run.tricks, State.stats.trickBonus, run.ragdollTricks)
+	local bonus = TrickScore.award(run.combo, def.id, State.stats.trickBonus, ragdoll, State.stats.trickMult)
+	run.multiplier = TrickScore.multiplier(run.tricks, State.stats.trickBonus, run.ragdollTricks, State.stats.trickMult)
 	Players.LocalPlayer:SetAttribute("RunTricks", #run.tricks + #run.ragdollTricks)
 	State.Trick:Fire(def, bonus, run.multiplier)
 	return true

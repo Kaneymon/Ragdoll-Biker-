@@ -78,7 +78,7 @@ function renderers.ramp(window)
 	RampLaneCards.render(window.body, 1)
 end
 
--- Bike repairs and biker gear: one card per upgrade with a short description and its level.
+-- Bike repairs: one card per upgrade with a short description and its level.
 -- A bike repair that still has fixing to do on the busted starter bike says what it fixes
 -- (Logic/StarterHandling); after that it shows what more levels do.
 local function renderUpgrades(set)
@@ -102,7 +102,7 @@ local function renderUpgrades(set)
 	end
 end
 renderers.bike = renderUpgrades("bike")
-renderers.biker = renderUpgrades("biker")
+renderers.biker = require(script.Parent.BikerItemsTab).render -- workstream 6: biker items
 
 local function gearDesc(kind, def, level)
 	local shown = level or 0

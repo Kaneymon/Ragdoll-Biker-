@@ -11,7 +11,9 @@ return {
 	bike = { handles = 0, frame = 0, pedals = 0, sprocket = 0, wheels = 0, seat = 0 },
 	boosters = { owned = {}, equipped = "" }, -- owned: id -> level
 	exploders = { owned = {}, charges = {}, equipped = "" }, -- charges: id -> bombs per run
-	biker = { helmet = 0, kneepads = 0, bodyarmour = 0, boots = 0 },
+	-- Biker items (workstream 6, Config/BikerItems): owned = id -> level, equipped = id -> true (worn).
+	-- Old saves still hold `biker` (the old upgrades); Services/BikerItemsService refunds it once.
+	items = { owned = {}, equipped = {} },
 	maps = { owned = { hill_park = true }, selected = "hill_park" },
 	paints = { owned = { classic = true }, equipped = "classic" }, -- bike paint jobs (Config/Cosmetics)
 	trails = { owned = {}, equipped = "" }, -- bike trails (Config/Cosmetics), "" = none
