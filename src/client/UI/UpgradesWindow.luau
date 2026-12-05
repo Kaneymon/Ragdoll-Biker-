@@ -81,7 +81,7 @@ function renderers.ramp(window)
 	})
 end
 
--- Bike parts and biker gear: one card per upgrade with its stat now and next.
+-- Bike parts: one card per upgrade with its stat now and next.
 local function renderUpgrades(set)
 	return function(window)
 		for i, def in Progression.upgradeSet(set).list do
@@ -103,7 +103,7 @@ local function renderUpgrades(set)
 	end
 end
 renderers.bike = renderUpgrades("bike")
-renderers.biker = renderUpgrades("biker")
+renderers.biker = require(script.Parent.BikerItemsTab).render -- workstream 6: biker items
 
 local function gearLines(kind, def, level)
 	local shown = level or 0

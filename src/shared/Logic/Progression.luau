@@ -2,7 +2,7 @@
 local Config = script.Parent.Parent.Config
 local Bike = require(Config.Bike)
 local BikeUpgrades = require(Config.BikeUpgrades)
-local BikerUpgrades = require(Config.BikerUpgrades)
+local BikerItems = require(Config.BikerItems)
 local Ramp = require(Config.Ramp)
 local Boosters = require(Config.Boosters)
 local Exploders = require(Config.Exploders)
@@ -16,7 +16,6 @@ local Progression = {}
 -- Upgrade sets: profile[set][id] = level
 local SETS = {
 	bike = { list = BikeUpgrades, base = Bike.Base },
-	biker = { list = BikerUpgrades.list, base = BikerUpgrades.Base },
 }
 local GEAR = { boosters = Boosters, exploders = Exploders }
 
@@ -30,7 +29,7 @@ local function find(list, id)
 end
 Progression.find = find
 
--- Stat upgrades (bike parts, biker gear) --------------------------------------
+-- Stat upgrades (bike parts) ---------------------------------------------------
 function Progression.upgradeSet(set)
 	return SETS[set]
 end
@@ -48,6 +47,50 @@ end
 
 function Progression.statValue(set, def, level)
 	return SETS[set].base[def.stat] + def.perLevel * level
+end
+
+-- Biker items (Config/BikerItems): profile.items = { owned = { id -> level }, equipped = { id -> true } }
+function Progression.items()
+	return BikerItems.list
+end
+
+function Progression.item(id)
+	return find(BikerItems.list, id)
+end
+
+-- level == nil means not owned yet (price to buy), otherwise the next upgrade price (nil at max).
+function Progression.itemCost(def, level)
+	if level == nil then
+		return def.price
+	end
+	if level >= BikerItems.MaxLevel then
+		return nil
+	end
+	return math.floor(def.price * def.growth ^ level)
+end
+
+-- The item's stat at a level (0 = what you have without it).
+function Progression.itemStat(def, level)
+	return BikerItems.Base[def.stat] + def.perLevel * level
+end
+
+-- Level owned (nil = not bought) and whether it's being worn.
+function Progression.itemState(profile, id)
+	local items = profile.items
+	local level = items and items.owned[id]
+	return level, level ~= nil and items.equipped[id] == true
+end
+
+-- Worn items: { { def, level } } in menu order.
+function Progression.wornItems(profile)
+	local worn = {}
+	for _, def in BikerItems.list do
+		local level, wearing = Progression.itemState(profile, def.id)
+		if wearing then
+			table.insert(worn, { def = def, level = level })
+		end
+	end
+	return worn
 end
 
 -- Rewards that grow with level: spec = { base, perLevel } (AFK corner, obby finish).
@@ -118,8 +161,8 @@ function Progression.gravity(profile, effects)
 	return slider * effects.gravityMult
 end
 
--- Every upgradable stat (bike and biker) for a profile, in one table, with the Robux effects
--- folded in (now: see powerupLeft).
+-- Every upgradable stat (bike parts and worn biker items) for a profile, in one table, with the
+-- Robux effects folded in (now: see powerupLeft).
 function Progression.stats(profile, now)
 	local stats = {}
 	for set, info in SETS do
@@ -129,6 +172,12 @@ function Progression.stats(profile, now)
 		for _, def in info.list do
 			stats[def.stat] = Progression.statValue(set, def, profile[set][def.id] or 0)
 		end
+	end
+	for stat, value in BikerItems.Base do
+		stats[stat] = value
+	end
+	for _, worn in Progression.wornItems(profile) do
+		stats[worn.def.stat] += worn.def.perLevel * worn.level
 	end
 	local effects = Progression.effects(profile, now)
 	stats.trickSpeed *= effects.trickSpeedMult

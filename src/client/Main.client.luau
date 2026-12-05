@@ -10,7 +10,7 @@ local UI = Client.UI
 
 Localize.init()
 
-for _, name in { "Input", "BikeController", "TrickController", "RagdollController", "DamageDetector", "WreckDetector", "GearController", "HazardController", "CameraController", "RobuxEffects", "SlowMo", "MapAmbience", "SpaceHazards", "BoosterSpin" } do
+for _, name in { "Input", "BikeController", "TrickController", "RagdollController", "DamageDetector", "WreckDetector", "GearController", "HazardController", "CameraController", "RobuxEffects", "SlowMo", "MapAmbience", "SpaceHazards", "BoosterSpin", "CapeFlutter" } do -- CapeFlutter: workstream 6
 	require(Controllers[name]).start()
 end
 require(Client.Feedback.Feedback).start()

@@ -93,7 +93,7 @@ local function pickBones(partName, count, seed)
 	return chosen
 end
 
--- bonesPerHit scales how many bones each hit reaches (Boots upgrade); endless = the Endless Bone
+-- bonesPerHit scales how many bones each hit reaches (fixed at 1 since the Boots upgrade went); endless = the Endless Bone
 -- Breaks pass (bones never get harder to hurt). Returns what happened, or nil if the hit was too
 -- soft or the part is unknown.
 function InjuryModel.applyImpact(report, partName, speedChange, bonesPerHit, endless)

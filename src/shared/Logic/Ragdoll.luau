@@ -97,7 +97,7 @@ local function goLimp(character)
 	end
 end
 
--- Body surface from upgrade stats: Kneepads (slide) cut friction, Body Armour (bounce) adds bounce.
+-- Body surface from the biker item stats: Baby Oil (slide) cuts friction, Arm Bands (bounce) add bounce.
 function Ragdoll.surface(stats)
 	local friction = math.max(MIN_FRICTION, SURFACE.Friction * (1 - (stats.slide or 0)))
 	local elasticity = math.min(1, SURFACE.Elasticity + (stats.bounce or 0))

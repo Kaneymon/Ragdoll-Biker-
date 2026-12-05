@@ -19,7 +19,8 @@ function TrickScore.newCombo()
 end
 
 -- Bonus for doing `id` next in this combo (updates the combo). ragdoll = posed while limp.
-function TrickScore.award(combo, id, trickBonus, ragdoll)
+-- trickMult = x on the whole bonus (the Aura Farmer Cape, Config/BikerItems; nil = 1).
+function TrickScore.award(combo, id, trickBonus, ragdoll, trickMult)
 	local def = byId[id]
 	if not def then
 		return 0
@@ -35,11 +36,12 @@ function TrickScore.award(combo, id, trickBonus, ragdoll)
 		bonus *= Tricks.TrickVariety
 	end
 	combo.lastTrick = id
+	bonus *= trickMult or 1
 	return if ragdoll then bonus * Tricks.RagdollShare else bonus
 end
 
 -- Riding tricks first, then poses held while ragdolling (same combo, RagdollShare of the bonus).
-function TrickScore.multiplier(trickIds, trickBonus, ragdollIds)
+function TrickScore.multiplier(trickIds, trickBonus, ragdollIds, trickMult)
 	local combo = TrickScore.newCombo()
 	local mult = Tricks.StartMultiplier
 	local count = 0
@@ -50,7 +52,7 @@ function TrickScore.multiplier(trickIds, trickBonus, ragdollIds)
 			if count > Tricks.MaxTricksPerRun then
 				break
 			end
-			mult += TrickScore.award(combo, id, trickBonus, ragdoll)
+			mult += TrickScore.award(combo, id, trickBonus, ragdoll, trickMult)
 		end
 	end
 	return math.floor(mult * 100 + 0.5) / 100

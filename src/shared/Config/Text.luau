@@ -289,6 +289,21 @@ local Text = {
 	TRAIL_OCEAN = "Ocean",
 	TRAIL_TOXIC = "Toxic",
 	TRAIL_RAINBOW = "Rainbow",
+
+	-- Biker items (workstream 6, Config/BikerItems). The old UPG_HELMET..UPG_BOOTS_DESC keys above are unused now.
+	ITEM_ARMBANDS = "Arm Bands",
+	ITEM_ARMBANDS_DESC = "Bounce higher off everything",
+	ITEM_BABYOIL = "Baby Oil",
+	ITEM_BABYOIL_DESC = "Slide further and steer better on the ground",
+	ITEM_WINGS = "Cardboard Wings",
+	ITEM_WINGS_DESC = "Steer better while flying (100% = full control)",
+	ITEM_CAPE = "Aura Farmer Cape",
+	ITEM_CAPE_DESC = "Every trick adds more to your multiplier",
+	ITEM_LEVEL = "Lv {1}/{2}",
+	ITEM_WEAR = "Wear it",
+	ITEM_WEARING = "Wearing",
+	ITEM_STAT_MAX = "{1}  (MAX)",
+	NOTE_ITEMS_REFUND = "Biker upgrades are now items! You got {1} back.",
 }
 
 -- One name per bone: BONE_<id>

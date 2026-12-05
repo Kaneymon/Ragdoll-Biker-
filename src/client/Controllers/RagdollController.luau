@@ -89,13 +89,13 @@ function RagdollController.inAir()
 	return active ~= nil and State.phase == "Ragdoll" and not onGround()
 end
 
--- Ground steering: Kneepads (slide) take it from GroundShare up to full and beyond.
+-- Ground steering: Baby Oil (slide) takes it from GroundShare up to full and beyond.
 local function groundControl(stats)
 	local g = Bike.Glide
 	return g.GroundShare + (1 - g.GroundShare) * stats.slide / g.FullGroundSlide
 end
 
--- Air steering: Helmet airControl, topped up towards full control as speed builds.
+-- Air steering: Cardboard Wings airControl, topped up towards full control as speed builds.
 local function airControl(stats)
 	if stats.airControl >= 1 then
 		return stats.airControl
@@ -110,7 +110,7 @@ local function control()
 end
 
 -- Camera-relative steering: WASD pushes the body and makes it tumble/flail in that direction
--- (W/S flips forwards/backwards, A/D cartwheels). Strength scales with Helmet and Kneepads.
+-- (W/S flips forwards/backwards, A/D cartwheels). Strength scales with Cardboard Wings and Baby Oil.
 local function glide(dt)
 	local move = Input.move()
 	if move.Magnitude < 0.1 then
