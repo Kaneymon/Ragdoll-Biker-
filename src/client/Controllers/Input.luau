@@ -99,7 +99,8 @@ function Input.setRules(rules)
 	for _, action in Controls.actions do
 		local want = rules ~= nil and (action.rule == nil or rules[action.rule] == true)
 		if want and not bound[action.name] then
-			ContextActionService:BindAction(action.name, handler(action), action.touch, table.unpack(action.keys))
+			-- (touch is optional in Config/Controls; BindAction needs a real boolean)
+			ContextActionService:BindAction(action.name, handler(action), action.touch == true, table.unpack(action.keys))
 			if action.touch then
 				ContextActionService:SetTitle(action.name, Localize.get(action.nameKey))
 			end

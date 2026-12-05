@@ -10,43 +10,57 @@ local UI = Client.UI
 
 Localize.init()
 
-for _, name in { "Input", "BikeController", "TrickController", "RagdollController", "DamageDetector", "WreckDetector", "GearController", "HazardController", "CameraController", "RobuxEffects", "SlowMo", "MapAmbience", "SpaceHazards", "BoosterSpin", "CapeFlutter" } do -- CapeFlutter: workstream 6
-	require(Controllers[name]).start()
+-- Requires module and calls module[method](...), protected: a part that fails to start logs its
+-- error (with where it happened) and the rest still start, so one broken screen or controller
+-- can't stop Session (last) from giving the player their bike. Returns what the call returned.
+local function start(module: Instance, method: string, ...)
+	local ok, result = xpcall(function(...)
+		return require(module)[method](...)
+	end, debug.traceback, ...)
+	if not ok then
+		warn(string.format("[Client] %s failed to start: %s", module.Name, tostring(result)))
+		return nil
+	end
+	return result
 end
-require(Controllers.AbilityController).start() -- workstream 3: ability slots (and the wheelie)
-require(Controllers.SpeedCap).start() -- impact feel: speed soft cap on gravity
-require(Controllers.ImpactRecorder).start() -- workstream 2: records the hardest hit for the payout replay
-require(Controllers.Tutorial).start() -- the new-player tutorial's steps
-require(Client.Feedback.Feedback).start()
+
+for _, name in { "Input", "BikeController", "TrickController", "RagdollController", "DamageDetector", "WreckDetector", "GearController", "HazardController", "CameraController", "RobuxEffects", "SlowMo", "MapAmbience", "SpaceHazards", "BoosterSpin", "CapeFlutter" } do -- CapeFlutter: workstream 6
+	start(Controllers[name], "start")
+end
+start(Controllers.AbilityController, "start") -- workstream 3: ability slots (and the wheelie)
+start(Controllers.SpeedCap, "start") -- impact feel: speed soft cap on gravity
+start(Controllers.ImpactRecorder, "start") -- workstream 2: records the hardest hit for the payout replay
+start(Controllers.Tutorial, "start") -- the new-player tutorial's steps
+start(Client.Feedback.Feedback, "start")
 
 local windows = {
-	upgrades = require(UI.UpgradesWindow).create(),
-	store = require(UI.StoreWindow).create(),
-	settings = require(UI.SettingsWindow).create(),
-	garage = require(UI.GarageWindow).create(),
+	upgrades = start(UI.UpgradesWindow, "create"),
+	store = start(UI.StoreWindow, "create"),
+	settings = start(UI.SettingsWindow, "create"),
+	garage = start(UI.GarageWindow, "create"),
 }
-windows.abilities = require(UI.AbilitiesWindow).create() -- workstream 3: the Tricks window
-require(UI.Hud).create(windows)
-require(UI.PayoutSheet).create()
-require(UI.OfferPopup).create(windows)
-require(UI.GravitySlider).create()
-require(UI.SlowMoButton).create() -- impact feel: the slow-mo pass's button
+windows.abilities = start(UI.AbilitiesWindow, "create") -- workstream 3: the Tricks window
+start(UI.Hud, "create", windows)
+start(UI.PayoutSheet, "create")
+start(UI.OfferPopup, "create", windows)
+start(UI.GravitySlider, "create")
+start(UI.SlowMoButton, "create") -- impact feel: the slow-mo pass's button
 -- workstream 8: live minimap, server buff gift popup, AFK cash popup (after Hud: the minimap finds its menu)
-require(UI.Minimap).create()
-require(UI.GiftPopup).create()
-require(UI.AfkPopup).create()
-require(UI.ShopPrompts).start(windows)
-require(UI.AbilityBar).create(windows) -- workstream 3: slot bar
-require(UI.BalanceBar).create() -- workstream 3: wheelie balance meter
+start(UI.Minimap, "create")
+start(UI.GiftPopup, "create")
+start(UI.AfkPopup, "create")
+start(UI.ShopPrompts, "start", windows)
+start(UI.AbilityBar, "create", windows) -- workstream 3: slot bar
+start(UI.BalanceBar, "create") -- workstream 3: wheelie balance meter
 
 -- Workstream 7 (daily event): the replicated event clock, its sounds and its HUD / popups
-require(Controllers.EventWatch).start()
-require(Client.Feedback.EventAudio).start()
-require(UI.EventBoard).create(windows)
+start(Controllers.EventWatch, "start")
+start(Client.Feedback.EventAudio, "start")
+start(UI.EventBoard, "create", windows)
 
 -- The new-player tutorial: prompts, and its sounds (after every other screen: it hides the HUD)
-require(UI.TutorialPrompts).create(windows)
-require(Client.Feedback.TutorialAudio).start()
+start(UI.TutorialPrompts, "create", windows)
+start(Client.Feedback.TutorialAudio, "start")
 
 -- Last: starts receiving the profile and the character's bike.
-require(Controllers.Session).start()
+start(Controllers.Session, "start")
