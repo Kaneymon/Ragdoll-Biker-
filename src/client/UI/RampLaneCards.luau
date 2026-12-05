@@ -22,7 +22,8 @@ function RampLaneCards.render(parent, firstOrder: number)
 		local level = Lanes.level(upgrades, def.id)
 		Card.new(parent, {
 			title = { def.nameKey },
-			lines = { { def.descKey }, { "UPG_LEVEL", { level, def.maxLevel } } },
+			desc = { def.descKey },
+			lines = { { "UPG_LEVEL", { level, def.maxLevel } } },
 			buttons = { Shop.priceButton(Progression.upgradeCost(def, level), function()
 				Shop.buy("lane", def.id)
 			end) },
@@ -38,7 +39,7 @@ function RampLaneCards.render(parent, firstOrder: number)
 	end
 	for _, def in Lanes.launchers() do
 		local owned = Lanes.owns(upgrades, def.id)
-		local lines = { { def.descKey } }
+		local lines = {}
 		if owned and ownedCount > 1 then
 			table.insert(lines, { "LANE_PICK" })
 		end
@@ -47,7 +48,7 @@ function RampLaneCards.render(parent, firstOrder: number)
 			else Shop.priceButton(def.price, function()
 				Shop.buy("launcher", def.id)
 			end)
-		Card.new(parent, { title = { def.nameKey }, lines = lines, buttons = { button }, order = order })
+		Card.new(parent, { title = { def.nameKey }, desc = { def.descKey }, lines = lines, buttons = { button }, order = order })
 		order += 1
 	end
 end

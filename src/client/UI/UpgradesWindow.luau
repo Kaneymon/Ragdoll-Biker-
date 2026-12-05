@@ -8,7 +8,6 @@ local Ramp = require(Shared.Config.Ramp)
 local Progression = require(Shared.Logic.Progression)
 local GearGate = require(Shared.Logic.GearGate)
 local StarterHandling = require(Shared.Logic.StarterHandling)
-local MapGeometry = require(Shared.Logic.MapGeometry)
 local Format = require(Shared.Util.Format)
 local Net = require(Shared.Net)
 local State = require(script.Parent.Parent.State)
@@ -62,14 +61,11 @@ end
 
 function renderers.ramp(window)
 	local level = State.profile.rampLevel
-	local nextLevel = math.min(level + 1, Ramp.maxLevel)
-	local map = MapGeometry.def(State.profile.maps.selected)
 	Card.new(window.body, {
 		title = { "RAMP_NAME" },
+		desc = { "RAMP_DESC" },
 		lines = {
-			{ "RAMP_DESC" },
 			{ "UPG_LEVEL", { level, Ramp.maxLevel } },
-			{ "UPG_STAT", { Format.number(MapGeometry.startDistance(map, level)), Format.number(MapGeometry.startDistance(map, nextLevel)) } },
 		},
 		buttons = { moneyButton(Progression.rampCost(level), function()
 			buy("ramp")
