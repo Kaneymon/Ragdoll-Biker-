@@ -110,7 +110,9 @@ end
 
 local function onLocation()
 	if inTutorial() then
-		State.refreshStats() -- tutorial stats (Logic/TutorialRules via Logic/EventRules)
+		if State.profile then -- (the place can arrive before the profile does)
+			State.refreshStats() -- tutorial stats (Logic/TutorialRules via Logic/EventRules)
+		end
 		if State.phase == "Ready" then
 			onReady()
 		end
