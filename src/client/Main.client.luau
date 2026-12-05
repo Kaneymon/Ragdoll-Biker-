@@ -15,6 +15,7 @@ for _, name in { "Input", "BikeController", "TrickController", "RagdollControlle
 end
 require(Controllers.AbilityController).start() -- workstream 3: ability slots (and the wheelie)
 require(Controllers.SpeedCap).start() -- impact feel: speed soft cap on gravity
+require(Controllers.ImpactRecorder).start() -- workstream 2: records the hardest hit for the payout replay
 require(Client.Feedback.Feedback).start()
 
 local windows = {

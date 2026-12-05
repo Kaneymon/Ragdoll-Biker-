@@ -1,6 +1,7 @@
 -- INSURANCE PAYOUT: a hospital claim form on a clipboard (the clipboard kit, Config/UiAssets.Clip).
 -- Left: the skeleton as an x-ray photo taped to the form. Right: a scrolling receipt of everything that
 -- hurt, with the bill, bonuses and total pinned underneath so they are always visible, then the buttons.
+-- It comes in animated (UI/PayoutAnim), with the POV replay of the hardest hit beside it (UI/ReplayWindow).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -18,6 +19,8 @@ local Session = require(script.Parent.Parent.Controllers.Session)
 local UiKit = require(script.Parent.UiKit)
 local Skeleton = require(script.Parent.Skeleton)
 local StoreWindow = require(script.Parent.StoreWindow)
+local PayoutAnim = require(script.Parent.PayoutAnim)
+local ReplayWindow = require(script.Parent.ReplayWindow)
 
 local PayoutSheet = {}
 
@@ -29,6 +32,9 @@ local BOTTOM = 26
 local RECEIPT_SIZE = 18
 
 local root, list, totals, setBones, bonesLabel, cashButton, doubleButton
+local bones -- the x-ray's bone images in drop order (UI/Skeleton)
+local typed, slam = {}, nil -- this sheet's receipt labels in typing order, and the total's holder (UI/PayoutAnim)
+local stopAnim = nil
 
 -- One receipt line: "- name" on the left, value on the right. kind = nil (plain), "bill" (red)
 -- or "total" (big green YOU GET).
@@ -40,12 +46,27 @@ local function line(parent, order, text, value, kind)
 	row.Size = UDim2.new(1, 0, 0, if total then 40 else ROW_HEIGHT)
 	row.LayoutOrder = order
 	row.Parent = parent
+	local holder = row
+	if total then -- the total slams down on its own, scaled about its middle (UI/PayoutAnim)
+		holder = Instance.new("Frame")
+		holder.Name = "Slam"
+		holder.BackgroundTransparency = 1
+		holder.AnchorPoint = Vector2.new(0.5, 0.5)
+		holder.Position = UDim2.fromScale(0.5, 0.5)
+		holder.Size = UDim2.fromScale(1, 1)
+		holder.Parent = row
+		slam = holder
+	end
 	local font = if total then "Clip" else "Mono"
 	local size = if total then Theme.TextSize.Heading else RECEIPT_SIZE
-	local name = UiKit.label({ text = text, font = font, color = color, Size = UDim2.new(0.66, 0, 1, 0), TextXAlignment = Enum.TextXAlignment.Left, Parent = row })
-	local amount = UiKit.label({ text = value, font = font, color = color, Size = UDim2.new(0.34, 0, 1, 0), Position = UDim2.fromScale(0.66, 0), TextXAlignment = Enum.TextXAlignment.Right, Parent = row })
+	local name = UiKit.label({ text = text, font = font, color = color, Size = UDim2.new(0.66, 0, 1, 0), TextXAlignment = Enum.TextXAlignment.Left, Parent = holder })
+	local amount = UiKit.label({ text = value, font = font, color = color, Size = UDim2.new(0.34, 0, 1, 0), Position = UDim2.fromScale(0.66, 0), TextXAlignment = Enum.TextXAlignment.Right, Parent = holder })
 	UiKit.fit(name, size)
 	UiKit.fit(amount, size)
+	if not total then
+		table.insert(typed, name)
+		table.insert(typed, amount)
+	end
 end
 
 -- Dashed rule across the form.
@@ -73,6 +94,11 @@ local function entry(order, nameKey, count, money)
 end
 
 local function show(sheet)
+	local refresh = root.Visible -- already open: the sheet came again (2x MONEY doubled it)
+	if stopAnim then
+		stopAnim()
+	end
+	typed, slam = {}, nil
 	UiKit.clear(list)
 	UiKit.clear(totals)
 	setBones(sheet.bones)
@@ -119,7 +145,12 @@ local function show(sheet)
 	UiKit.setText(doubleButton, if StoreWindow.isTesting() then "BTN_DOUBLE_FREE" else "BTN_DOUBLE", Economy.DoubleMoneyRobux)
 	cashButton:SetAttribute("Disabled", false)
 	root.Visible = true
-	UiKit.pop(root)
+	if refresh then -- only the new total slams down
+		stopAnim = PayoutAnim.play({ total = slam, shake = root, slamAt = 0 })
+	else -- bones drop onto the x-ray, the receipt types out, then the total slams down
+		UiKit.pop(root)
+		stopAnim = PayoutAnim.play({ bones = bones, typed = typed, total = slam, shake = root })
+	end
 end
 
 local function cashOut()
@@ -160,7 +191,7 @@ function PayoutSheet.create()
 	local figureColumn = column(body, UDim2.fromScale(0.46, 1), UDim2.new())
 	local photo = { Size = UDim2.new(1, -8, 1, -8), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), Rotation = -1.5 }
 	local film
-	film, setBones = Skeleton.new(figureColumn, photo)
+	film, setBones, bones = Skeleton.new(figureColumn, photo)
 	local shadow = UiKit.shape({ Size = photo.Size, Position = photo.Position + UDim2.fromOffset(3, 5), AnchorPoint = photo.AnchorPoint, Rotation = photo.Rotation, BackgroundColor3 = P.ClipInk, BackgroundTransparency = 0.8, corner = UDim.new(0.05, 0), stroke = false, ZIndex = 0, Parent = figureColumn })
 	film:FindFirstChildOfClass("UIAspectRatioConstraint"):Clone().Parent = shadow
 	local tapeStrip = UiKit.image(Clip.maskingTape.image, { Size = UDim2.fromScale(0.46, 1), Position = UDim2.fromScale(0.5, 0), AnchorPoint = Vector2.new(0.5, 0.45), Rotation = 4, ZIndex = 20, Parent = film })
@@ -184,6 +215,14 @@ function PayoutSheet.create()
 	doubleButton = UiKit.clipButton({ key = "BTN_DOUBLE", args = { Economy.DoubleMoneyRobux }, pill = "blue", style = "Body", Size = UDim2.new(0.7, 0, 0, 50), Position = UDim2.new(0.5, 0, 0, 118), AnchorPoint = Vector2.new(0.5, 0.5), Parent = actions, onClick = function()
 		StoreWindow.prompt(Store.DoublePayoutId)
 	end })
+
+	ReplayWindow.create(root) -- the POV replay, left of the clipboard
+	root:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not root.Visible and stopAnim then -- closed mid-animation: leave it all in place for next time
+			stopAnim()
+			stopAnim = nil
+		end
+	end)
 
 	State.Payout:Connect(show)
 	State.PhaseChanged:Connect(function(phase)

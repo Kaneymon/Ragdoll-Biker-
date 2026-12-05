@@ -122,6 +122,13 @@ return {
 	Lucky = { ids = ids("108250426852713"), volume = 0.8 }, -- Magic_Shatter
 	LuckyBig = { ids = ids("87535083560358"), volume = 0.9 }, -- Arena_Roar
 
+	-- Workstream 2: payout replay and sheet animations (Feedback/PayoutSounds, Config/PayoutFx Sounds).
+	-- Stand-ins cut from the sound sheets, pitched to fit; audition them and swap in proper clips.
+	ReplayRec = { clips = clips("sfx_surfaces", "metal_ping_01"), volume = 0.45, pitch = { 1.9, 1.9 } }, -- TODO id: a camcorder REC beep (stand-in: high metal ping)
+	BoneDrop = { clips = clips("sfx_surfaces", "soft_knock_01", "soft_wood_knock_01"), volume = 0.3, pitch = { 1.7, 2.2 } }, -- tick as a bone lands on the x-ray
+	TypeClick = { clips = clips("sfx_surfaces", "metal_tink_01", "soft_metal_knock_01"), volume = 0.22, pitch = { 1.8, 2.3 } }, -- TODO id: a typewriter key (stand-in: tiny metal tinks)
+	MoneySlam = { clips = clips("sfx_body", "heavy_punch_01", "heavy_punch_02"), volume = 1, pitch = { 0.8, 0.9 } }, -- the total slamming onto the paper (Feedback adds BassImpact under it)
+
 	-- Impact feel (Config/ImpactFx)
 	-- the long recorded slow-mo whoosh (7.5 s) runs through the slow-down and fades out when it ends
 	SlowMoIn = { clips = clips("sfx_fx", "slomo_whoosh"), volume = 0.9 }, -- was Arena_Slow_Motion 98663860953691
