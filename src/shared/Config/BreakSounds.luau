@@ -6,6 +6,10 @@ return {
 	Fallback = "BoneCrack",
 	MinSeverity = 1, -- hits below this play the softer Squelch / Thud instead
 	ShatterMph = 1800, -- a bone pushed past this (Injuries "shattered") plays Shatter
+	-- At high speed a break also plays BreakCrunch on top: from MinSpeed studs/s of speed change
+	-- (about 125 mph), pitched from Pitch[1] up to Pitch[2] and from Volume[1] up to Volume[2] at FullAt.
+	-- (The break sounds themselves are always high: Config/Sounds BREAK_PITCH.)
+	Crunch = { MinSpeed = 200, FullAt = 1000, Pitch = { 1.25, 1.8 }, Volume = { 0.8, 1 } },
 	injuries = {
 		dislocation = "Dislocation",
 	},

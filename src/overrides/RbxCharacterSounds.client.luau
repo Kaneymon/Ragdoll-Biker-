@@ -1,0 +1,4 @@
+-- Empty on purpose. A LocalScript named RbxCharacterSounds in StarterPlayerScripts replaces Roblox's
+-- default one, so no character gets its footstep, jump, landing or falling-wind sounds: riders are
+-- always on a bike or ragdolled, and those loops follow the humanoid state, not the bike.
+-- Bike and body sounds live in Feedback/ (BikeAudio, Feedback, Wind).

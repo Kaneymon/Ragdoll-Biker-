@@ -178,13 +178,17 @@ function InjuryModel.rollLucky(rawMph, record, spentEnough, rng)
 	return nil
 end
 
--- Totals for the payout sheet.
+-- Totals for the payout sheet. bonesHurt = bones with any status (contusions too); bonesBroken =
+-- bones with a broken status (Injuries BoneStatuses broken), each bone counted once.
 function InjuryModel.summary(report, multiplier, mapMult)
-	local statusCounts, hurt, boneMoney = {}, 0, 0
+	local statusCounts, hurt, broken, boneMoney = {}, 0, 0, 0
 	for _, mph in report.bones do
 		local status = InjuryModel.boneStatus(mph)
 		if status then
 			hurt += 1
+			if status.broken then
+				broken += 1
+			end
 			boneMoney += status.value
 			statusCounts[status.id] = (statusCounts[status.id] or 0) + 1
 		end
@@ -212,6 +216,7 @@ function InjuryModel.summary(report, multiplier, mapMult)
 		lucky = lucky,
 		total = math.floor(bill * multiplier * mapMult),
 		bonesHurt = hurt,
+		bonesBroken = broken,
 		statuses = statuses,
 		injuryCount = injuryCount,
 		multiplier = multiplier,

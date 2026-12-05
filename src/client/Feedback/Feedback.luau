@@ -9,11 +9,17 @@ local Flashes = require(Shared.Config.Flashes)
 local Bones = require(Shared.Config.Bones)
 local BreakSounds = require(Shared.Config.BreakSounds)
 local ImpactRules = require(Shared.Logic.ImpactRules)
+local Surface = require(Shared.Logic.Surface)
+local Surfaces = require(Shared.Config.Surfaces)
+local BikeSounds = require(Shared.Config.BikeAudio)
+local ImpactFx = require(Shared.Config.ImpactFx)
 local State = require(script.Parent.Parent.State)
 local ScreenFlash = require(script.Parent.ScreenFlash)
 local SpeedLines = require(script.Parent.SpeedLines)
 local Concussion = require(script.Parent.Concussion)
 local Wind = require(script.Parent.Wind)
+local BikeAudio = require(script.Parent.BikeAudio)
+local SpinWhoosh = require(script.Parent.SpinWhoosh)
 local BikeController = require(script.Parent.Parent.Controllers.BikeController)
 local CameraController = require(script.Parent.Parent.Controllers.CameraController)
 
@@ -22,6 +28,8 @@ local Feedback = {}
 local GROAN_CHANCE = 0.35
 local NOTICE_SOUNDS = { NOTE_BOUGHT = "Purchase", NOTE_NO_MONEY = "Error", NOTE_MAX = "Error", NOTE_ERROR = "Error" }
 local boost = { sound = nil, flame = nil }
+local bass = { volume = 0, queued = false, last = 0 } -- the bass thump for hits in the same moment
+local slowMoSound = nil -- the long whoosh running through a slow-down
 local boneGroup = {}
 for _, bone in Bones.list do
 	boneGroup[bone.id] = bone.group
@@ -42,21 +50,85 @@ local function breakSound(result)
 	return if hook and Sfx.has(hook) then hook else BreakSounds.Fallback
 end
 
+-- High-speed breaks get an extra crunch, higher and louder the faster the hit (Config/BreakSounds Crunch).
+local function breakCrunch(speed)
+	local C = BreakSounds.Crunch
+	if speed < C.MinSpeed then
+		return
+	end
+	local share = math.clamp((speed - C.MinSpeed) / (C.FullAt - C.MinSpeed), 0, 1)
+	Sfx.play("BreakCrunch", nil, {
+		pitch = C.Pitch[1] + (C.Pitch[2] - C.Pitch[1]) * share,
+		volume = C.Volume[1] + (C.Volume[2] - C.Volume[1]) * share,
+	})
+end
+
 local function injuryFx()
 	return State.profile == nil or State.profile.settings.injuryFx
 end
 
-local function onImpact(part, _speed, result, kind)
+-- Severity to a volume multiplier for the foley and surface layers (Config/BikeAudio Hit).
+local function hitVolume(severity)
+	local H = BikeSounds.Hit
+	return H.MinVolume + (H.MaxVolume - H.MinVolume) * math.clamp(severity / H.FullAtSeverity, 0, 1)
+end
+
+-- What the body hit, as a sound (Config/Surfaces registry, default list when it isn't in there).
+local function surfaceHit(part, surface, volume, severity)
+	local sounds = Surface.sounds(surface and surface.Instance, surface and surface.Material)
+	Sfx.play(sounds.hit, part, { volume = volume })
+	if severity >= Surfaces.BigHitSeverity then
+		Sfx.play("HitBig", part, { volume = volume })
+	end
+end
+
+-- The bass thump under every hit (Config/ImpactFx Bass): louder the harder the hit. Several hits in
+-- the same moment play one thump, at the loudest of their volumes.
+local function bassHit(speed)
+	local B = ImpactFx.Bass
+	local share = math.clamp((speed - B.MinSpeed) / (B.FullAt - B.MinSpeed), 0, 1) ^ B.Curve
+	bass.volume = math.max(bass.volume, B.Volume[1] + (B.Volume[2] - B.Volume[1]) * share)
+	if bass.queued then
+		return
+	end
+	bass.queued = true
+	task.defer(function()
+		bass.queued = false
+		local now = os.clock()
+		if now - bass.last >= B.Cooldown then
+			bass.last = now
+			Sfx.play("BassImpact", nil, { volume = bass.volume })
+		end
+		bass.volume = 0
+	end)
+end
+
+local function onImpact(part, speed, result, kind, surface)
+	if kind ~= "contact" then
+		bassHit(speed)
+	end
 	if not injuryFx() then
 		return
 	end
 	local severity = result.severity
 	if kind == "contact" then -- sliding: a soft scrape, no crunch or shake
 		Sfx.play("Thud", part)
+		surfaceHit(part, surface, 0.4, 0)
 		Vfx.burst("Impact", part.Position, 0.5)
 		return
 	end
-	Sfx.play(if severity >= BreakSounds.MinSeverity then breakSound(result) elseif severity >= 0.5 then "Squelch" else "Thud", part)
+	-- every hit: a random body-slam, what it hit, then the bone sound
+	local volume = hitVolume(severity)
+	Sfx.play("BodySlam", part, { volume = volume })
+	if kind ~= "blast" then
+		surfaceHit(part, surface, volume, severity)
+	end
+	if severity >= BreakSounds.MinSeverity then -- breaks play flat so they're loud wherever the camera is
+		Sfx.play(breakSound(result))
+		breakCrunch(speed)
+	else
+		Sfx.play(if severity >= 0.5 then "Squelch" else "Thud", part)
+	end
 	if severity >= 0.5 and math.random() < GROAN_CHANCE then
 		Sfx.play("Groan", part)
 	end
@@ -92,12 +164,45 @@ local function onStatus(id, limbId)
 	end
 end
 
-local function onTrick()
-	Sfx.play("Trick")
+-- Where a trick sound plays: the bike while riding, the body for grabs while ragdolling.
+local function trickPart()
+	local chassis = BikeController.chassis()
+	local character = State.character
+	return chassis or (character and character.PrimaryPart)
+end
+
+-- A move or grab began: the tailwhip / barspin whoosh, or a swish into the grab pose.
+local function onTrickStarted(def)
+	local hook = BikeSounds.Tricks[def.kind] and BikeSounds.Tricks[def.kind].start
+	if hook then
+		Sfx.play(hook, trickPart())
+	end
+end
+
+-- A trick scored: a whoosh for each full flip, the catch at the end of a tailwhip or barspin.
+local function onTrick(def)
+	local hook = BikeSounds.Tricks[def.kind] and BikeSounds.Tricks[def.kind].done
+	if hook then
+		Sfx.play(hook, trickPart())
+	end
 	local chassis = BikeController.chassis()
 	if chassis then
 		Vfx.burst("Trick", chassis.Position)
 	end
+end
+
+-- A posed ragdoll starts a full turn (Controllers/RagdollController): the bike's flip whoosh.
+local function onPosedTurn(_axis, core)
+	Sfx.play(BikeSounds.Tricks.rotation.done, core)
+end
+
+-- The empty bike hit something after a bail: a bike clatter plus what it hit (Config/Surfaces).
+local function onBikeHit(part, speed, surface)
+	local W = BikeSounds.Wreck
+	local t = math.clamp((speed - W.MinHit) / (W.FullAt - W.MinHit), 0, 1)
+	local volume = W.Volume[1] + (W.Volume[2] - W.Volume[1]) * t
+	Sfx.play("BikeHit", part, { volume = volume })
+	Sfx.play(Surface.sounds(surface.Instance, surface.Material).hit, part, { volume = volume * W.SurfaceLayer })
 end
 
 local function onExploded(position)
@@ -137,34 +242,79 @@ local function onPhase(phase)
 	end
 end
 
+-- The long whoosh starts with the slow-down and fades out as time speeds back up.
+local function onSlowMo(on)
+	if on then
+		Sfx.fadeOut(slowMoSound, 0.2)
+		slowMoSound = Sfx.play("SlowMoIn")
+	else
+		Sfx.fadeOut(slowMoSound, 0.8)
+		slowMoSound = nil
+		Sfx.play("SlowMoOut")
+	end
+end
+
+-- Leaving the ground: the tyre pop for every jump (bunnyhops too), plus a whoosh off kickers.
+local function onLaunched(how)
+	local chassis = BikeController.chassis()
+	if how ~= "edge" then
+		Sfx.play("BikeJump", chassis)
+	end
+	if how == "kicker" then
+		Sfx.play("Launch")
+	end
+end
+
+-- Landing: soft / normal / heavy by how hard it hit, plus a layer for what it landed on.
+local function onLanded(impact, instance, material)
+	local L = BikeSounds.Land
+	local chassis = BikeController.chassis()
+	local hook = if impact >= L.HeavyAbove then "BikeLandHeavy" elseif impact < L.SoftBelow then "BikeLandSoft" else "BikeLand"
+	Sfx.play(hook, chassis)
+	local t = math.clamp((impact - L.SoftBelow) / (L.HeavyAbove - L.SoftBelow), 0, 1)
+	Sfx.play(Surface.sounds(instance, material).land, chassis, { volume = L.LayerVolume[1] + (L.LayerVolume[2] - L.LayerVolume[1]) * t })
+end
+
 local function onProfile(profile)
 	Sfx.enabled = profile.settings.sfx
 	Vfx.enabled = profile.settings.vfx
 end
 
 function Feedback.start()
+	Sfx.preload()
 	SpeedLines.start()
 	Concussion.start()
 	Wind.start()
+	BikeAudio.start()
+	SpinWhoosh.start()
 	State.Status:Connect(onStatus)
-	State.SlowMo:Connect(function(on)
-		Sfx.play(if on then "SlowMoIn" else "SlowMoOut")
+	State.SlowMo:Connect(onSlowMo)
+	State.SlowMoHit:Connect(function()
+		Sfx.play("SlowMoHit") -- flat, not from the part: the camera can be a long way off
 	end)
 	State.ProfileChanged:Connect(onProfile)
 	State.Impact:Connect(onImpact)
 	State.Trick:Connect(onTrick)
+	State.TrickStarted:Connect(onTrickStarted)
+	State.PosedTurn:Connect(onPosedTurn)
+	State.BikeHit:Connect(onBikeHit)
 	State.LuckyHit:Connect(onLucky)
 	State.Exploded:Connect(onExploded)
 	State.BoostChanged:Connect(onBoost)
 	State.PhaseChanged:Connect(onPhase)
-	State.Launched:Connect(function()
-		Sfx.play("Launch")
-	end)
-	State.Landed:Connect(function()
-		Sfx.play("Land")
-	end)
+	State.Launched:Connect(onLaunched)
+	State.Landed:Connect(onLanded)
 	State.Bailed:Connect(function(reason)
-		Sfx.play(if reason == "crash" then "Crash" else "Bail")
+		if reason == "crash" then
+			Sfx.play("Crash")
+		elseif reason == "player" then -- jumped off with the Bail button
+			local character = State.character
+			local root = character and character.PrimaryPart
+			Sfx.play("BailJump", root)
+			Sfx.play("BailLeap", root)
+		else
+			Sfx.play("Bail")
+		end
 	end)
 	State.Payout:Connect(function()
 		Sfx.play("Payout")

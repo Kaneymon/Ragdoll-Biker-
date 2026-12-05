@@ -44,12 +44,13 @@ function DamageDetector.reset()
 end
 
 -- Scores one hurt and queues it for the server. kind = nil (hit), "contact" or "blast".
--- before / after = the part's real speed either side of a hit.
-local function hurt(part, speed, kind, before, after)
+-- before / after = the part's real speed either side of a hit; surface = the RaycastResult of
+-- what it hit (for the sound of that object, Config/Surfaces).
+local function hurt(part, speed, kind, before, after, surface)
 	local result = InjuryModel.applyImpact(State.run.report, part.Name, speed, State.stats.bonesPerHit, State.stats.endlessBones)
 	if result then
 		table.insert(pending, { part = part.Name, speed = speed, kind = kind, before = before, after = after })
-		State.Impact:Fire(part, speed, result, kind)
+		State.Impact:Fire(part, speed, result, kind, surface)
 	end
 end
 
@@ -71,11 +72,12 @@ local function forgetLimb(limbId)
 	end
 end
 
--- Is there world geometry within reach of the part in this direction? At high speed a part can
--- bounce several studs away within the same frame it hit, so the reach grows with its speed.
+-- The world geometry within reach of the part in this direction (a RaycastResult), or nil.
+-- At high speed a part can bounce several studs away within the same frame it hit, so the reach
+-- grows with its speed.
 local function worldWithin(part, direction, travel)
 	local reach = part.Size.Magnitude / 2 + CONTACT_REACH + travel
-	return workspace:Raycast(part.Position, direction * reach, rayParams) ~= nil
+	return workspace:Raycast(part.Position, direction * reach, rayParams)
 end
 
 local function flush()
@@ -99,24 +101,26 @@ local function checkHit(part, gravityStep, now, dt)
 		return
 	end
 	local travel = math.max(previous.Magnitude, velocity.Magnitude) * dt
-	if not worldWithin(part, -change.Unit, travel) then
+	local surface = worldWithin(part, -change.Unit, travel)
+	if not surface then
 		return
 	end
 	lastHit[part] = now
-	hurt(part, amount, nil, previous.Magnitude / State.timeScale, velocity.Magnitude / State.timeScale)
+	hurt(part, amount, nil, previous.Magnitude / State.timeScale, velocity.Magnitude / State.timeScale, surface)
 end
 
 -- Sliding: the fastest body part touching the ground takes a share of its speed as damage.
 local function checkContact()
-	local best, bestSpeed = nil, C.MinSpeed
+	local best, bestSpeed, bestSurface = nil, C.MinSpeed, nil
 	for _, part in parts do
 		local speed = part.AssemblyLinearVelocity.Magnitude / State.timeScale
-		if speed > bestSpeed and worldWithin(part, -Vector3.yAxis, 0) then
-			best, bestSpeed = part, speed
+		local surface = if speed > bestSpeed then worldWithin(part, -Vector3.yAxis, 0) else nil
+		if surface then
+			best, bestSpeed, bestSurface = part, speed, surface
 		end
 	end
 	if best then
-		hurt(best, bestSpeed * C.Share, "contact")
+		hurt(best, bestSpeed * C.Share, "contact", nil, nil, bestSurface)
 	end
 end
 

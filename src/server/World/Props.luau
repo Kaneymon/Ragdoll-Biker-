@@ -7,6 +7,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local P = require(ReplicatedStorage.Shared.Config.Palette)
 local Hazards = require(ReplicatedStorage.Shared.Config.Hazards)
 local MeshProps = require(ReplicatedStorage.Shared.Config.MeshProps)
+local Surfaces = require(ReplicatedStorage.Shared.Config.Surfaces)
 local Build = require(script.Parent.Build)
 
 local Props = {}
@@ -17,6 +18,15 @@ local function finish(model)
 	model.WorldPivot = CFrame.new(0, 0, 0)
 	return model
 end
+
+-- What the rider hears hitting it (a Config/Surfaces kind), for props whose name doesn't say.
+local function surface(model, kind: string?)
+	if kind then
+		model:SetAttribute(Surfaces.Attribute, kind)
+	end
+	return model
+end
+Props.surface = surface
 
 -- A textured Blender prop (Config/MeshProps entry), randomly sized within its scale range.
 function Props.mesh(def, rng: Random)
@@ -32,7 +42,7 @@ function Props.mesh(def, rng: Random)
 			end
 		end
 	end
-	return model
+	return surface(model, def.surface)
 end
 
 function Props.tree(rng: Random)
@@ -60,7 +70,7 @@ end
 function Props.hay(rng: Random)
 	local model = Build.model("HayBale")
 	Build.part({ Name = "Bale", Shape = Enum.PartType.Cylinder, Size = Vector3.new(5, 5, 5), CFrame = CFrame.new(0, 2.5, 0) * CFrame.Angles(0, rng:NextNumber(0, math.pi), 0), Color = P.Sun, CustomPhysicalProperties = BOUNCY, Parent = model })
-	return finish(model)
+	return finish(surface(model, "dirt"))
 end
 
 function Props.rock(rng: Random)
@@ -80,7 +90,7 @@ function Props.picnicTable()
 	for _, x in { -3.6, 3.6 } do
 		Build.part({ Name = "Leg", Size = Vector3.new(0.6, 3.2, 7), CFrame = CFrame.new(x, 1.6, 0), Color = P.WoodDark, Parent = model })
 	end
-	return finish(model)
+	return finish(surface(model, "wood"))
 end
 
 function Props.fence(rng: Random)
@@ -93,7 +103,7 @@ function Props.fence(rng: Random)
 	for _, y in { 1.6, 3.4 } do
 		Build.part({ Name = "Rail", Size = Vector3.new(length, 0.6, 0.4), CFrame = CFrame.new(0, y, 0), Color = P.White, Parent = model })
 	end
-	return finish(model)
+	return finish(surface(model, "wood")) -- white painted rails
 end
 
 function Props.crate(rng: Random)

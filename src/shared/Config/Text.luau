@@ -108,12 +108,15 @@ local Text = {
 	-- Tricks
 	TRICK_BACKFLIP = "Backflip",
 	TRICK_FRONTFLIP = "Front Flip",
-	TRICK_SIDEFLIP = "Side Flip",
+	TRICK_360 = "360",
 	TRICK_TAILWHIP = "Tailwhip",
 	TRICK_BARSPIN = "Barspin",
 	TRICK_SUPERMAN = "Superman",
 	TRICK_LAZYBOY = "Lazy Boy",
 	TRICK_CANCAN = "Can-Can",
+	TRICK_JESUS_CROSS = "Jesus Cross",
+	TRICK_STARFISH = "Starfish",
+	TRICK_BALL_TUCK = "Ball Tuck",
 
 	-- Injuries
 	INJ_BRUISE = "Bruise",
@@ -196,12 +199,12 @@ local Text = {
 	-- Stats
 	STAT_totalRuns = "Total runs",
 	STAT_totalDistance = "Distance flown",
-	STAT_totalBones = "Bones hurt",
+	STAT_totalBones = "Bones broken",
 	STAT_totalEarned = "Money earned",
 	STAT_highestSpeed = "Top speed",
 	STAT_furthestFall = "Longest fall",
 	STAT_recordImpact = "Hardest hit (mph)",
-	STAT_recordBones = "Most bones in one run",
+	STAT_recordBones = "Most bones broken in one run",
 	STAT_recordInjuries = "Most injuries in one run",
 	STAT_totalMultiplier = "Total trick bonus",
 	STAT_bestMultiplier = "Best trick bonus",
@@ -233,7 +236,7 @@ local Text = {
 	ACT_BRAKE = "Brake",
 	ACT_STEER = "Steer",
 	ACT_FLIP = "Flip (in the air)",
-	ACT_SIDEFLIP = "Side flip (in the air)",
+	ACT_360 = "360 spin (in the air)",
 
 	-- Notices
 	NOTE_NO_MONEY = "You need more money!",

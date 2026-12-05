@@ -1,0 +1,120 @@
+{
+ "sheet": "sfx_bike",
+ "clips": [
+  {
+   "name": "tick_a",
+   "src": "sfx/recordings/bmx_jump_land.mp4",
+   "start": 106.0,
+   "end": 107.9,
+   "loop": true,
+   "crossfade": 0.15
+  },
+  {
+   "name": "tick_b",
+   "src": "sfx/recordings/bmx_jump_land.mp4",
+   "start": 113.35,
+   "end": 114.35,
+   "loop": true,
+   "crossfade": 0.12
+  },
+  {
+   "name": "tick_c",
+   "src": "sfx/recordings/bmx_jump_land.mp4",
+   "start": 128.2,
+   "end": 131.2,
+   "loop": true,
+   "crossfade": 0.2
+  },
+  {
+   "name": "takeoff_1",
+   "src": "sfx/recordings/bmx_jump_land.mp4",
+   "start": 6.82,
+   "end": 7.12,
+   "fade_out": 0.06
+  },
+  {
+   "name": "takeoff_2",
+   "src": "sfx/recordings/bmx_jump_land.mp4",
+   "start": 16.95,
+   "end": 17.4,
+   "fade_out": 0.08
+  },
+  {
+   "name": "land_1",
+   "src": "sfx/recordings/bmx_jump_land.mp4",
+   "start": 7.195,
+   "end": 7.945,
+   "fade_out": 0.3
+  },
+  {
+   "name": "land_2",
+   "src": "sfx/recordings/bmx_jump_land.mp4",
+   "start": 67.01,
+   "end": 67.76,
+   "fade_out": 0.3
+  },
+  {
+   "name": "land_3",
+   "src": "sfx/recordings/bmx_jump_land.mp4",
+   "start": 74.595,
+   "end": 75.295,
+   "fade_out": 0.3
+  },
+  {
+   "name": "land_4",
+   "src": "sfx/recordings/bmx_jump_land.mp4",
+   "start": 85.64,
+   "end": 86.39,
+   "fade_out": 0.3
+  },
+  {
+   "name": "land_heavy_1",
+   "src": "sfx/recordings/bmx_jump_land.mp4",
+   "start": 36.735,
+   "end": 37.635,
+   "fade_out": 0.35
+  },
+  {
+   "name": "land_heavy_2",
+   "src": "sfx/recordings/bmx_jump_land.mp4",
+   "start": 48.99,
+   "end": 49.89,
+   "fade_out": 0.35
+  },
+  {
+   "name": "land_double",
+   "src": "sfx/recordings/bmx_jump_land.mp4",
+   "start": 17.585,
+   "end": 18.3,
+   "fade_out": 0.3
+  },
+  {
+   "name": "bump_1",
+   "src": "sfx/recordings/bmx_jump_land.mp4",
+   "start": 19.075,
+   "end": 19.345,
+   "fade_out": 0.15
+  },
+  {
+   "name": "bump_2",
+   "src": "sfx/recordings/bmx_jump_land.mp4",
+   "start": 35.865,
+   "end": 36.365,
+   "fade_out": 0.15
+  },
+  {
+   "name": "bump_3",
+   "src": "sfx/recordings/bmx_jump_land.mp4",
+   "start": 74.025,
+   "end": 74.47500000000001,
+   "fade_out": 0.15
+  },
+  {
+   "name": "bump_4",
+   "src": "sfx/recordings/bmx_jump_land.mp4",
+   "start": 84.94,
+   "end": 85.44,
+   "fade_out": 0.15
+  }
+ ]
+}

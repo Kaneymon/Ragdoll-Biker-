@@ -25,6 +25,29 @@ function Ragdoll.parts(character)
 	return parts
 end
 
+local function setLimits(socket, limit)
+	socket.UpperAngle = limit[1]
+	socket.TwistLowerAngle = -limit[2]
+	socket.TwistUpperAngle = limit[2]
+end
+
+-- Open a socket's limits for a pose (keeping its own limits to put back), or put them back.
+local function openLimits(socket, on)
+	if on then
+		if socket:GetAttribute("RestCone") == nil then
+			socket:SetAttribute("RestCone", socket.UpperAngle)
+			socket:SetAttribute("RestTwist", Vector2.new(socket.TwistLowerAngle, socket.TwistUpperAngle))
+		end
+		setLimits(socket, Bike.Glide.PosedLimits)
+	elseif socket:GetAttribute("RestCone") ~= nil then
+		local twist = socket:GetAttribute("RestTwist")
+		socket.UpperAngle = socket:GetAttribute("RestCone")
+		socket.TwistLowerAngle, socket.TwistUpperAngle = twist.X, twist.Y
+		socket:SetAttribute("RestCone", nil)
+		socket:SetAttribute("RestTwist", nil)
+	end
+end
+
 local function addSocket(motor)
 	local a0 = Instance.new("Attachment")
 	a0.Name = "RagA0_" .. motor.Name
@@ -41,9 +64,7 @@ local function addSocket(motor)
 	socket.Attachment1 = a1
 	socket.LimitsEnabled = true
 	socket.TwistLimitsEnabled = true
-	socket.UpperAngle = limit[1]
-	socket.TwistLowerAngle = -limit[2]
-	socket.TwistUpperAngle = limit[2]
+	setLimits(socket, limit)
 	socket.Enabled = false
 	socket.Parent = motor.Parent
 	local noCollide = Instance.new("NoCollisionConstraint")
@@ -133,12 +154,20 @@ end
 
 -- Ragdoll poses: switch the pose joints' drives on (torque-limited, so the limp body still
 -- tumbles) or back off. The pose itself is written by Logic/RiderPose (through Joints.pose).
+-- While posed, the joints' ball-socket limits open up to Glide.PosedLimits (the limp limits would
+-- stop an arm at shoulder height or a tuck at half way) and go back to what they were after.
 -- jointNames are R15 names; joints an R6 body doesn't have are skipped. Returns true when posed.
 function Ragdoll.drive(character, jointNames, on: boolean)
 	local constraints = Joints.usesConstraints(character)
 	local posed = false
 	for _, name in jointNames do
 		local joint = Joints.find(character, name)
+		-- the joint's socket: ours on Motor6D rigs, the rig's own on AnimationConstraint rigs (found
+		-- by name, so its limits still go back if the limb was popped off mid-pose)
+		local socket = character:FindFirstChild("Rag_" .. name, true) or character:FindFirstChild(name .. "BallSocket", true)
+		if socket and socket:IsA("BallSocketConstraint") and (joint or not on) then
+			openLimits(socket, on)
+		end
 		if not joint or Joints.isRoot(joint) then
 			continue
 		end

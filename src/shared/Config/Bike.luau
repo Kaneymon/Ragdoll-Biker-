@@ -12,7 +12,7 @@ return {
 	MaxSpeed = 1500,
 	TurnRate = 1.8, -- radians/sec at low speed
 	TurnFalloff = 120, -- higher = keeps turning at speed
-	AirSpin = { Pitch = 5.0, Roll = 4.2, Response = 9, AutoLevel = 3 }, -- Pitch/Roll multiplied by spinSpeed
+	AirSpin = { Pitch = 5.0, Yaw = 5.0, Response = 9, AutoLevel = 3 }, -- W/S flip (Pitch), A/D spin round (Yaw, 360s); both x spinSpeed
 	CrashAngle = 55, -- degrees off upright on landing = crash
 	SideslipAngle = 70, -- degrees between bike and travel direction = crash
 	LeaveGroundGrace = 0.25,
@@ -52,7 +52,13 @@ return {
 	-- (Kneepads level 20) gives full ground control; more slide keeps going up.
 	-- PoseTorque = how hard a held pose bends the limp body (ragdoll poses); PoseResponsiveness = how
 	-- fast it gets there on Motor6D rigs (AnimationConstraint rigs use their own drive).
-	Glide = { Accel = 110, Spin = 16, MaxSpin = 20, FullSpeed = 250, GroundShare = 0.25, FullGroundSlide = 0.36, GroundReach = 3, PoseTorque = 4000, PoseResponsiveness = 40 },
+	-- PosedSpin: while a ragdoll pose is held the stick turns the body round its own axes instead
+	-- (W/S forward/back roll, A/D spin round; a tap = one full turn, hold = keep turning) at this
+	-- share of the bike's air flip speed (AirSpin x the Frame upgrade's spinSpeed; 1 = the same).
+	-- PosedTapBoost = speed x this for a tap (let go during the first turn), from the let-go on.
+	-- PosedLimits = { cone, twist } in degrees the posed joints may bend to while posed, so the
+	-- poses aren't cut short by the limp body's joint limits.
+	Glide = { Accel = 110, Spin = 16, MaxSpin = 20, FullSpeed = 250, GroundShare = 0.25, FullGroundSlide = 0.36, GroundReach = 3, PoseTorque = 4000, PoseResponsiveness = 40, PosedSpin = 1, PosedTapBoost = 1.35, PosedLimits = { 150, 175 } },
 	Rest = { Speed = 4, Time = 1.2, MaxTime = 30, FallBelowMap = 150 },
 	-- Ragdoll body surface (Kneepads lower the friction, Body Armour raises the bounce).
 	RagdollPhysics = { Density = 0.9, Friction = 1.2, Elasticity = 0.15, FrictionWeight = 5, ElasticityWeight = 1 },

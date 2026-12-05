@@ -94,8 +94,9 @@ function ImpactRules.popLimb(character: Model, id: string): BasePart?
 				item:Destroy()
 			end
 		elseif item:IsA("Constraint") then
+			-- some rigs nest the socket's attachments inside other attachments, so go up to the part
 			local a0, a1 = item.Attachment0, item.Attachment1
-			if a0 and a1 and links(a0.Parent, a1.Parent) then
+			if a0 and a1 and links(a0:FindFirstAncestorWhichIsA("BasePart"), a1:FindFirstAncestorWhichIsA("BasePart")) then
 				item:Destroy()
 			end
 		end

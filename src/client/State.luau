@@ -27,12 +27,15 @@ local State = {
 	ProfileChanged = Signal.new(), -- (profile)
 	StatsChanged = Signal.new(), -- (stats) upgrades, passes or power-ups changed
 	RunReset = Signal.new(),
-	Launched = Signal.new(), -- left the ground
-	Landed = Signal.new(), -- (impactSpeed)
-	Trick = Signal.new(), -- (def, bonus, multiplier)
+	Launched = Signal.new(), -- (how) left the ground: "hop" (bunnyhop), "kicker" (launch ramp) or "edge" (rolled off)
+	Landed = Signal.new(), -- (impactSpeed, instance, material) what the wheels landed on
+	Trick = Signal.new(), -- (def, bonus, multiplier) a trick scored (grabs score every tick while held)
+	TrickStarted = Signal.new(), -- (def, ragdoll) a move or grab began (Controllers/TrickController)
+	PosedTurn = Signal.new(), -- (axis, core) a posed ragdoll starts a full turn, "pitch" (roll) or "yaw" (spin) (Controllers/RagdollController)
 	RequestBail = Signal.new(), -- (reason, extraVelocity?)
 	Bailed = Signal.new(), -- (reason)
-	Impact = Signal.new(), -- (part, speedChange, result, kind) kind = nil (hit), "contact" or "blast"
+	Impact = Signal.new(), -- (part, speedChange, result, kind, surface) kind = nil (hit), "contact" or "blast";
+	-- surface = the RaycastResult of what was hit, when known (Config/Surfaces sounds)
 	Exploded = Signal.new(), -- (position, force)
 	BoostChanged = Signal.new(), -- (boosting, fuelFraction)
 	LuckyHit = Signal.new(), -- (luckyDef, nameKey, extraMoney) server rolled a lucky hit
@@ -42,6 +45,9 @@ local State = {
 	Status = Signal.new(), -- (id, ...) server confirmed a special impact: "concussion" or "limb" (limbId)
 	TimeScaleChanged = Signal.new(), -- (scale, previous) slow motion
 	SlowMo = Signal.new(), -- (on) slow motion started / finished
+	SlowMoHit = Signal.new(), -- (part) the hit a slow-down was waiting for just happened
+	BikeHit = Signal.new(), -- (part, speedChange, surface) the empty bike hit something after a bail
+	-- (Controllers/WreckDetector); surface = the RaycastResult of what it hit
 }
 
 function State.setPhase(phase)
@@ -91,6 +97,8 @@ function State.resetRun()
 		multiplier = Tricks.StartMultiplier,
 		maxSpeed = 0,
 		trickBusy = false,
+		posed = false, -- a ragdoll pose is held (the stick turns the body, Controllers/RagdollController)
+		posedSpin = 1, -- how much faster it turns in that pose (Config/Tricks spin)
 		report = InjuryModel.new(),
 	}
 	State.RunReset:Fire()

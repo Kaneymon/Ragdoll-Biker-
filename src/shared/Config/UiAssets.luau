@@ -28,6 +28,18 @@ return {
 		menu = "rbxassetid://125369633556860",
 	},
 
+	-- Injury badges from the clipboard kit (gui-kit/icons, 256 px), shown on the in-run injury feed.
+	-- Config/Injuries picks one per injury with its badge field.
+	InjuryBadges = {
+		bone = "rbxassetid://71706821146622",
+		cracked = "rbxassetid://109984375721496",
+		broken = "rbxassetid://119895862616225",
+		bits = "rbxassetid://77801894449566",
+		bruise = "rbxassetid://102836003332591",
+		bleeding = "rbxassetid://102652378799543",
+		skull = "rbxassetid://131503179947095",
+	},
+
 	-- Menu kit v3 (assets/ui/v3; art drawn at 2x). slice = SliceCenter in image pixels, height = image height.
 	V3 = {
 		panel = { image = "rbxassetid://88308251392497", slice = Rect.new(140, 116, 684, 508) },

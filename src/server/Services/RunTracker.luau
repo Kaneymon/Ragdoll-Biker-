@@ -97,6 +97,7 @@ local function buildSheet(player, run)
 		bonusMult = bonusMult,
 		total = math.min(math.floor(summary.total * bonusMult), Economy.MaxPayoutPerRun) * stats.payoutMult,
 		bonesHurt = summary.bonesHurt,
+		bonesBroken = summary.bonesBroken, -- breaks only: the payout's Breaks x/206 and the bones stats
 		statuses = summary.statuses,
 		injuryCount = summary.injuryCount,
 		tricks = #run.tricks + #run.ragdollTricks,
@@ -210,11 +211,11 @@ local function recordStats(profile, sheet)
 	local s = profile.stats
 	s.totalRuns += 1
 	s.totalDistance += math.floor(sheet.distance)
-	s.totalBones += sheet.bonesHurt
+	s.totalBones += sheet.bonesBroken
 	s.totalEarned += sheet.total
 	s.highestSpeed = math.max(s.highestSpeed, math.floor(sheet.maxSpeed))
 	s.furthestFall = math.max(s.furthestFall, math.floor(sheet.fall))
-	s.recordBones = math.max(s.recordBones, sheet.bonesHurt)
+	s.recordBones = math.max(s.recordBones, sheet.bonesBroken)
 	s.recordInjuries = math.max(s.recordInjuries, sheet.injuryCount)
 	s.totalMultiplier += sheet.multiplier - 1
 	s.bestMultiplier = math.max(s.bestMultiplier, sheet.multiplier)

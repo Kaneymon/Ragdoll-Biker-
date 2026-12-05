@@ -26,14 +26,15 @@ return {
 	-- ground is hurt as if hit at Share of its speed (only above MinSpeed studs/s).
 	Contact = { Interval = 0.3, Share = 0.15, MinSpeed = 60 },
 
-	-- What a bone is called once its cumulative speed damage (mph) reaches minMph.
+	-- What a bone is called once its cumulative speed damage (mph) reaches minMph. broken = counts as
+	-- a broken bone (the payout's Breaks x/206 and the bones-broken stats); a contusion doesn't.
 	BoneStatuses = {
 		{ id = "contusion", nameKey = "BONE_ST_CONTUSION", minMph = 30, value = 1 },
-		{ id = "fracture", nameKey = "BONE_ST_FRACTURE", minMph = 120, value = 3 },
-		{ id = "break", nameKey = "BONE_ST_BREAK", minMph = 300, value = 6 },
-		{ id = "multi_break", nameKey = "BONE_ST_MULTI", minMph = 700, value = 10 },
-		{ id = "shattered", nameKey = "BONE_ST_SHATTERED", minMph = 1800, value = 18 },
-		{ id = "dust", nameKey = "BONE_ST_DUST", minMph = 5000, value = 30 },
+		{ id = "fracture", nameKey = "BONE_ST_FRACTURE", minMph = 120, value = 3, broken = true },
+		{ id = "break", nameKey = "BONE_ST_BREAK", minMph = 300, value = 6, broken = true },
+		{ id = "multi_break", nameKey = "BONE_ST_MULTI", minMph = 700, value = 10, broken = true },
+		{ id = "shattered", nameKey = "BONE_ST_SHATTERED", minMph = 1800, value = 18, broken = true },
+		{ id = "dust", nameKey = "BONE_ST_DUST", minMph = 5000, value = 30, broken = true },
 	},
 
 	-- Rare lucky hits that multiply the money for that hit (the server rolls them, best first).
@@ -56,16 +57,18 @@ return {
 	},
 
 	-- Per hit, the worst medical injury whose minSeverity is reached (and region matches) is given.
+	-- badge = its icon on the injury feed (Config/UiAssets InjuryBadges: bone, cracked, broken, bits,
+	-- bruise, bleeding, skull).
 	list = {
-		{ id = "bruise", nameKey = "INJ_BRUISE", region = "any", minSeverity = 0.05, value = 1 },
-		{ id = "headache", nameKey = "INJ_HEADACHE", region = "head", minSeverity = 0.1, value = 2 },
-		{ id = "contusion", nameKey = "INJ_CONTUSION", region = "torso", minSeverity = 0.2, value = 2 },
-		{ id = "sprain", nameKey = "INJ_SPRAIN", region = "limb", minSeverity = 0.25, value = 3 },
-		{ id = "strain", nameKey = "INJ_STRAIN", region = "limb", minSeverity = 0.4, value = 4 },
-		{ id = "tear", nameKey = "INJ_TEAR", region = "limb", minSeverity = 0.55, value = 6 },
-		{ id = "concussion", nameKey = "INJ_CONCUSSION", region = "head", minSeverity = 0.6, value = 11 },
-		{ id = "dislocation", nameKey = "INJ_DISLOCATION", region = "limb", minSeverity = 0.75, value = 9 },
-		{ id = "internal_bleeding", nameKey = "INJ_INTERNAL", region = "torso", minSeverity = 1.4, value = 35 },
-		{ id = "hemorrhage", nameKey = "INJ_HEMORRHAGE", region = "head", minSeverity = 2.0, value = 45 },
+		{ id = "bruise", nameKey = "INJ_BRUISE", region = "any", minSeverity = 0.05, value = 1, badge = "bruise" },
+		{ id = "headache", nameKey = "INJ_HEADACHE", region = "head", minSeverity = 0.1, value = 2, badge = "skull" },
+		{ id = "contusion", nameKey = "INJ_CONTUSION", region = "torso", minSeverity = 0.2, value = 2, badge = "bruise" },
+		{ id = "sprain", nameKey = "INJ_SPRAIN", region = "limb", minSeverity = 0.25, value = 3, badge = "bone" },
+		{ id = "strain", nameKey = "INJ_STRAIN", region = "limb", minSeverity = 0.4, value = 4, badge = "bone" },
+		{ id = "tear", nameKey = "INJ_TEAR", region = "limb", minSeverity = 0.55, value = 6, badge = "cracked" },
+		{ id = "concussion", nameKey = "INJ_CONCUSSION", region = "head", minSeverity = 0.6, value = 11, badge = "skull" },
+		{ id = "dislocation", nameKey = "INJ_DISLOCATION", region = "limb", minSeverity = 0.75, value = 9, badge = "broken" },
+		{ id = "internal_bleeding", nameKey = "INJ_INTERNAL", region = "torso", minSeverity = 1.4, value = 35, badge = "bleeding" },
+		{ id = "hemorrhage", nameKey = "INJ_HEMORRHAGE", region = "head", minSeverity = 2.0, value = 45, badge = "bleeding" },
 	},
 }

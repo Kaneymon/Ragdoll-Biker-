@@ -1,8 +1,10 @@
 -- Detects tricks while in the air:
---  * rotation tricks (flips) from how far the bike has actually turned,
+--  * rotation tricks (flips, 360s) from how far the bike has actually turned,
 --  * move tricks (tailwhip, barspin) from a button press, counted when the spin finishes,
 --  * grabs (superman, lazy boy, can-can) held with a button, counted every tick while held.
---    Grabs also work while ragdolling (the limp body is pulled into the pose) for a share of the score.
+--  * ragdoll poses: flying limp, any pose button holds one of the ragdoll poses (superman, Jesus
+--    cross, starfish, ball tuck) at random, scored like a grab for a share of the score. While
+--    posed the stick turns the body instead of pushing it (Controllers/RagdollController).
 -- Landing or bailing mid-move or mid-grab loses that move. Also picks the rider's pose.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +19,7 @@ local Poses = require(Shared.Config.Poses)
 local State = require(script.Parent.Parent.State)
 local Input = require(script.Parent.Input)
 local BikeController = require(script.Parent.BikeController)
+local RagdollController = require(script.Parent.RagdollController)
 
 local TrickController = {}
 
@@ -25,17 +28,21 @@ local SPIN_INPUT = 0.1
 
 local byAction = {}
 local rotationTricks = {}
+local ragdollPoses = {}
 for _, def in Tricks.list do
-	if def.action then
+	if def.ragdoll then
+		table.insert(ragdollPoses, def)
+	elseif def.action then
 		byAction[def.action] = def
 	elseif def.kind == "rotation" then
 		table.insert(rotationTricks, def)
 	end
 end
 
-local turned = { pitch = 0, roll = 0 }
+local turned = { pitch = 0, yaw = 0 }
 local lastCFrame = nil
-local active = nil -- { def, t, ragdoll } for the move or grab in progress
+local active = nil -- { def, t, ragdoll, action } for the move or grab in progress
+local lastRagdollPose = nil
 
 local function award(def, ragdoll)
 	local run = State.run
@@ -68,6 +75,18 @@ local function ragdollPose(def, on)
 	return Ragdoll.drive(character, poseJoints(def.pose), on)
 end
 
+-- One of the ragdoll poses at random, never the same one twice running.
+local function pickRagdollPose()
+	local options = {}
+	for _, def in ragdollPoses do
+		if def ~= lastRagdollPose then
+			table.insert(options, def)
+		end
+	end
+	lastRagdollPose = options[math.random(#options)]
+	return lastRagdollPose
+end
+
 local function rotationTrick(axis, direction)
 	for _, def in rotationTricks do
 		if def.axis == axis and (def.sign == 0 or def.sign == direction) then
@@ -84,9 +103,9 @@ local function trackRotation()
 	end
 	local cf = chassis.CFrame
 	if lastCFrame then
-		local rx, _, rz = lastCFrame:ToObjectSpace(cf):ToEulerAnglesXYZ()
+		local rx, ry = lastCFrame:ToObjectSpace(cf):ToEulerAnglesXYZ()
 		turned.pitch += rx
-		turned.roll += rz
+		turned.yaw += ry
 	end
 	lastCFrame = cf
 	local needed = FULL_TURN * Tricks.FullTurnTolerance
@@ -117,11 +136,17 @@ local function stopActive()
 	end
 	active = nil
 	State.run.trickBusy = false
+	State.run.posed = false
+	State.run.posedSpin = 1
 end
 
-local function start(def, ragdoll)
-	active = { def = def, t = 0, ragdoll = ragdoll }
+-- action = the button holding it (a ragdoll pose is held by whichever pose button started it).
+local function start(def, ragdoll, action)
+	active = { def = def, t = 0, ragdoll = ragdoll, action = action or def.action }
 	State.run.trickBusy = true
+	State.run.posed = ragdoll == true
+	State.run.posedSpin = if ragdoll then def.spin or 1 else 1
+	State.TrickStarted:Fire(def, ragdoll == true)
 end
 
 local function stepActive(dt)
@@ -187,7 +212,7 @@ local function onPhase(phase)
 		if not State.rules().payout then
 			freshCombo()
 		end
-		turned.pitch, turned.roll = 0, 0
+		turned.pitch, turned.yaw = 0, 0
 		local chassis = BikeController.chassis()
 		lastCFrame = chassis and chassis.CFrame
 	else
@@ -203,13 +228,16 @@ local function onActionBegan(name)
 	end
 	if State.phase == "Air" then
 		start(def)
-	elseif State.phase == "Ragdoll" and def.kind == "grab" and ragdollPose(def, true) then
-		start(def, true)
+	elseif State.phase == "Ragdoll" and def.kind == "grab" and RagdollController.inAir() then
+		local pose = pickRagdollPose()
+		if ragdollPose(pose, true) then
+			start(pose, true, name)
+		end
 	end
 end
 
 local function onActionEnded(name)
-	if active and active.def.kind == "grab" and active.def.action == name then
+	if active and active.def.kind == "grab" and active.action == name then
 		stopActive()
 	end
 end

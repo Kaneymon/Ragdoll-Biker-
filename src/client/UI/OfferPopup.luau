@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local P = require(Shared.Config.Palette)
 local Store = require(Shared.Config.Store)
 local Localize = require(Shared.Services.Localize)
+local Sfx = require(Shared.Services.Sfx)
 local State = require(script.Parent.Parent.State)
 local UiKit = require(script.Parent.UiKit)
 local StoreWindow = require(script.Parent.StoreWindow)
@@ -42,6 +43,7 @@ local function show()
 	end
 	root.Visible = true
 	UiKit.pop(root)
+	Sfx.play("Offer")
 end
 
 local function hide()
