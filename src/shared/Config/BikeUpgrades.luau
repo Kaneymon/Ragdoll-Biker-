@@ -1,5 +1,9 @@
--- Bike shop parts. value(level) = Bike.Base[stat] + perLevel * level
+-- Bike repairs (the Bike tab): fixing up the busted starter bike. value(level) = Bike.Base[stat] + perLevel * level
 -- cost(level) = baseCost * growth ^ level
+-- The ids are the old bike part ids, so old saves (profile.bike) keep their levels: handles =
+-- Straighten Bars, frame = Weld Frame, pedals = Fix Pedals, sprocket = Oil Chain, wheels = True
+-- Wheels, seat = New Seat (names in Config/Text). The first levels of each also fix the starter
+-- bike's wobble, pull, sluggish steering and chain slips (Config/StarterHandling).
 return {
 	{ id = "handles", nameKey = "UPG_HANDLES", descKey = "UPG_HANDLES_DESC", stat = "trickSpeed", perLevel = 0.1, maxLevel = 50, baseCost = 45, growth = 1.38, format = "mult" },
 	{ id = "frame", nameKey = "UPG_FRAME", descKey = "UPG_FRAME_DESC", stat = "spinSpeed", perLevel = 0.08, maxLevel = 50, baseCost = 50, growth = 1.38, format = "mult" },

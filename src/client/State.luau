@@ -49,6 +49,7 @@ local State = {
 	SlowMoHit = Signal.new(), -- (part) the hit a slow-down was waiting for just happened
 	BikeHit = Signal.new(), -- (part, speedChange, surface) the empty bike hit something after a bail
 	-- (Controllers/WreckDetector); surface = the RaycastResult of what it hit
+	ChainSlipped = Signal.new(), -- () the busted starter bike's chain slipped (Logic/StarterHandling)
 }
 
 function State.setPhase(phase)

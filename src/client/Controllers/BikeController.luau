@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Ground = require(Shared.Logic.Ground)
+local StarterHandling = require(Shared.Logic.StarterHandling)
 local Bike = require(Shared.Config.Bike)
 local State = require(script.Parent.Parent.State)
 local Input = require(script.Parent.Input)
@@ -76,7 +77,8 @@ end
 local function stepLean(dt)
 	local goal = if BikeController.standing() then Bike.Stand.Lean else 0
 	ride.lean += (goal - ride.lean) * (1 - math.exp(-dt * Bike.Stand.LeanRate))
-	return CFrame.Angles(0, 0, math.rad(ride.lean))
+	-- the busted starter bike rocks with its wobble (Logic/StarterHandling)
+	return CFrame.Angles(0, 0, math.rad(ride.lean + StarterHandling.lean(ride.handling)))
 end
 
 -- Air step ------------------------------------------------------------------
@@ -260,7 +262,9 @@ local function stepGround(dt)
 	ride.normal, ride.groundPart = n, hit.Instance
 
 	local move = Input.move()
-	local turn = -move.X * Bike.TurnRate * Bike.TurnFalloff / (Bike.TurnFalloff + ride.speed)
+	local falloff = Bike.TurnFalloff / (Bike.TurnFalloff + ride.speed)
+	-- the busted starter bike: sluggish steering, wobble and pull (Logic/StarterHandling)
+	local turn = StarterHandling.steer(ride.handling, -move.X * Bike.TurnRate * falloff, falloff, ride.speed, dt)
 	ride.heading = CFrame.fromAxisAngle(UP, turn * dt) * ride.heading
 	local forward = (ride.heading - n * ride.heading:Dot(n)).Unit
 	if checkBlocked(forward, dt) then
@@ -269,8 +273,13 @@ local function stepGround(dt)
 	end
 
 	local accel = -State.gravity * Bike.GravityScale * forward.Y - Bike.RollingDrag - Bike.AirDrag * ride.speed ^ 2
+	-- the busted starter bike's chain can slip: no push until it catches again
+	local drive, slipped = StarterHandling.drive(ride.handling, move.Z < -0.1, dt)
+	if slipped then
+		State.ChainSlipped:Fire()
+	end
 	if move.Z < -0.1 and ride.speed < State.stats.cycleSpeed then
-		accel += Bike.PedalAccel * State.stats.speedMult * -move.Z
+		accel += Bike.PedalAccel * State.stats.speedMult * -move.Z * drive
 	elseif move.Z > 0.1 then
 		accel -= Bike.BrakeDecel * move.Z
 	end
@@ -344,7 +353,7 @@ local function spinWheels(dt)
 	ride.joints.RearSpin.Transform = roll
 	-- pedals turn only while pedalling on the ground (BMX freewheel)
 	if BikeController.pedalling() then
-		local pedalSpin = math.min(math.max(wheelSpin, 4) / Bike.PedalGearRatio, Bike.PedalMaxSpin)
+		local pedalSpin = math.min(math.max(wheelSpin, 4) / Bike.PedalGearRatio, Bike.PedalMaxSpin) * StarterHandling.crankSpin(ride.handling)
 		ride.crankAngle = (ride.crankAngle + pedalSpin * dt) % (math.pi * 2)
 	end
 	ride.joints.Crank.Transform = CFrame.Angles(-ride.crankAngle, 0, 0)
@@ -396,6 +405,8 @@ function BikeController.attach(bike: Model, isCurrent: () -> boolean): boolean
 		wheelRadius = bike:GetAttribute("WheelRadius") or Bike.WheelRadius,
 		wheelAngle = 0,
 		crankAngle = 0,
+		-- the busted starter bike's handling, from the repairs bought (Logic/StarterHandling)
+		handling = StarterHandling.new(State.profile and State.profile.bike),
 	}
 	ride.align.CFrame = chassis.CFrame.Rotation
 	ride.align.Enabled = true
@@ -432,6 +443,12 @@ function BikeController.start()
 	Input.Ended:Connect(onHopEnded)
 	RunService.Heartbeat:Connect(step)
 	RunService.RenderStepped:Connect(spinWheels)
+	-- a repair bought mid-ride (lobby) fixes the bike straight away
+	State.ProfileChanged:Connect(function(profile)
+		if ride then
+			StarterHandling.refresh(ride.handling, profile.bike)
+		end
+	end)
 end
 
 return BikeController

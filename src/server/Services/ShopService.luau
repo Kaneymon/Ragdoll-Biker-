@@ -6,6 +6,8 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage.Shared
 local Progression = require(Shared.Logic.Progression)
+local GearGate = require(Shared.Logic.GearGate)
+local StarterHandling = require(Shared.Logic.StarterHandling)
 local Template = require(Shared.Config.ProfileTemplate)
 local Economy = require(Shared.Config.Economy)
 local Injuries = require(Shared.Config.Injuries)
@@ -74,6 +76,10 @@ local function buyGear(kind)
 		end
 		local slot = profile[kind]
 		local level = slot.owned[id]
+		-- hidden gear (Logic/GearGate) can't be bought before its unlock level
+		if GearGate.hidden(profile, kind, def, testing(buyer, profile)) then
+			return "NOTE_NEED_LEVEL"
+		end
 		return charge(profile, Progression.gearCost(kind, def, level), function()
 			slot.owned[id] = if level == nil then 0 else level + 1
 			if level == nil then
@@ -166,6 +172,8 @@ local function onPurchase(player, kind, id)
 	if not (profile and handler) or (id ~= nil and type(id) ~= "string") then
 		return false, "NOTE_ERROR"
 	end
+	-- a repair that changes which bike model is used (busted starter -> repaired) respawns it like gear
+	local look = if kind == "bike" then StarterHandling.template(profile.bike) else nil
 	buyer = player
 	local ok, err = pcall(handler, profile, id)
 	buyer = nil
@@ -174,7 +182,7 @@ local function onPurchase(player, kind, id)
 		return false, err
 	end
 	DataService.push(player)
-	if LOADOUT_KINDS[kind] then
+	if LOADOUT_KINDS[kind] or (look and look ~= StarterHandling.template(profile.bike)) then
 		ShopService.LoadoutChanged:Fire(player)
 	end
 	return true, "NOTE_BOUGHT"
