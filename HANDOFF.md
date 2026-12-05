@@ -3,13 +3,15 @@
 The one document to read before working on Ragdoll Biker. It covers the game design, the look we've settled on, the
 traps we've already hit, what's built, and a map of the code (the API section).
 
-**Last updated:** 2026-12-01 · **Matches:** `mvp` at `b0e5d7e`, plus open PRs #10 (UI kits) and #11 (low-poly pack)
+**Last updated:** 2026-12-05 · **Matches:** `mvp` at `b0e5d7e`, open PRs #10 (UI kits) and #11 (low-poly pack),
+and the stacked PRs #13 → #14 → #15 → #16 → #17 (impact effects, recorded SFX, map rebuilds, space tube, booster animation)
 
 > **Keeping this up to date**
 > - Change it in the same PR as the work it describes. A feature PR that adds a remote, a service, a config file
 >   or a new pitfall should also edit the matching section here.
 > - Each section has a stable number (§1 to §9). Link to them from PRs and threads (`HANDOFF.md §6.3`).
 > - Status tags: **[live]** = on `mvp` and in the Studio place, **[PR #n]** = written but not merged,
+>   **[stack]** = in the open PR stack #13–#17 (already applied in the Studio place, not merged into `mvp`),
 >   **[planned]** = agreed but not started.
 > - Add a line to the change log (§9) whenever you edit this file, and bump "Last updated" above.
 > - Numbers (prices, stats, tuning) live in `src/shared/Config/`. This doc gives a summary and points to the file.
@@ -64,6 +66,16 @@ The server keeps its own run per life in `RunTracker`: `Riding -> Ragdoll -> Pay
    sideslip) also bails.
 5. **Ragdoll.** The body is limp and steerable a little (Helmet = air control, Kneepads = slide). Hits, sliding and
    blasts hurt bones. Grabs can still be posed for 25% of their score.
+   **[stack]** Big crashes add drama (`Config/ImpactFx`; concussion and slow-mo unlock at player level 8):
+   - **FOV overshoot:** the camera FOV is a spring that kicks wider on a sudden speed gain and narrower on a hit,
+     much harder at very high speed (`Fov.Dramatic`, FOV kept within 20–120).
+   - **Speed lines** from the screen edges once you're within 35% of your recorded top speed.
+   - **Slow motion:** once per run, when the ragdoll beats your top speed, it looks 0.5 s down the flight path;
+     if that ends in a hard hit, time slows to 0.25x until the hit and 3 s after (never over 6 s).
+   - **Concussion:** a dead stop on the head within 5% of your hardest hit ever: bright, black-and-white, swaying
+     view with blur and a ringing tone (full 5 s, fades over 7 s). **x3 earnings** for the run, once per run.
+   - **Limb pops:** a hit within 10% of your top speed has a 2.5% chance (server roll) to pop that arm or leg off.
+     **x1.5 earnings per limb.** A popped limb stops taking damage.
 6. **Payout.** When the body rests (or after `Bike.Rest.MaxTime`), the server builds the payout sheet. CASH OUT adds
    the money and respawns you at the top of your ramp. 2x MONEY (Robux) doubles the sheet once.
 7. **Offer popup.** After each cash out, a random Store item at its normal Robux price (no random discounts, because
@@ -111,7 +123,7 @@ Config: `Config/Tricks`. The multiplier starts at 1 and each trick adds its bonu
 |---|---|---|---|
 | Backflip | rotation (pitch +) | S in the air / stick | 0.10 |
 | Front flip | rotation (pitch −) | W in the air / stick | 0.12 |
-| Side flip | rotation (roll) | A / D in the air / stick | 0.12 |
+| Side flip (`mvp`) → **360** [stack] | rotation (roll → yaw: spun round flat) | A / D in the air / stick | 0.12 |
 | Tailwhip | move (`Whip` joint, 0.7 s) | Q / L1 | 0.10 |
 | Barspin | move (`Bars` joint, 0.5 s) | E / R1 | 0.08 |
 | Superman | grab (ticks while held) | R / X | 0.04 per tick |
@@ -122,6 +134,10 @@ Config: `Config/Tricks`. The multiplier starts at 1 and each trick adds its bonu
 - **Variety:** a move or grab is worth 1.3x when it differs from the previous trick; a flip is worth 1.75x when it
   differs from the previous flip. Grab ticks repeat the same id, so only the first tick gets variety.
 - Grab tick = 0.25 s ÷ trick speed. Grabs while ragdolling count 25%.
+- **Ragdoll air poses [stack]:** while flying limp, R / F / G strikes a random pose (Superman, Jesus Cross, Starfish,
+  Ball Tuck; never the same twice running), held while the button is down, scoring like grabs at 25%. While posed the
+  stick turns the body on its own axes: W forward roll, S back roll, A/D spin. A tap turns exactly one full turn
+  (1.35x faster), holding keeps turning. Ball Tuck spins 2x. Joint limits open up while posed.
 - Landing or bailing mid-move or mid-grab loses that move.
 - Cap: 400 trick entries per run (`MaxTricksPerRun`).
 
@@ -147,7 +163,12 @@ Config: `Config/Injuries`, `Config/Bones`. Logic: `Logic/InjuryModel` (pure and 
   redder for ×10). Rolled on a record-speed hit (2.5% / 5% / 10%) or a near-record hit (within 85%) after spending
   75% of your cash since the last payout (6.25% / 12.5% / 25%). ×10 needs a 1500+ mph hit. Named after what broke
   ("Spleen Ruptured!", "Skull Fracture!", "Brain Damage!").
-- **Payout total** = injury money × trick multiplier × map multiplier × money multiplier (2x pass, 2x MONEY button),
+- **Breaks x/206 [stack]** counts broken bones only (fracture and worse, `broken = true`), each bone once.
+  The `totalBones` / `recordBones` stats and the Most Bones board use the same count.
+- **Injury feed badges [stack]:** each medical injury shows a clipboard-kit badge (bruise, skull, bone, cracked,
+  broken, bleeding).
+- **Crash bonuses [stack]:** concussion x3 and x1.5 per popped limb, listed on the payout with a "Crash bonus" line.
+- **Payout total** = injury money × trick multiplier × map multiplier × crash bonus [stack] × money multiplier (2x pass, 2x MONEY button),
   capped at `Economy.MaxPayoutPerRun` (1e12) before the money multiplier. Injury money ×0.9 (`PayoutScale`).
 
 ### 1.7 Progression and economy
@@ -169,14 +190,18 @@ Logic: `Logic/Progression` (the server and the menus use the same maths, so pric
 
 | Map | Price | Level | Money | Ramp length | Landing length | Ground |
 |---|---|---|---|---|---|---|
-| Hill & Park | free | 1 | x1 | 680 | 1,700 | parts, grass |
-| Skate Park | $75k | 12 | x2 | 1,360 | 5,100 (with 4 roll-in dips) | concrete + grass verges |
+| Hill & Park | free | 1 | x1 | 680 | 1,700 | parts, grass; [stack] terrain hills and valleys round it, stream and ponds |
+| Skate Park | $75k | 12 | x2 | 1,360 | 5,100 (with 4 roll-in dips) | concrete; [stack] half-pipe walls the whole way down |
 | Streets | $2.5M | 20 | x4 | 2,720 | 15,300 | road, pavements, houses |
-| Mountain | $25M | 30 | x8 | 5,440 | 45,900 | Roblox terrain |
-| Space Station | $250M | 40 | x16 | 10,880 | 137,700 | parts |
+| Mountain | $25M | 30 | x8 | 5,440 | 45,900 | Roblox terrain; [stack] a deep ravine |
+| Space Station | $250M | 40 | x16 | 10,880 | 137,700 | parts; [stack] glass harvesting tube, **0.2x gravity**, moving hazards |
 
   Maps sit side by side 2000 studs apart on X (Mountain at −2000), each inside a sealed force-field box, so every map
   can see the others (envy and curiosity).
+- **[stack] Space Station hazards** (each player's own, `Controllers/SpaceHazards`): asteroids drifting through the
+  tube, cargo ships flying up and down it, and red laser wheels round the pipe junctions (turned by the server clock
+  so everyone sees the same angles). Lasers split asteroids and blow up ships; touching any of them throws and hurts
+  you through `Blast`.
 - **Cosmetics** (in-game money, Cosmetics stall / garage window): 7 paint jobs (Classic free, Midnight, Lime,
   Chrome, Candy, Gold, Neon) and 5 trails (Smoke, Fire, Ocean, Toxic, Rainbow).
 - **Testing mode** (Settings > Effects, only in Studio, for the place owner, or listed user ids): everything is free
@@ -206,12 +231,13 @@ Controls (read-only list per device). Rebinding and per-device layout changers a
 |---|---|---|---|
 | Pedal / brake / steer | W / S / A D | left stick | stick |
 | Front / back flip (air) | W / S | left stick | stick |
-| Side flip (air) | A / D | left stick | stick |
+| Side flip (air); 360 in the stack | A / D | left stick | stick |
 | Bunnyhop (lobby) / Bail (ramps) | Space | A | button |
 | Boost | Left Shift | R2 | button |
 | Explode | X | Y | button |
 | Tailwhip / Barspin | Q / E | L1 / R1 | buttons |
-| Superman / Lazy Boy / Can-Can | R / F / G | X / B / DPad Up | buttons |
+| Superman / Lazy Boy / Can-Can (on bike); random air pose (ragdolled, stack) | R / F / G | X / B / DPad Up | buttons |
+| Roll / spin a posed ragdoll (stack) | W S / A D | left stick | stick |
 | Look around | hold right mouse | – | – |
 
 ---
@@ -242,10 +268,18 @@ Controls (read-only list per device). Rebinding and per-device layout changers a
 | World | StreamingEnabled with ride-start pre-streaming | live | `BikeService`, place settings |
 | UI | Menus, HUD, payout sheet, offer popup, gravity slider (Basic GUI Bundle look) | live | `src/client/UI` |
 | UI | Menu kit v3 on menus and HUD, clipboard kit on the payout, full-body x-ray | PR #10 | `UiKit`, `Config/UiAssets`, `Config/XrayArt` |
-| Art | Low-poly map asset pack (118 FBX, one palette texture) | PR #11 (not in Studio yet) | `assets/models/lowpoly_pack` |
+| Art | Low-poly map asset pack (118 FBX, one palette texture) | PR #11; uploaded to Studio as 3 GLBs in the stack | `assets/models/lowpoly_pack` |
+| Impact | FOV overshoot, speed lines, slow-mo, concussion, limb pops | stack (#13) | `Config/ImpactFx`, `Logic/ImpactRules`, `Controllers/SlowMo`, `Feedback/*` |
+| Audio | Recorded bike, impact, surface, trick, wreck and slow-mo sounds on sound sheets; break sounds by body area | stack (#13, #14) | `Config/Sounds`, `Config/SoundSheets`, `Config/Surfaces`, `Feedback/BikeAudio` |
+| Ragdoll | Air poses with stick-driven rolls and spins; 360s replace side flips | stack (#14) | `Config/Tricks`, `RagdollController` |
+| UI | Injury feed badges, breaks-only bone counter | stack (#14) | `Hud`, `Config/Injuries` |
+| Maps | All five maps rebuilt with the low-poly pack; per-map sky, lighting and gravity | stack (#15) | `World/Maps/*`, `World/Dress`, `Config/MapLighting`, `Controllers/MapAmbience` |
+| Maps | Space Station: octagonal Blender tube, outside station, asteroids, ships, lasers | stack (#15, #16) | `World/Maps/Space`, `Logic/SpaceTube`, `Controllers/SpaceHazards` |
+| Gear | Animated boosters (fans and turbines spin, fireworks and rocket roll) | stack (#17) | `Controllers/BoosterSpin`, `Config/GearModels` |
+| Bike | Busted, rusty starter BMX | Blender only (not uploaded yet) | project folder `bmx_bike/starter/` |
 | Economy | Data saving, upgrades, maps, cosmetics, test mode | live | `DataService`, `ShopService` |
 | Robux | Store catalogue, passes, power-ups, 2x payout (free in test mode only) | live, not wired to Marketplace | `MonetizationService` |
-| Audio | 34 sound hooks with uploaded ids | live (some ids may still be in moderation) | `Config/Sounds`, `Services/Sfx` |
+| Audio | 34 sound hooks with uploaded ids | live (greatly extended in the stack) | `Config/Sounds`, `Services/Sfx` |
 | VFX | Placeholder particle presets | live (to be replaced) | `Config/VfxPresets`, `Services/Vfx` |
 
 ---
@@ -301,6 +335,27 @@ On `mvp` today (before #10), the UI uses the older Basic GUI Bundle (9-slice box
   launch ramps with tread plates, wooden jump boxes, concrete grind boxes with L-bars, rails, hip bumps, chain-link
   fence, graffiti decals, brick end wall); Streets (road, pavements, house rows, low-poly cars, house-front end wall);
   Mountain (terrain: ice and snow on top, rock on steep faces, grass and mud on flatter ground, pines and boulders).
+- **[stack] Map rebuilds with the low-poly pack** (`World/Maps/<Map>`, laid out by hand rather than scattered):
+  - *Hill & Park:* terrain hills round the runway, winding cobble path with lamps and benches, tree avenue, iron
+    railings, groves, picnic lawn, playground, plaza, a stream across the middle with ponds and a plank bridge.
+    Anything that would clip a slope sits on a wooden deck or concrete pad.
+  - *Streets:* four-lane road with markings, tightly packed houses with front gardens (picket fences, railed steps,
+    plants, bins), AC units, dishes and drainpipes, lamp posts, telephone cables across the road, junctions with
+    signs, zebra crossings, traffic lights, moving and parked cars.
+  - *Mountain:* a deep ravine (`sideRise` 640) dressed with pines, snowy pines, boulders, cliffs and scree. The big
+    snowy peaks were removed on purpose (they were in the wrong place).
+  - *Skate Park:* half-pipe walls up both sides the whole way down to coping and a deck (no fence or grass verges);
+    ramps ~2.4x bigger, laid out in sets per flat stretch (launch line, rail garden, quarter-pipe pairs).
+  - *Space Station:* octagonal glass tube in a truss frame from the Blender kit, junctions with laser wheels, and a
+    station outside (catwalks, robotic arms, tower crane, station tower, feed pipe) with asteroids floating outside.
+- **[stack] Skies and lighting per map** (`Config/MapLighting`, client-side, so each rider sees their own map's sky):
+  Mountain bright, Streets pre-sunset, Park cloudy and painterly, Skate Park clear noon with wispy clouds, Space a
+  starfield with a ringed planet. The Lobby uses the place's own lighting.
+- **[stack] Animated boosters:** fans, propellers and the turbine spin (idle, windmill with speed, spool up when
+  boosting); fireworks and the rocket roll and rattle; the exhaust ring glows white-hot while boosting.
+- **Starter BMX (in progress):** a busted, rusty, dented copy of the BMX for new players (dented tubes, drooped bars,
+  tacoed wheels, sagged seat, bent pedals, faded and chipped paint). Same 9 meshes and pivots as the clean bike, so the
+  rig works unchanged. Blender and FBX only so far (`bmx_bike/starter/` in the project folder).
 - **Low-poly map pack [PR #11]:** 118 flat-shaded assets in the style of the four reference images (town street,
   city crossroads, rocky mountain lake, pine meadow). **One shared 512×1024 palette texture** (`LowPoly_Palette.png`)
   for every mesh: each swatch row is a light-to-dark ramp, so faces get facet shading with no extra textures. In
@@ -313,7 +368,19 @@ On `mvp` today (before #10), the UI uses the older Basic GUI Bundle (9-slice box
 ### 3.4 Audio and VFX
 
 - Sounds come from the packs in `assets/sound effects` (JDSherbert UI SFX, a free gore foley pack, Damage Grunt
-  (Male), Fantasy Arena SFX). The constant wind loop was removed on purpose.
+  (Male), Fantasy Arena SFX). The old constant wind loop was removed on purpose; the stack brings wind back as a
+  speed-driven loop (silent standing still, roaring at top speed).
+- **[stack] Recorded sounds:** the owner's recordings are split into named clips by the SFX workflow
+  (`sfx/` in the project folder: drop recordings in `sfx/inbox`, `sfx_split.py` cuts at silences and names clips,
+  `sfx/INDEX.md` lists every clip), then packed into **sound sheets** (`tools/sfx_sheet.py`) and played by region.
+  Generated sounds (bass impacts, coins, chimes, risers, muffled boom, concussion ring) come from `tools/sfx_synth.py`.
+- **[stack] What plays:** pedalling loop and freewheel ticking that follow speed; tyre pop on jumps; soft / normal /
+  heavy landings plus a surface layer; body slams plus a hit for the surface (metal, wood, glass, dirt, hard); a bass
+  thump scaled by the hit; bone breaks always high-pitched, flat and loud in their own sound group, with a crunch on
+  top at high speed; trick swishes and clunks, flip whooshes, spin whooshes for a spinning ragdoll; bike wreck clatter;
+  slow-mo whoosh and muffled boom; coins, chime and shimmer on cash out. Roblox's default character sounds are removed.
+- **Surfaces [stack]:** every prop says what it's made of (`Surface` attribute, else name keywords, else material,
+  else `hard`), registry in `Config/Surfaces`.
 - VFX are placeholder particle presets until custom VFX are made.
 
 ---
@@ -328,6 +395,10 @@ Things that have already cost time. Read before touching the area.
   (`claude/project-thread-l4vu1q`), not `mvp`. Merge the base first; GitHub then retargets the child. All of #1–#9
   are now in `mvp` (PR #9 is still open on GitHub but its commit is already in `mvp`, so it can be closed).
   When stacking, say so in the PR body and name the merge order.
+- **The current stack.** #13 → #14 → #15 → #16 → #17 each target the previous PR's branch, and #13 already contains
+  #10 (merged in to put the crash bonus lines on the new receipt). Merge in that order; merging #13 also lands #10.
+  #11 (low-poly source assets) and #12 (this doc) are separate and merge on their own. The Studio place already runs
+  the stack's code, so `mvp` is behind the place until the stack merges.
 - **Studio is the source of truth for anything not in `src/`.** Baked maps, the lobby, `ServerStorage.Assets`,
   MaterialVariants and place settings live only in the `.rbxl`. Save the place (Ctrl+S) after every change, and say
   which place version a PR was tested against.
@@ -340,13 +411,23 @@ Things that have already cost time. Read before touching the area.
   replaces `Workspace.World.<map>` entirely.
 - **Uploading from Studio needs an approved folder.** Studio's Assistant Settings → MCP Permissions → approved upload
   directories must include the folder holding the files.
-- **Asset moderation.** New sound and image uploads can stay silent / blank until Roblox finishes reviewing them.
+- **Asset moderation.** New sound and image uploads can stay silent / blank until Roblox finishes reviewing them
+  (they usually still play for the owner in Studio).
+- **Audio uploads are capped per month**, so short clips are packed into sound sheets (one upload each) and played with
+  `Sound.PlaybackRegion` / `LoopRegion`. Regenerate `Config/SoundSheets` with `tools/sfx_sheet.py`; don't hand-edit
+  offsets.
+- **Studio playtests have no profile without API access**, and level-locked content (Space Station is level 40,
+  crash effects level 8) can't be reached on a fresh profile. Use test mode, or step controllers from a script.
+- **All five maps were rebuilt in the stack (#15)**, so any hand edits made to the old baked maps are gone.
 - **Figma free plan has a monthly edit limit** for the connector. The GUI work hit it mid-way; the fallback was to
   draw the kits as SVG/PNG in code (`gui-kit-v3/source.zip`) and drag the SVGs into Figma. Moving the kit into Figma
   through the connector also needed `mcp.figma.com` allowed through the workspace network.
-- **Blender files outside the repo.** The bike `.blend` and some exports live on the owner's PC under
-  `Documents\Blender Exports and Saves\...`. The owner hand-fixed the low-poly young pine and mushrooms locally after
-  PR #11, so the repo's FBXs for those two may be stale.
+- **Blender files outside the repo.** The bike `.blend` (which also holds the market stall and the starter bike) and
+  some exports live on the owner's PC under `Documents\Blender Exports and Saves\...`. The owner hand-fixed the
+  low-poly young pine and mushrooms locally after PR #11, so the repo's FBXs for those two may be stale.
+- **Low-poly orientation differs between Blender and Studio.** In Blender assets face −Y; in
+  `ServerStorage.Assets.LowPoly` each Model faces **+Z**, pivots at its base centre and carries a `Size` attribute.
+  The palette texture in Studio is `rbxassetid://92573730532180`.
 
 ### 4.2 Roblox engine
 
@@ -369,8 +450,8 @@ Things that have already cost time. Read before touching the area.
 - **Z-fighting.** Coplanar overlapping faces flicker, worst on textured materials. `World/ZFight` fixes block/wedge
   parts after every build but skips MeshParts. For meshes, offset the faces in Blender. Depth precision drops with
   distance, so tiny offsets (like windows, frames and sills sitting a hair off a wall) can still flicker far away:
-  give them a real gap (several hundredths of a stud or more) or cut the wall behind them. This is still open on the
-  low-poly building windows (§8).
+  give them a real gap (several hundredths of a stud or more) or cut the wall behind them. The low-poly building windows
+  had this; the fix is commit `316a87a` on PR #11 (check the uploaded `LP_Buildings` model includes it).
 - **Alpha textures fringe dark** unless the see-through pixels are filled with nearby colour. Posters need
   `SurfaceAppearance.AlphaMode = Transparency`.
 - **Pivots while streamed out:** models with no PrimaryPart keep a correct `WorldPivot` even when parts stream out
@@ -378,6 +459,19 @@ Things that have already cost time. Read before touching the area.
 - **DataStore in Studio** fails until Game Settings → Security → Enable Studio Access to API Services is on.
   `DataService` stops retrying on that error and never saves over real data after a failed load. Leaderboards fall
   back to ranking players in the server.
+- **No global time scale.** Slow motion scales the rider's own assemblies' velocities and gravity by scale²
+  (client-side, ragdoll only, since ground riding sets velocity directly). Anything that reads speeds while slowed must
+  divide by `State.timeScale`, or damage, rest detection and money will be wrong.
+- **FOV is capped at 120** by Roblox; the dramatic FOV clamps to 20–120.
+- **Lighting changed on a client stays on that client**, which is how per-map skies work. Don't set map lighting on
+  the server.
+- **Default character sounds** (`RbxCharacterSounds`) play footstep and falling-wind loops based on the humanoid state,
+  so they played while sitting still on the bike. An empty override in `src/overrides` replaces them (Rojo maps it into
+  `StarterPlayerScripts`), and `Feedback/Wind` removes them as a backup.
+- **Sounds start ~0.3 s late the first time.** `Sfx.preload()` keeps one silent loaded Sound per id so new sounds
+  start within a frame or two.
+- **Sound groups crowd out important sounds.** Breaks used to share the injury group with thuds and groans and got
+  skipped; give must-hear sounds their own group and play them flat (not from a part) so distance doesn't quieten them.
 - **Robux prices can't change in-game.** Each product's price is fixed on the Creator Dashboard, so "random discount"
   deals were dropped.
 - **Saira isn't a Roblox font**, and custom font files can't be uploaded. Use TitilliumWeb (§3.2).
@@ -414,6 +508,11 @@ Things that have already cost time. Read before touching the area.
 - **Menus vs riding.** Starting to ride closes menus; any menu opening closes the offer popup (`Window.Opened`); arriving
   in the lobby closes everything (`Window.AllClosed`). "Press W to ride" sits on its own layer above menus.
 - **Loadout changes respawn the rider** on the ramp while still Riding (fresh bike with the new gear).
+- **Props on slopes** clip through the ground unless they sit on a level deck or pad (`Dress.pad` / `Dress.onPad`).
+- **Surface lookup order matters:** `Logic/Surface` checks `Surface` attributes all the way up the ancestry before
+  any name keyword, so a wooden fence's `Rail` part doesn't read as metal.
+- **Booster rotors are client-only.** `BoosterSpin` sets `Motor6D.Transform` every frame so nothing replicates.
+  Other riders' boost state isn't sent to clients, so their boosters only idle and windmill.
 - **The server never trusts client numbers.** Tricks are re-validated, speeds clamped (`Bike.MaxSpeed × 2/×4`),
   impact batches capped at 40, and money only changes on the server.
 
@@ -424,7 +523,8 @@ Things that have already cost time. Read before touching the area.
 - **Branches.** `mvp` is the default and integration branch. Work happens on `claude/project-thread-*` branches with a
   PR into `mvp` (or onto another PR's branch when stacked; see §4.1).
 - **Rojo layout** (`default.project.json`): `src/shared` → `ReplicatedStorage.Shared`, `src/server` →
-  `ServerScriptService.Server`, `src/client` → `StarterPlayer.StarterPlayerScripts.Client`.
+  `ServerScriptService.Server`, `src/client` → `StarterPlayer.StarterPlayerScripts.Client`, and [stack]
+  `src/overrides/RbxCharacterSounds.client.luau` → `StarterPlayerScripts.RbxCharacterSounds`.
 - **Studio:** the owner's Ragdoll Biker place is reached through the Roblox Studio MCP on their PC. Sync with
   `tools/studio_patch.py`, verify with `tools/checksums.py`, playtest, stop, save, note the place version in the PR.
 - **Place settings the code relies on:** `FallenPartsDestroyHeight = -2000`, mouse lock off, `StreamingEnabled = true`
@@ -457,7 +557,8 @@ called in that order.
 
 **Client** (`src/client/Main.client.luau`): `Localize.init()`, then controllers `Input, BikeController,
 TrickController, RagdollController, DamageDetector, GearController, HazardController, CameraController,
-RobuxEffects`, then `Feedback.start()`, then windows (`upgrades, store, settings, garage`), `Hud.create(windows)`,
+RobuxEffects` (the stack adds `WreckDetector` after `DamageDetector`, and `SlowMo, MapAmbience, SpaceHazards,
+BoosterSpin` at the end), then `Feedback.start()`, then windows (`upgrades, store, settings, garage`), `Hud.create(windows)`,
 `PayoutSheet`, `OfferPopup`, `GravitySlider`, `ShopPrompts.start(windows)`, and last `Session.start()`.
 
 ### 6.2 Remotes
@@ -471,8 +572,9 @@ them on the client. Use `Net.event(name)` / `Net.func(name)`.
 | `Notify` | event | S→C | `(textKey, ...args)` | `Session` → `State.Notify` |
 | `LuckyHit` | event | S→C | `(luckyId, nameKey, extraMoney)` | `Session` → `State.LuckyHit` |
 | `PayoutReady` | event | S→C | `(sheet)` (§6.6) | `Session` → `State.Payout` |
+| `Status` **[stack]** | event | S→C | `("concussion")` or `("limb", limbId)` | `Session` → `State.Status` |
 | `Bail` | event | C→S | `(trickIds, maxSpeed)` | `RunTracker.onBail` |
-| `Impacts` | event | C→S | `({ {part, speed, kind} }, ≤40 per batch)` kind = nil, `"contact"`, `"blast"` | `RunTracker.onImpacts` |
+| `Impacts` | event | C→S | `({ {part, speed, kind, before, after} }, ≤40 per batch)` kind = nil, `"contact"`, `"blast"`; `before`/`after` = part speed either side of the hit [stack] | `RunTracker.onImpacts` |
 | `RunFinished` | event | C→S | `(ragdollTrickIds)` | `RunTracker.finish` |
 | `BombUsed` | event | C→S | `()` | `GearService.useBomb` |
 | `GetProfile` | func | C→S | `() → profile` (waits for load) | `DataService.waitFor` |
@@ -497,7 +599,7 @@ To add a remote: add the name to `Config/Remotes`, connect it in one server serv
 | `MonetizationService` | Robux store (stub: grants only in test mode), pass toggles, 2x payout | `start()`; wire `MarketplaceService` here and end in `grant()` |
 | `LocationService` | Lobby / Ramp location attribute, travel + respawn, ride start CFrame | `travel(player, location)`, `rideStart(player, profile, slot)`, `Moved` signal |
 | `BikeService` | puts each character on a bike at its start, streams the area first, collision groups, detaches at bail | `get(player)`, `remove(player)`, `detach(player)` |
-| `RunTracker` | server run per life, re-scores tricks and impacts, rolls lucky hits, builds the payout sheet, cash out, stats | `doublePayout(player)` |
+| `RunTracker` | server run per life, re-scores tricks and impacts, rolls lucky hits, builds the payout sheet, cash out, stats; [stack] decides concussions and limb pops and fires `Status` | `doublePayout(player)` |
 | `GearService` | bomb belt on the rider's hips | `dress(character, profile)`, `useBomb(player)` |
 | `ObbyService` | lobby obby finish reward, fall-off reset | `start()` |
 | `AfkService` | AFK corner payouts | `start()` |
@@ -508,7 +610,9 @@ To add a remote: add the name to `Config/Remotes`, connect it in one server serv
 | Module | Job | Key functions |
 |---|---|---|
 | `MapBuilder` | whole map from a `Config/Maps` entry: mega ramp, kicker, landing (with dips), fences, props, path, decals, end wall, force-field box; runs `ZFight` | `build(def, parent, options)` (`options.skipTerrain`) |
-| `TerrainBuilder` | Roblox terrain for maps with `terrain` (the Mountain), in row batches | `rows`, `build(def, g, parkLength, rowFrom, rowTo)`, `buildAll`, `buildSkirts`, `groundY` |
+| `TerrainBuilder` | Roblox terrain for maps with `terrain` (the Mountain), in row batches; [stack] rolling `surround` terrain round part runways and stream fill | `rows`, `build(def, g, parkLength, rowFrom, rowTo)`, `buildAll`, `buildSkirts`, `groundY`, [stack] `surroundRows`, `buildSurround`, `buildSurroundAll`, `fillStream` |
+| `Maps/<Park, Streets, Mountain, Skate, Space>` **[stack]** | hand-laid dressing per map, chosen by `dress = "<Name>"` in `Config/Maps` | `build(def, g, model)` |
+| `Dress` **[stack]** | placing low-poly assets on the map geometry | `clone`, `put`, `size`, `ground`, `normal`, `upright`, `flat`, `drop`, `pad`, `onPad`, `face`, `pick`, `yield` |
 | `RampKit` | chipboard decks, barrier lines, curved kickers (maps and obby) | `wood`, `barrierLine`, `deck`, `kicker` |
 | `Props` | part-built props and mesh props from `ServerStorage.Assets` | `mesh(def, rng)`, `car`, `tree`, `bench`, `launchRamp`, `grindRail`, … |
 | `LobbyBuilder` | the lobby from `Config/Lobby` | `build(parent)`; leaves `Window`/`Tab` on stall prompts, `Board` on boards, `AfkZone` part, `ObbyLowestY`, `ObbyFinish` |
@@ -544,6 +648,9 @@ Model attributes: WheelRadius, FrontOnBars, Wrecked (after BikeWreck.loosen)
 | `RiderPose` | poses, hand/foot IK, seat fit | `apply(character, poseName)`, `track(character, weld, poseName, bars)`, `blend(character, poseName)`, `release(character)`, `seat(poseName, fit)` |
 | `BikeWreck` | turns the empty bike into a tumbling physics object | `loosen(bike)` (safe to call twice, both sides) |
 | `Ground` | what raycasts treat as ground (`workspace.World` + terrain) | `instances()` |
+| `ImpactRules` **[stack]** | concussion and limb-pop rules and bonuses (pure; server decides) | `unlocked(profile, effect)`, `isConcussion(partName, rawMph, recordMph, before, after)`, `limbOf`, `limb`, `canPopLimb`, `popLimb(character, id)`, `bonuses(concussed, limbsLost)`, `topSpeed`, `speedLineStrength` |
+| `Surface` **[stack]** | what a hit instance is made of, for sounds | `kind(instance, material)`, `sounds(instance, material)` |
+| `SpaceTube` **[stack]** | Space Station tube shape and tube coordinates (shared by builder and hazards) | `middle`, `height`, `corners`, `halfWidth(tube, y)`, `frame(g, along)`, `toTube`, `junctions`, `hub`, `laserTurn(tube, i, now)` |
 
 ### 6.6 Data shapes
 
@@ -566,7 +673,8 @@ stats = { totalRuns, totalDistance, totalBones, totalEarned, highestSpeed, furth
 
 **Payout sheet** (`RunTracker.buildSheet`, sent with `PayoutReady`): `bones` (per-bone damage), `injuries`
 (`{id, count}` in order), `bill`, `impactMoney`, `luckyMoney`, `lucky`, `multiplier`, `mapMult`, `moneyMult`, `total`,
-`bonesHurt`, `statuses`, `injuryCount`, `tricks`, `maxSpeed`, `distance`, `fall`, `doubled`.
+`bonesHurt`, `statuses`, `injuryCount`, `tricks`, `maxSpeed`, `distance`, `fall`, `doubled`, and [stack] `bonuses`
+(`{id, mult, count}` for concussion and limb pops).
 
 **Stats** (`Progression.stats`): bike stats (`trickSpeed, spinSpeed, jumpHeight, cycleSpeed, trickBonus, bailForce`),
 biker stats (`airControl, slide, bounce, bonesPerHit`), Robux effects (`payoutMult, endlessBones, gravityControl,
@@ -577,11 +685,16 @@ gravity, speedMult, trickSpeedMult, endlessBoost, freeShopping`).
 **`State`** is the client event hub. Fields: `phase`, `profile`, `stats`, `gravity`, `character`, `run`
 (`tricks, ragdollTricks, combo, multiplier, maxSpeed, trickBusy, report`). Functions: `setPhase`, `location()`,
 `rules()`, `isRiding()`, `refreshStats()`, `setProfile()`, `resetRun()`.
+[stack] adds fields `mapGravity`, `timeScale` (divide speeds by it), `run.posed`, `run.posedSpin`, and
+`recordSpeed()`.
 
 Signals: `PhaseChanged(phase, prev)`, `ProfileChanged(profile)`, `StatsChanged(stats)`, `RunReset`, `Launched`,
 `Landed(impactSpeed)`, `Trick(def, bonus, multiplier)`, `RequestBail(reason, extraVelocity?)`, `Bailed(reason)`,
 `Impact(part, speedChange, result, kind)`, `Exploded(position, force)`, `BoostChanged(boosting, fuel)`,
 `LuckyHit(def, nameKey, extra)`, `Payout(sheet)`, `CashedOut(total)`, `Notify(key, ...)`.
+[stack] changes `Launched(how)` (`"hop"`, `"kicker"`, `"edge"`), `Landed(impactSpeed, instance, material)` and
+`Impact(..., surface)`, and adds `TrickStarted(def, ragdoll)`, `PosedTurn(axis, core)`, `Status(id, ...)`,
+`TimeScaleChanged(scale, prev)`, `SlowMo(on)`, `SlowMoHit(part)`, `BikeHit(part, speedChange, surface)`.
 
 | Controller | Job | Public API |
 |---|---|---|
@@ -596,8 +709,17 @@ Signals: `PhaseChanged(phase, prev)`, `ProfileChanged(profile)`, `StatsChanged(s
 | `CameraController` | chase cam, look-around, shake | `shake(amount)` |
 | `RobuxEffects` | client gravity (incl. >1000), power-up expiry refresh | `start()` |
 | `Session` | profile sync, remotes in, travel, cash out | `travel(location)`, `cashOut()` |
+| `WreckDetector` **[stack]** | the empty bike hitting the world → `State.BikeHit` | `start()` |
+| `SlowMo` **[stack]** | slow-motion impacts | `active()`, `start()` |
+| `MapAmbience` **[stack]** | per-map sky, lighting and gravity on this client | `start()` |
+| `SpaceHazards` **[stack]** | Space Station asteroids, ships, lasers (client-side) | `start()` |
+| `BoosterSpin` **[stack]** | booster rotor animation (`BoosterRotor` / `BoosterGlow` tags) | `start()` |
 
-`Feedback/Feedback` listens to `State` and plays `Sfx`, `Vfx`, shake and `ScreenFlash.flash(preset)`.
+[stack] also adds `BikeController.trueSpeed()` (real distance moved per frame, slow-mo taken out; used by the HUD),
+`groundSpeed()`, `pedalling()`, `RagdollController.inAir()`, `CameraController.speed()` and `setWave(weight)`.
+
+`Feedback/Feedback` listens to `State` and plays `Sfx`, `Vfx`, shake and `ScreenFlash.flash(preset)`. [stack] adds
+`Feedback/BikeAudio` (bike loops), `Concussion`, `SpeedLines`, `SpinWhoosh` and `Wind`, each with `start()`.
 
 **UI** (`src/client/UI`): `UiKit` (building blocks), `Window` (modal with tabs; `Window.new`, `:open`, `:openTab`,
 `:close`, `:toggle`, `Window.closeAll`, signals `Opened` / `AllClosed`), `Card` (menu row), `Shop` (`buy`, `equip`,
@@ -610,7 +732,7 @@ In PR #10, `UiKit` adds the kit pieces: `image`, `sliced`, `panel`, `plate`, `ro
 
 | Module | API | Notes |
 |---|---|---|
-| `Services/Sfx` | `play(name, parent?)`, `loop(name, parent?) → :set(playing, speed?) / :destroy()` | names from `Config/Sounds`; empty ids play nothing |
+| `Services/Sfx` | `play(name, parent?)`, `loop(name, parent?) → :set(playing, speed?) / :destroy()`; [stack] `play(name, parent?, {volume, pitch}) → Sound?`, `loop:set(playing, speed?, volume?, pitch?)`, `has(name)`, `preload()`, `fadeOut(sound, seconds)` | names from `Config/Sounds`; empty ids play nothing; [stack] hooks can mix `ids` and sheet `clips` |
 | `Services/Vfx` | `burst(name, position, scale?)`, `attach(name, parent) → :set(on) / :destroy()` | presets in `Config/VfxPresets` |
 | `Services/Localize` | `init()`, `get(key, ...)`, `publishTable()` | `{1}`, `{2}` placeholders; builds a LocalizationTable from `Config/Text` |
 | `Util/Signal` | `new()`, `:Connect`, `:Once`, `:Fire` | |
@@ -634,6 +756,10 @@ In PR #10, `UiKit` adds the kit pieces: `image`, `sliced`, `panel`, `plate`, `ro
 | `Palette`, `Theme`, `UiAssets` | colours, fonts and sizes, uploaded UI image ids |
 | `Sounds`, `VfxPresets`, `Flashes`, `GearModels` | audio hooks, particles, screen flashes, booster/bomb shapes |
 | `Remotes` | remote names |
+| `ImpactFx` **[stack]** | FOV, speed lines, slow-mo, concussion, limb pops, wind, bass, spin whoosh tuning and unlock levels |
+| `SoundSheets` **[stack]** | clip offsets in the uploaded sound sheets (generated by `tools/sfx_sheet.py`) |
+| `Surfaces`, `BreakSounds`, `BikeAudio` **[stack]** | surface kinds and their sounds, break sounds by body area, bike loop tuning |
+| `MapLighting` **[stack]** | per-map sky, lighting, atmosphere, clouds, post effects, gravity, backdrop |
 | `XrayArt` **[PR #10]** | generated x-ray bone layout (don't hand-edit; run `tools/xray/build_xray.js`) |
 
 ### 6.10 Attributes and tags in use
@@ -652,6 +778,9 @@ In PR #10, `UiKit` adds the kit pieces: `image`, `sliced`, `panel`, `plate`, `ro
 | `ObbyLowestY` | lobby Model | fall-off height |
 | `Flame` | booster root | VFX preset for the exhaust |
 | `Disabled` | UI button | greyed out, plays the error sound |
+| `Surface` **[stack]** | prop Model or Part | `metal`, `wood`, `dirt`, `glass`, `hard`… for impact sounds |
+| `Size` **[stack]** | `ServerStorage.Assets.LowPoly` Models | the asset's size in studs |
+| tags `BoosterRotor`, `BoosterGlow` **[stack]** | booster parts | animated by `BoosterSpin` |
 
 ### 6.11 Tools (`tools/`)
 
@@ -665,13 +794,17 @@ In PR #10, `UiKit` adds the kit pieces: `image`, `sliced`, `panel`, `plate`, `ro
 | `park_textures.py`, `skate_textures.py` | Python | painted source textures, graffiti |
 | `lowpoly_pack/` **[PR #11]** | Blender | the 118-asset low-poly pack (`build_pack.py`, one function per asset) |
 | `xray/build_xray.js` **[PR #10]** | Node | x-ray film, bone sprite sheet, `Config/XrayArt` |
+| `sfx_sheet.py`, `sfx_sheets/` **[stack]** | Python | packs clips into sound sheets and writes `Config/SoundSheets` |
+| `sfx_synth.py` **[stack]** | Python | generated sounds (bass impacts, coins, chimes, risers) and `muffle` |
+| `sfx/tools/sfx_split.py` (project folder) | Python | splits recordings into named clips at silences |
 
 ---
 
 ## 7. Assets and ids
 
 `ServerStorage.Assets` folders: `Bike`, `Cars`, `Lobby` (`MarketStall`, `AfkSkatepark`, `BoardFrame`), `Park`,
-`Skate`, `Walls`, `Ramp` (`RampBarrier`), `Mountain`. `MaterialService.Chipboard` is the ramp MaterialVariant.
+`Skate`, `Walls`, `Ramp` (`RampBarrier`), `Mountain`, and [stack] `LowPoly` (118 Models) and `SpaceTube`;
+`ReplicatedStorage.SpaceKit` holds the client-side asteroids, ship and laser blade. `MaterialService.Chipboard` is the ramp MaterialVariant.
 Baked maps: `Workspace.World.<mapId>` and `Workspace.World.Lobby`.
 
 | Asset | Id | Notes |
@@ -685,9 +818,13 @@ Baked maps: `Workspace.World.<mapId>` and `Workspace.World.Lobby`.
 | Ramp barrier mesh | 136949180967727 | chipboard maps in `assets/models/ramp/README.md` |
 | UI images | see `Config/UiAssets` | 47 uploaded for the kits (PR #10) |
 | Sounds | see `Config/Sounds` | |
-| Low-poly pack | not uploaded yet | `assets/models/lowpoly_pack` (PR #11) |
+| Low-poly pack (stack) | 80469002207654 (nature/water), 113172075852312 (buildings), 73343082483451 (street) | palette TextureID 92573730532180 |
+| Space tube kit (stack) | 125822395459006 | `assets/models/space_tube/README.md` |
+| Sound sheets (stack) | 112691613641100, 123052181798334, 92268819659918, 95230860297714, 75308733851124 (`sfx_gen`) | `Config/SoundSheets` |
+| Concussion ring / muffled slow-mo boom (stack) | 101422431566945 / 106824763869727 | |
 
 Each asset folder under `assets/models/` has a README with its texture ids. Add new ids there and in this table.
+The Studio place was at version 153 after PR #16.
 
 ---
 
@@ -695,30 +832,35 @@ Each asset folder under `assets/models/` has a README with its texture ids. Add 
 
 As of 2026-12-01. Move items to §2 when they ship.
 
-**Open PRs**
-- #10 Put both UI kits into the game (menu kit v3, clipboard payout, full-body x-ray). Merges cleanly into `mvp`.
-- #11 Low-poly asset pack (source assets only; nothing in `src/` uses it yet). Merges cleanly into `mvp`.
+**Open PRs** (merge order)
+- #10 Both UI kits. Included in #13, so merging #13 lands it too.
+- #13 → #14 → #15 → #16 → #17: impact effects, recorded SFX and ragdoll poses, map rebuilds and lighting, space tube,
+  booster animation. Each targets the one before; GitHub retargets the next to `mvp` as each merges.
+- #11 Low-poly pack source assets (with the window z-fight fix). Independent.
+- #12 This handoff doc. Independent.
 - #9 Textured BMX: already in `mvp`, can be closed.
 
-**Known issues**
-- Z-fighting on the low-poly building windows at some distances (being fixed in the asset pack thread).
-- Repo FBXs for the low-poly young pine and mushrooms may not include the owner's local fixes.
+**Known issues / not yet tested**
+- Repo FBXs for the low-poly young pine and mushrooms may not include the owner's local fixes, and the Studio
+  `LP_Buildings` upload should be checked for the window fix.
 - Boosters' live fill on the new HUD meter wasn't tested (test account owned no booster).
+- Slow motion hasn't been seen to trigger in a real playtest yet.
+- Nobody has done a full ride through the Space Station (level 40 lock).
 - Grinding isn't implemented (rails and boxes are just obstacles).
 - The big turbine booster can block the chase camera's view of the rider (asked, not decided).
 
+**In progress**
+- Busted starter BMX: modelled and textured in Blender (`bmx_bike/starter/`); still to upload, add to
+  `tools/bike_template.luau`, and wire in as the new players' bike.
+
 **Planned / requested, not started**
-- Import the low-poly pack into Studio and build maps with it.
-- Injury icons (Figma / generated references).
-- Organise and wire more SFX: cycling, wheels on the floor, jump, land, 4 trick sounds, gore, impacts, sliding,
-  multiplier count (big / medium / small), upgrade purchase, Robux purchase, new gear purchase, button hover.
 - Lobby redesign with VFX glow areas, particles and text.
 - A Power Ups stall for premium items, and server-wide power-ups (2x cash, double gravity, half gravity, 5x trick speed).
 - Custom VFX to replace the placeholder particles.
+- Remaining SFX: UI hover, multiplier count (big / medium / small), upgrade, Robux and new-gear purchase sounds.
 - Wire real Robux: create passes and products on the Creator Dashboard, fill `gamePassId` / `productId` in
   `Config/Store`, and process receipts in `MonetizationService`.
 - Settings: control rebinding and per-device layout changers.
-- Space Station map dressing (it exists as geometry; check it before launch).
 
 ---
 
@@ -727,3 +869,4 @@ As of 2026-12-01. Move items to §2 when they ship.
 | Date | Change | By |
 |---|---|---|
 | 2026-12-01 | First version: design, features, style, pitfalls, workflow, API, assets, backlog | handoff thread |
+| 2026-12-05 | Added the PR #13–#17 stack (impact effects, recorded SFX, ragdoll poses, 360s, map rebuilds, per-map lighting, space tube, booster animation), the starter bike, new pitfalls, API entries and asset ids; window z-fight marked fixed in #11 | handoff thread |
