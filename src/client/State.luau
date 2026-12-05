@@ -41,6 +41,9 @@ local State = {
 	BoostChanged = Signal.new(), -- (boosting, fuelFraction)
 	LuckyHit = Signal.new(), -- (luckyDef, nameKey, extraMoney) server rolled a lucky hit
 	Payout = Signal.new(), -- (sheet)
+	-- (beat) the payout sheet's animation, for sounds (Feedback/PayoutSounds): "rec" (the replay starts,
+	-- UI/ReplayWindow), "bone" (bones dropped onto the x-ray), "type" (receipt letters typed), "slam" (the total lands)
+	PayoutBeat = Signal.new(),
 	CashedOut = Signal.new(), -- (total)
 	Notify = Signal.new(), -- (textKey, ...)
 	Status = Signal.new(), -- (id, ...) server confirmed a special impact: "concussion" or "limb" (limbId)

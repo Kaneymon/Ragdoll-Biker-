@@ -150,6 +150,9 @@ local Text = {
 	PAY_MAP = "Map bonus",
 	PAY_TOTAL = "YOU GET",
 	PAY_COUNT = "x{1}",
+	-- Workstream 2: the payout's POV replay of the hardest hit (UI/ReplayWindow)
+	REPLAY_REC = "REC",
+	REPLAY_TITLE = "HARDEST HIT",
 
 	-- Lucky hits (Config/Injuries Lucky): named after what broke
 	LUCKY_SPLEEN = "Spleen Ruptured!",

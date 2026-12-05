@@ -13,6 +13,7 @@ Localize.init()
 for _, name in { "Input", "BikeController", "TrickController", "RagdollController", "DamageDetector", "WreckDetector", "GearController", "HazardController", "CameraController", "RobuxEffects", "SlowMo", "MapAmbience", "SpaceHazards", "BoosterSpin" } do
 	require(Controllers[name]).start()
 end
+require(Controllers.ImpactRecorder).start() -- workstream 2: records the hardest hit for the payout replay
 require(Client.Feedback.Feedback).start()
 
 local windows = {

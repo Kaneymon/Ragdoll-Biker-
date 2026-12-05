@@ -32,7 +32,8 @@ function Skeleton.tint(mph)
 	return STOPS[#STOPS][2]
 end
 
--- Returns the film image and a function set(boneMph) where boneMph = { [boneId] = mph }.
+-- Returns the film image, a function set(boneMph) where boneMph = { [boneId] = mph }, and the bone
+-- images top of the body first, { { image, position } }, for the drop-in (UI/PayoutAnim).
 function Skeleton.new(parent, props)
 	local size = XrayArt.size
 	local film = UiKit.image(Xray.background, props)
@@ -41,10 +42,10 @@ function Skeleton.new(parent, props)
 	aspect.AspectRatio = size.X / size.Y
 	aspect.Parent = film
 
-	local bones = {}
+	local bones, drops = {}, {}
 	for _, piece in XrayArt.pieces do
 		local x, y, w, h = table.unpack(piece.rect)
-		bones[piece] = UiKit.image(Xray.sheets[piece.sheet], {
+		local image = UiKit.image(Xray.sheets[piece.sheet], {
 			Name = piece.bones[1],
 			Size = UDim2.fromScale(w / size.X, h / size.Y),
 			Position = UDim2.fromScale(piece.at[1] / size.X, piece.at[2] / size.Y),
@@ -53,7 +54,15 @@ function Skeleton.new(parent, props)
 			ZIndex = piece.z,
 			Parent = film,
 		})
+		bones[piece] = image
+		table.insert(drops, { image = image, position = image.Position, x = piece.at[1], y = piece.at[2] })
 	end
+	table.sort(drops, function(a, b)
+		if a.y ~= b.y then
+			return a.y < b.y
+		end
+		return a.x < b.x
+	end)
 
 	return film, function(boneMph)
 		for piece, image in bones do
@@ -63,7 +72,7 @@ function Skeleton.new(parent, props)
 			end
 			image.ImageColor3 = Skeleton.tint(worst)
 		end
-	end
+	end, drops
 end
 
 return Skeleton
