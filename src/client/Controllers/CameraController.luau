@@ -4,6 +4,10 @@
 -- (Fov.Dramatic). It also sways while concussed (setWave) and zooms in a little during slow motion.
 -- Hold right mouse button to look around (like the default Roblox camera); the view eases back
 -- behind the rider shortly after letting go while moving.
+-- Past the speed knee (Logic/SpeedCurve) the FOV kick and its drama follow the virtual speed (the
+-- HUD's), and the FOV widens further with the speed feel (Config/ImpactFx SpeedFeel).
+-- The camera never comes closer to the rider than ImpactFx.Camera.MinDistance: when a wall or hill
+-- would pull it in, it swings up over the rider until it has room (see place).
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local UserGameSettings = UserSettings():GetService("UserGameSettings")
@@ -13,6 +17,7 @@ local BikeController = require(script.Parent.BikeController)
 local RagdollController = require(script.Parent.RagdollController)
 local Ragdoll = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Logic.Ragdoll)
 local Ground = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Logic.Ground)
+local SpeedCurve = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Logic.SpeedCurve)
 local ImpactFx = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.ImpactFx)
 
 local CameraController = {}
@@ -21,8 +26,10 @@ local BASE = { distance = 18, height = 7, fov = 70 }
 local PER_SPEED = { distance = 0.015, height = 0.006, fov = 0.04 } -- how much speed pulls the camera back
 local MAX_FOV_BONUS = 24
 local SHAKE_DECAY = 6
-local CLEARANCE = 2
 local MAX_PITCH = 0.6 -- keeps the camera from looking straight up or down
+local MAX_ELEVATION = 85 -- degrees: lifting the camera over the rider stops short of straight above
+local CAM = ImpactFx.Camera
+local FEEL = ImpactFx.SpeedFeel
 local LOOK = {
 	sensitivity = 0.004, -- radians per pixel of mouse movement (scaled by the player's mouse sensitivity)
 	maxPitch = 1.0, -- radians the camera can tilt from level while looking around
@@ -42,7 +49,9 @@ local D = F.Dramatic
 local MAX_FOV = 120 -- Roblox's limit
 local kick = { offset = 0, velocity = 0, lastSpeed = nil, lastTarget = nil, drama = 0 }
 local realSpeed = 0 -- the followed part's speed, slow motion taken out
+local virtualSpeed = 0 -- the same as the HUD shows it (Logic/SpeedCurve)
 local wave = { weight = 0, time = 0 } -- concussion sway
+local lift = 0 -- degrees the camera is swung up over the rider to keep its distance
 
 -- What to follow: the bailed body, else the bike, else the character (never a part that's gone).
 local function subject()
@@ -63,11 +72,50 @@ local function limitPitch(v)
 	return Vector3.new(v.X, math.clamp(v.Y, -MAX_PITCH, MAX_PITCH), v.Z).Unit
 end
 
--- Pull the camera in front of any hill or wall between it and the rider.
-local function unblocked(focus, wanted)
+-- How far the camera can go from the focus this way before a hill or wall (Clearance in front of it).
+local function room(focus, direction, length)
+	local hit = workspace:Raycast(focus, direction * length, rayParams)
+	return if hit then hit.Distance - CAM.Clearance else length
+end
+
+-- offset swung up over the rider by `degrees` (about the level axis across the view).
+local function lifted(offset, degrees)
+	local axis = offset:Cross(Vector3.yAxis)
+	if degrees <= 0 or axis.Magnitude < 1e-3 then
+		return offset
+	end
+	return CFrame.fromAxisAngle(axis.Unit, math.rad(degrees)) * offset
+end
+
+-- Where the camera goes: `offset` from the focus (back and up), but never closer than MinDistance.
+-- A hill or wall in the way pulls it in front of it; when that would bring it inside MinDistance it
+-- swings up through the Lift angles to the first with room (or the roomiest), at once, and eases
+-- back down at LiftReturn degrees a second when the way clears.
+local function place(focus, offset, dt)
 	rayParams.FilterDescendantsInstances = Ground.instances()
-	local hit = workspace:Raycast(focus, wanted - focus, rayParams)
-	return if hit then hit.Position + hit.Normal * CLEARANCE else wanted
+	local length = offset.Magnitude
+	local minDistance = math.min(CAM.MinDistance, length)
+	local elevation = math.deg(math.asin(math.clamp(offset.Unit.Y, -1, 1)))
+	local maxLift = math.max(0, MAX_ELEVATION - elevation)
+	local need = nil
+	local bestRoom, bestLift = room(focus, offset.Unit, length), 0
+	if bestRoom >= minDistance then
+		need = 0
+	else
+		for _, degrees in CAM.Lift do
+			local d = math.min(degrees, maxLift)
+			local space = room(focus, lifted(offset, d).Unit, length)
+			if space >= minDistance then
+				need = d
+				break
+			elseif space > bestRoom then
+				bestRoom, bestLift = space, d
+			end
+		end
+	end
+	lift = math.min(math.max(need or bestLift, lift - CAM.LiftReturn * dt), maxLift)
+	local direction = lifted(offset, lift).Unit
+	return focus + direction * math.clamp(room(focus, direction, length), minDistance, length)
 end
 
 -- Turn the chase direction by the player's look offset, keeping the tilt within limits.
@@ -113,6 +161,11 @@ function CameraController.speed(): number
 	return realSpeed
 end
 
+-- The same speed as the HUD shows it: virtual past the speed knee (Logic/SpeedCurve).
+function CameraController.virtualSpeed(): number
+	return virtualSpeed
+end
+
 -- 0..1 strength of the concussion sway.
 function CameraController.setWave(weight: number)
 	wave.weight = weight
@@ -122,7 +175,8 @@ local function lerp(a, b, t)
 	return a + (b - a) * t
 end
 
--- FOV overshoot spring: kicked by sudden real speed changes, pulled back to 0. How dramatic it is
+-- FOV overshoot spring: kicked by sudden speed changes (virtual past the knee, as the HUD shows
+-- them, so it feels like the speed you read), pulled back to 0. How dramatic it is
 -- (0..1) follows the speed up at once and eases off over Dramatic.FadeTime.
 local function stepKick(dt, target, speed)
 	if kick.lastTarget ~= target then -- new subject (bail, respawn): no fake jump
@@ -169,7 +223,7 @@ local function step(dt)
 		camera.CameraType = Enum.CameraType.Custom
 		lookYaw, lookPitch = 0, 0
 		kick.offset, kick.velocity, kick.lastTarget, kick.drama = 0, 0, nil, 0
-		realSpeed = 0
+		realSpeed, virtualSpeed, lift = 0, 0, 0
 		return
 	end
 	camera.CameraType = Enum.CameraType.Scriptable
@@ -177,6 +231,7 @@ local function step(dt)
 	local velocity = target.AssemblyLinearVelocity
 	local speed = velocity.Magnitude / State.timeScale -- slow motion keeps the camera where it was
 	realSpeed = speed
+	virtualSpeed = SpeedCurve.toVirtual(speed)
 	-- Follow the travel direction including slope, so the camera rides above ramps instead of inside them.
 	if speed > 5 then
 		direction = direction:Lerp(limitPitch(velocity.Unit), math.min(1, dt * 2)).Unit
@@ -190,7 +245,7 @@ local function step(dt)
 	local distance = BASE.distance + speed * PER_SPEED.distance
 	local height = BASE.height + speed * PER_SPEED.height
 	local focus = target.Position + Vector3.new(0, 2, 0)
-	local goal = CFrame.lookAt(unblocked(focus, focus - view * distance + Vector3.new(0, height, 0)), focus)
+	local goal = CFrame.lookAt(place(focus, -view * distance + Vector3.new(0, height, 0), dt), focus)
 	-- Position follows the rider exactly (no lag at high speed); only the direction is smoothed.
 	local cf = goal
 	if shake > 0.01 then
@@ -200,7 +255,8 @@ local function step(dt)
 	local sway, swayFov = stepWave(dt)
 	camera.CFrame = cf * sway
 	local slow = (1 - State.timeScale) / (1 - ImpactFx.SlowMo.Scale) * ImpactFx.SlowMo.Fov
-	local fov = BASE.fov + math.min(speed * PER_SPEED.fov, MAX_FOV_BONUS) + stepKick(dt, target, speed) + swayFov + slow
+	local feel = FEEL.Fov * SpeedCurve.feel(virtualSpeed) -- wider still past the speed knee
+	local fov = BASE.fov + math.min(speed * PER_SPEED.fov, MAX_FOV_BONUS) + feel + stepKick(dt, target, virtualSpeed) + swayFov + slow
 	camera.FieldOfView = math.clamp(fov, 20, MAX_FOV)
 end
 

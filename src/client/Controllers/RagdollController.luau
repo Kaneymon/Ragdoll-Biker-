@@ -10,6 +10,7 @@ local Ragdoll = require(Shared.Logic.Ragdoll)
 local BikeWreck = require(Shared.Logic.BikeWreck)
 local MapGeometry = require(Shared.Logic.MapGeometry)
 local RiderPose = require(Shared.Logic.RiderPose)
+local SpeedCurve = require(Shared.Logic.SpeedCurve)
 local Net = require(Shared.Net)
 local State = require(script.Parent.Parent.State)
 local Input = require(script.Parent.Input)
@@ -26,19 +27,25 @@ local function flat(v)
 	return if f.Magnitude > 1e-3 then f.Unit else Vector3.zero
 end
 
-local function bailVelocity(ride, reason)
-	if not ride then
-		return Vector3.zero
+-- The body's velocity as it leaves the bike: the bike's, plus the Seat's push off it and any blast
+-- (extra). The pushes are capped past the speed knee (Logic/SpeedCurve). In slow motion (bailing
+-- from the air during the slow-mo button) it comes out in slow-motion units like every velocity.
+-- Looping out of a wheelie (Controllers/Wheelie) falls off the back: no Seat push.
+local function bailVelocity(ride, extra, reason)
+	local scale = State.timeScale
+	local velocity, push = Vector3.zero, extra or Vector3.zero
+	if ride then
+		local force = if reason == "loopout" then 0 else State.stats.bailForce
+		local look = ride.chassis.CFrame.LookVector
+		-- Hitting something stops the bike, not the rider: keep the speed the bike had before the hit.
+		velocity = ride.chassis.AssemblyLinearVelocity / scale
+		local rolling = SpeedCurve.toActual(ride.speed)
+		if State.phase == "Riding" and rolling > velocity.Magnitude then
+			velocity = look * rolling
+		end
+		push += Vector3.yAxis * force + look * force * 0.5
 	end
-	-- looping out of a wheelie (Controllers/Wheelie) falls off the back, it isn't a jump
-	local force = if reason == "loopout" then 0 else State.stats.bailForce
-	local look = ride.chassis.CFrame.LookVector
-	-- Hitting something stops the bike, not the rider: keep the speed the bike had before the hit.
-	local velocity = ride.chassis.AssemblyLinearVelocity
-	if State.phase == "Riding" and ride.speed > velocity.Magnitude then
-		velocity = look * ride.speed
-	end
-	return velocity + Vector3.yAxis * force + look * force * 0.5
+	return SpeedCurve.capVelocity(velocity, velocity + push) * scale
 end
 
 function RagdollController.bail(reason: string, extraVelocity: Vector3?)
@@ -60,7 +67,7 @@ function RagdollController.bail(reason: string, extraVelocity: Vector3?)
 	if humanoid then
 		humanoid:ChangeState(Enum.HumanoidStateType.Physics)
 	end
-	Ragdoll.setVelocity(character, bailVelocity(ride, reason) + (extraVelocity or Vector3.zero))
+	Ragdoll.setVelocity(character, bailVelocity(ride, extraVelocity, reason))
 
 	local floorY = MapGeometry.floorY(MapGeometry.def(State.profile.maps.selected))
 	active = { character = character, core = Ragdoll.core(character), rest = 0, time = 0, floorY = floorY }
@@ -122,7 +129,8 @@ local function glide(dt)
 	local strength = control()
 	local direction = look * -move.Z + right * move.X
 	if direction.Magnitude > 0 then
-		Ragdoll.addVelocity(active.character, direction.Unit * Bike.Glide.Accel * strength * dt)
+		local push = direction.Unit * Bike.Glide.Accel * strength * dt
+		Ragdoll.addVelocity(active.character, SpeedCurve.capDelta(active.core.AssemblyLinearVelocity, push, State.timeScale))
 	end
 	local spinAxis = right * move.Z + look * -move.X
 	local spin = active.core.AssemblyAngularVelocity + spinAxis * Bike.Glide.Spin * strength * dt
@@ -266,7 +274,7 @@ local function step(dt)
 		glide(dt * scale * scale)
 	end
 	local speed = active.core.AssemblyLinearVelocity.Magnitude / scale
-	State.run.maxSpeed = math.max(State.run.maxSpeed, speed)
+	State.run.maxSpeed = math.max(State.run.maxSpeed, SpeedCurve.toVirtual(speed)) -- records are virtual
 	active.time += dt * scale
 	active.rest = if speed < Bike.Rest.Speed then active.rest + dt * scale else 0
 	if active.rest >= Bike.Rest.Time or active.time >= Bike.Rest.MaxTime or active.core.Position.Y < active.floorY - Bike.Rest.FallBelowMap then

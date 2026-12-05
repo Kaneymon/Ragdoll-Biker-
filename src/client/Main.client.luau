@@ -14,6 +14,7 @@ for _, name in { "Input", "BikeController", "TrickController", "RagdollControlle
 	require(Controllers[name]).start()
 end
 require(Controllers.AbilityController).start() -- workstream 3: ability slots (and the wheelie)
+require(Controllers.SpeedCap).start() -- impact feel: speed soft cap on gravity
 require(Client.Feedback.Feedback).start()
 
 local windows = {
@@ -27,6 +28,7 @@ require(UI.Hud).create(windows)
 require(UI.PayoutSheet).create()
 require(UI.OfferPopup).create(windows)
 require(UI.GravitySlider).create()
+require(UI.SlowMoButton).create() -- impact feel: the slow-mo pass's button
 require(UI.ShopPrompts).start(windows)
 require(UI.AbilityBar).create(windows) -- workstream 3: slot bar
 require(UI.BalanceBar).create() -- workstream 3: wheelie balance meter

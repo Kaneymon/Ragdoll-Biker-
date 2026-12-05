@@ -20,6 +20,8 @@ return {
 		{ name = "AbilitySwap1", swap = 1, keys = { Enum.KeyCode.One, Enum.KeyCode.DPadLeft }, nameKey = "ACT_SWAP_1", rule = "tricks" },
 		{ name = "AbilitySwap2", swap = 2, keys = { Enum.KeyCode.Two, Enum.KeyCode.DPadUp }, nameKey = "ACT_SWAP_2", rule = "tricks" },
 		{ name = "AbilitySwap3", swap = 3, keys = { Enum.KeyCode.Three, Enum.KeyCode.DPadRight }, nameKey = "ACT_SWAP_3", rule = "tricks" },
+		-- impact feel: the slow-mo pass (Controllers/SlowMo); on phones the HUD button (UI/SlowMoButton) does it
+		{ name = "SlowMo", keys = { Enum.KeyCode.T, Enum.KeyCode.DPadDown }, touch = false, nameKey = "ACT_SLOWMO", airOnly = true },
 	},
 	-- Shown in Settings > Controls. pc/console/touch are display labels.
 	stick = {

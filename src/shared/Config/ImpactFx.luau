@@ -1,5 +1,7 @@
--- Impact feel: FOV overshoot, speed lines, slow motion, concussion and limb pops.
--- Speeds are studs/s (the same units as stats.highestSpeed). "Top speed" = your recorded top
+-- Impact feel: FOV overshoot, speed lines, slow motion and slow-mo cuts, concussion, limb pops,
+-- body-part damage tint, the speed soft cap and its speed feel, the camera's minimum distance.
+-- Speeds are studs/s (the same units as stats.highestSpeed; past SpeedCap.Knee that is the
+-- "virtual" speed the HUD shows, Logic/SpeedCurve). "Top speed" = your recorded top
 -- speed (stats.highestSpeed); limb pops also count this run's bike top speed (sent at the bail).
 return {
 	-- 1) FOV overshoot: the camera's field of view is a spring. Sudden speed gains kick it wider,
@@ -115,4 +117,68 @@ return {
 		Pitch = { 0.7, 1.35 }, -- at MinSpeed and FullSpeed
 		Response = 6, -- how fast the volume follows the speed (higher = snappier)
 	},
+
+	-- 7) Mini slow-mo cuts (Controllers/SlowMo): every hit of the body or the empty bike on the world
+	-- (DamageDetector hits, WreckDetector knocks) cuts to slow motion for Duration real seconds in all:
+	-- down to Scale over EaseIn, held, then back to full speed over the last EaseOut. After a cut, the
+	-- next one waits until the rider has spent AirTime more seconds (game time) in the air, on the bike
+	-- or flying limp; the first cut of a run needs none. MinSpeed = the smallest hit (virtual studs/s
+	-- of speed change) that cuts; 0 = every hit the detectors report. The big slow motion (SlowMo) and
+	-- the slow-mo button win over cuts.
+	SlowMoCut = { MinLevel = 1, Duration = 0.5, Scale = 0.3, EaseIn = 0.05, EaseOut = 0.2, AirTime = 2, MinSpeed = 0 },
+
+	-- 8) Slow-mo button (Store pass "pass_slowmo", UI/SlowMoButton, key Config/Controls "SlowMo"):
+	-- in the air or ragdolling, a press gives Duration real seconds of slow motion at Scale (eased in
+	-- and out over EaseIn / EaseOut inside Duration), then it rests for Cooldown seconds. The big slow
+	-- motion wins over it; it wins over cuts.
+	SlowMoButton = { Duration = 3, Scale = 0.3, EaseIn = 0.15, EaseOut = 0.35, Cooldown = 10 },
+
+	-- 9) Body-part damage tint (Feedback/BodyTint): each hurt body part is tinted by its damage this
+	-- run (the sum of its bones' damage mph, Logic/InjuryModel), on a log scale from Colors[1] at
+	-- StartMph to the last colour at FullMph and beyond, through the colours in between. The fill's
+	-- Transparency runs alongside (lightest, darkest). It is a Highlight per body part, so it shows over
+	-- Shirts and Pants on R6 and R15 (layered clothing stays on top of it). Each hit flashes the part FlashColor (at FlashTransparency) and fades it
+	-- into its new tint over Flash seconds of game time (so slow motion stretches it). Sliding contact
+	-- only fades the tint, no flash. ThumpGap = seconds between tint thumps (Config/Sounds TintThump).
+	BodyTint = {
+		StartMph = 30,
+		FullMph = 25000,
+		Colors = { Color3.fromRGB(255, 160, 160), Color3.fromRGB(225, 45, 45), Color3.fromRGB(120, 10, 10), Color3.fromRGB(32, 0, 0) },
+		Transparency = { 0.62, 0.08 },
+		Flash = 0.2,
+		FlashColor = Color3.fromRGB(255, 236, 236),
+		FlashTransparency = 0.05,
+		ThumpGap = 0.08,
+	},
+
+	-- 10) Speed soft cap (Logic/SpeedCurve). Past Knee studs/s (the speed the HUD shows), real speed
+	-- gains count x Scale. The HUD, records, damage and payouts use the "virtual" speed, which keeps
+	-- growing as if there were no cap; the bike and body really move at toActual(virtual), so a
+	-- reading of 5000 is really 1000 + 4000 x 0.25 = 2000. Ground riding runs in virtual speed
+	-- (BikeController); in the air gravity, boosters and blasts have their gains cut down
+	-- (Controllers/SpeedCap, GearController, Blast, RagdollController). Losses in the air aren't scaled.
+	SpeedCap = { Knee = 1000, Scale = 0.25 },
+
+	-- Speed feel past the knee: 0 at SpeedCap.Knee, 1 at FullAt virtual studs/s (^ Curve). At full:
+	-- speed lines spawn LineRate x as often and show at LineMinStrength or more even far from your top
+	-- speed (Feedback/SpeedLines), the camera rumbles at Shake (Feedback/SpeedFeel), the screen edges
+	-- darken to Vignette.Opacity over Vignette.Size of the screen (Feedback/Vignette), the FOV widens
+	-- by Fov more degrees (CameraController), and the SpeedRumble loop plays (Rumble: volume x the
+	-- hook's, pitch at no feel and full feel, Response = how fast the volume follows).
+	SpeedFeel = {
+		FullAt = 5000,
+		Curve = 0.8,
+		LineRate = 3,
+		LineMinStrength = 0.6,
+		Shake = 0.45,
+		Fov = 14,
+		Vignette = { Opacity = 0.6, Size = 0.24, Color = Color3.fromRGB(0, 0, 0), DisplayOrder = 3 },
+		Rumble = { Volume = 1, Pitch = { 0.55, 0.85 }, Response = 4 },
+	},
+
+	-- 11) Camera minimum distance (CameraController): the camera never comes closer to the rider than
+	-- MinDistance studs. When a wall or hill would pull it in closer, it swings up over the rider
+	-- through the Lift angles (degrees) until it has room (at once), then eases back down at
+	-- LiftReturn degrees a second. Clearance = studs kept in front of whatever blocks it.
+	Camera = { MinDistance = 9, Lift = { 15, 30, 45, 60, 75 }, LiftReturn = 60, Clearance = 2 },
 }

@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Progression = require(Shared.Logic.Progression)
 local Ragdoll = require(Shared.Logic.Ragdoll)
+local SpeedCurve = require(Shared.Logic.SpeedCurve)
 local Net = require(Shared.Net)
 local State = require(script.Parent.Parent.State)
 local Input = require(script.Parent.Input)
@@ -48,14 +49,18 @@ local function step(dt)
 	if not on then
 		return
 	end
+	-- Slow motion (State.timeScale): fuel burns and thrust pushes in game time. Past the speed knee
+	-- the push is capped (Logic/SpeedCurve); on the bike BikeController caps it.
+	local scale = State.timeScale
 	if not State.stats.endlessBoost then
-		fuel = math.max(0, fuel - dt)
+		fuel = math.max(0, fuel - dt * scale)
 	end
 	if State.phase == "Ragdoll" then
 		local core = corePart()
-		local direction = core and core.AssemblyLinearVelocity
-		if direction and direction.Magnitude > 1 then
-			Ragdoll.addVelocity(RagdollController.character(), direction.Unit * stats.thrust * dt)
+		local velocity = core and core.AssemblyLinearVelocity
+		if velocity and velocity.Magnitude > 1 then
+			local push = velocity.Unit * stats.thrust * dt * scale * scale
+			Ragdoll.addVelocity(RagdollController.character(), SpeedCurve.capDelta(velocity, push, scale))
 		end
 	end
 	State.BoostChanged:Fire(true, fuel / stats.fuel)

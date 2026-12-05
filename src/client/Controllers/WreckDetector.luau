@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Ground = require(Shared.Logic.Ground)
 local BikeAudio = require(Shared.Config.BikeAudio)
 local State = require(script.Parent.Parent.State)
+local SpeedCap = require(script.Parent.SpeedCap)
 
 local WreckDetector = {}
 
@@ -48,7 +49,8 @@ local function step(dt)
 		return
 	end
 	local scale = State.timeScale
-	local gravityStep = Vector3.new(0, -State.gravity * scale * scale * dt, 0)
+	-- gravity's pull since last frame, less what the speed cap took back (Controllers/SpeedCap)
+	local gravityStep = Vector3.new(0, -State.gravity * scale * scale * dt, 0) + SpeedCap.correction("wreck")
 	-- the biggest sudden change this frame: one sound per knock, not one per wheel
 	local best, bestAmount, bestChange, bestTravel = nil, W.MinHit, nil, 0
 	for _, root in assemblies() do

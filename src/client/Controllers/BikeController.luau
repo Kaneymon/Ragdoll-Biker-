@@ -1,5 +1,9 @@
 -- Bike mode: pedal, brake, steer and bunnyhop on the ground; spin in the air; land or crash.
 -- Ground riding sets the chassis velocity directly (arcade feel); air time is real physics.
+-- Speed soft cap (Logic/SpeedCurve): ride.speed is the virtual speed (what the HUD shows; pedalling,
+-- slopes, drag and top speed work in it as before) and the bike really moves at toActual of it.
+-- Launch pops and air boosts have their gains capped. Slow motion (State.timeScale) in the air
+-- slows spins, boosts and air time with it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -7,6 +11,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Ground = require(Shared.Logic.Ground)
 local StarterHandling = require(Shared.Logic.StarterHandling)
 local Bike = require(Shared.Config.Bike)
+local SpeedCurve = require(Shared.Logic.SpeedCurve)
 local State = require(script.Parent.Parent.State)
 local Input = require(script.Parent.Input)
 
@@ -51,7 +56,7 @@ function BikeController.trueSpeed(): number
 	return ride and ride.trueSpeed or 0
 end
 
--- Riding speed along the ground (studs/s), 0 off the bike.
+-- Riding speed along the ground (virtual studs/s, Logic/SpeedCurve), 0 off the bike.
 function BikeController.groundSpeed(): number
 	return ride and ride.speed or 0
 end
@@ -91,12 +96,14 @@ local function land(hit)
 	local straight = planar.Magnitude < 20 or (look.Magnitude > 0.1 and look.Unit:Dot(planar.Unit) >= math.cos(math.rad(Bike.SideslipAngle)))
 	ride.hop = nil
 	-- how hard it hit: the frame before touching down (contact may already have slowed the bike)
-	-- or a share of the straight-down speed, so slope landings bounce too
+	-- or a share of the straight-down speed, so slope landings bounce too. Real speeds: slow motion
+	-- ends with the landing (Controllers/SlowMo), which turns the velocity set here back to real.
+	local scale = State.timeScale
 	local before = ride.airVel or velocity
-	local impact = math.max(-velocity:Dot(n), -before:Dot(n), -before.Y * Bike.LandBounce.fall, 0)
+	local impact = math.max(-velocity:Dot(n), -before:Dot(n), -before.Y * Bike.LandBounce.fall, 0) / scale
 	if upright and straight and not State.run.trickBusy then
 		ride.heading = flat(look)
-		ride.speed = math.max(0, velocity:Dot(look.Unit))
+		ride.speed = SpeedCurve.toVirtual(math.max(0, velocity:Dot(look.Unit)) / scale)
 		ride.align.CFrame = CFrame.lookAt(Vector3.zero, look.Unit, n)
 		ride.align.Enabled = true
 		-- sit the bike at ride height (a fast fall would otherwise sink into the deck this frame),
@@ -134,7 +141,7 @@ local function noseAuto(cf, velocity, dt)
 	if not hop then
 		return noseFollow(cf, velocity)
 	elseif hop.nose > 0 then
-		hop.nose -= dt
+		hop.nose -= dt * State.timeScale
 		return Bike.Hop.NoseUp
 	end
 	return -cf.LookVector.Y * Bike.Hop.Level
@@ -157,18 +164,21 @@ local function stepAir(dt)
 	local chassis = ride.chassis
 	local cf = chassis.CFrame
 	local move = airMove()
+	local scale = State.timeScale -- slow motion: turn, push and count air time in game time
 	local spin = State.stats.spinSpeed * (if ride.hop then Bike.Hop.Spin else 1)
 	local pitch = if math.abs(move.Z) > 0.1 then move.Z * Bike.AirSpin.Pitch * spin else noseAuto(cf, chassis.AssemblyLinearVelocity, dt)
 	-- A/D spin the bike round flat (360s); it always levels its lean on its own
 	local yaw = if math.abs(move.X) > 0.1 then -move.X * Bike.AirSpin.Yaw * spin else 0
 	local roll = cf.RightVector.Y * Bike.AirSpin.AutoLevel
-	local target = cf.RightVector * pitch + cf.LookVector * roll + cf.UpVector * yaw
-	chassis.AssemblyAngularVelocity = chassis.AssemblyAngularVelocity:Lerp(target, math.min(1, dt * Bike.AirSpin.Response))
+	local target = (cf.RightVector * pitch + cf.LookVector * roll + cf.UpVector * yaw) * scale
+	chassis.AssemblyAngularVelocity = chassis.AssemblyAngularVelocity:Lerp(target, math.min(1, dt * scale * Bike.AirSpin.Response))
 	if BikeController.boostAccel > 0 then
-		chassis.AssemblyLinearVelocity += cf.LookVector * BikeController.boostAccel * dt
+		local velocity = chassis.AssemblyLinearVelocity
+		local push = cf.LookVector * BikeController.boostAccel * dt * scale * scale
+		chassis.AssemblyLinearVelocity = velocity + SpeedCurve.capDelta(velocity, push, scale)
 	end
-	ride.grace -= dt
-	ride.airTime += dt
+	ride.grace -= dt * scale
+	ride.airTime += dt * scale
 	if ride.grace <= 0 then
 		local fallSpeed = math.max(0, -chassis.AssemblyLinearVelocity.Y)
 		local hit = cast(-UP, Bike.Hover + 0.5 + fallSpeed * dt * 2)
@@ -190,7 +200,8 @@ local function leaveGround(popNormal, fromKicker)
 	ride.airTime, ride.airVel = 0, nil
 	if popNormal then
 		local pop = State.stats.jumpHeight + (if fromKicker then ride.speed * Bike.LaunchPopPerSpeed else 0)
-		ride.chassis.AssemblyLinearVelocity += popNormal * pop
+		local velocity = ride.chassis.AssemblyLinearVelocity
+		ride.chassis.AssemblyLinearVelocity = velocity + SpeedCurve.capDelta(velocity, popNormal * pop)
 	end
 	State.setPhase("Air")
 	State.Launched:Fire(if fromKicker then "kicker" else "edge")
@@ -198,7 +209,7 @@ end
 
 local function checkBlocked(forward, dt)
 	local actual = ride.chassis.AssemblyLinearVelocity:Dot(forward)
-	if ride.speed > CRASH_MIN_SPEED and actual < ride.speed * CRASH_SPEED_RATIO then
+	if ride.speed > CRASH_MIN_SPEED and actual < SpeedCurve.toActual(ride.speed) * CRASH_SPEED_RATIO then
 		ride.blocked += 1
 	else
 		ride.blocked = 0
@@ -246,7 +257,8 @@ local function popHop(forward, n)
 	ride.grace = Bike.LeaveGroundGrace
 	ride.airTime, ride.airVel = 0, nil
 	ride.hop = { nose = spec.NoseTime, lockPitch = move.Z * held.Z > 0.01, lockYaw = move.X * held.X > 0.01 }
-	ride.chassis.AssemblyLinearVelocity = forward * ride.speed + n * pop
+	local rolling = forward * SpeedCurve.toActual(ride.speed)
+	ride.chassis.AssemblyLinearVelocity = rolling + SpeedCurve.capDelta(rolling, n * pop)
 	State.setPhase("Air")
 	State.Launched:Fire("hop")
 end
@@ -296,7 +308,7 @@ local function stepGround(dt)
 		ride.charge += dt
 	end
 	local height = Bike.Hover + ride.bounce - Bike.Hop.Crouch * hopCharge()
-	ride.chassis.AssemblyLinearVelocity = forward * ride.speed + n * ((height - hit.Distance) * Bike.Spring + ride.bounceSpeed)
+	ride.chassis.AssemblyLinearVelocity = forward * SpeedCurve.toActual(ride.speed) + n * ((height - hit.Distance) * Bike.Spring + ride.bounceSpeed)
 	stepIdle(dt)
 end
 
@@ -338,7 +350,7 @@ local function step(dt)
 	if stepFn then
 		local chassis = ride.chassis -- a crash inside the step can release the ride
 		stepFn(dt)
-		State.run.maxSpeed = math.max(State.run.maxSpeed, chassis.AssemblyLinearVelocity.Magnitude)
+		State.run.maxSpeed = math.max(State.run.maxSpeed, SpeedCurve.toVirtual(chassis.AssemblyLinearVelocity.Magnitude / State.timeScale))
 	end
 end
 
@@ -346,7 +358,7 @@ local function spinWheels(dt)
 	if not ride then
 		return
 	end
-	local wheelSpin = ride.speed / ride.wheelRadius
+	local wheelSpin = SpeedCurve.toActual(ride.speed) * State.timeScale / ride.wheelRadius
 	ride.wheelAngle = (ride.wheelAngle + wheelSpin * dt) % (math.pi * 2)
 	local roll = CFrame.Angles(-ride.wheelAngle, 0, 0)
 	ride.joints.FrontSpin.Transform = roll

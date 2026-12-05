@@ -15,6 +15,7 @@ local TrickScore = require(Shared.Logic.TrickScore)
 local Abilities = require(Shared.Logic.Abilities)
 local Progression = require(Shared.Logic.Progression)
 local Ragdoll = require(Shared.Logic.Ragdoll)
+local SpeedCurve = require(Shared.Logic.SpeedCurve)
 local Location = require(Shared.Logic.Location)
 local Net = require(Shared.Net)
 local DataService = require(script.Parent.DataService)
@@ -26,6 +27,10 @@ local LocationService = require(script.Parent.LocationService)
 local RunTracker = {}
 
 local MAX_IMPACTS_PER_BATCH = 40
+-- Sanity caps on client speeds. Clients report virtual speeds (Logic/SpeedCurve), so the caps are the
+-- same real speeds as before, turned into virtual speeds.
+local MAX_RUN_SPEED = SpeedCurve.toVirtual(Bike.MaxSpeed * 2)
+local MAX_HIT_SPEED = SpeedCurve.toVirtual(Bike.MaxSpeed * 4)
 local SERVER_REST_TIMEOUT = Bike.Rest.MaxTime + 10
 local BACK_TO_LOBBY_DELAY = 1.5 -- after an unpaid ride stops
 local runs = {} -- player -> run
@@ -138,7 +143,7 @@ local function onBail(player, trickIds, maxSpeed)
 	end
 	run.phase = "Ragdoll"
 	run.tricks = validTricks(trickIds, "bike", DataService.get(player))
-	run.maxSpeed = if type(maxSpeed) == "number" then math.clamp(maxSpeed, 0, Bike.MaxSpeed * 2) else 0
+	run.maxSpeed = if type(maxSpeed) == "number" and maxSpeed == maxSpeed then math.clamp(maxSpeed, 0, MAX_RUN_SPEED) else 0
 	run.bailPos = corePosition(player)
 	local stats = Progression.stats(DataService.get(player), os.time())
 	run.bonesPerHit = stats.bonesPerHit
@@ -201,10 +206,10 @@ local function onImpacts(player, batch)
 			break
 		end
 		if type(impact) == "table" and type(impact.part) == "string" and type(impact.speed) == "number" and impact.speed == impact.speed and not run.lostParts[impact.part] then
-			local speed = math.clamp(impact.speed, 0, Bike.MaxSpeed * 4)
+			local speed = math.clamp(impact.speed, 0, MAX_HIT_SPEED)
 			local result = InjuryModel.applyImpact(run.report, impact.part, speed, run.bonesPerHit, run.endlessBones)
 			if result and impact.kind == nil then -- only real hits set records and roll lucky hits
-				specialImpact(player, run, impact.part, speed, number(impact.before, Bike.MaxSpeed * 4), number(impact.after, Bike.MaxSpeed * 4))
+				specialImpact(player, run, impact.part, speed, number(impact.before, MAX_HIT_SPEED), number(impact.after, MAX_HIT_SPEED))
 				rollLucky(player, run, speed, result)
 			end
 		end
