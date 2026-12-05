@@ -37,9 +37,20 @@ return {
 		{ angle = 55, id = "bones", titleKey = "BOARD_BONES", stat = "totalBones", format = "number" },
 	},
 
-	-- AFK corner: stay inside `radius` (the skatepark deck) to earn money every `interval` seconds;
-	-- openSide is the gap in the fences, in degrees round from +X in the AfkSkatepark model
-	afk = { angle = 150, distance = 82, radius = 22, interval = 60, reward = { base = 250, perLevel = 120 }, openSide = 84 },
+	-- AFK corner: stay inside `radius` (the skatepark deck) to earn cash every second (Logic/AfkPay).
+	-- The rate starts at perSecond (base + perLevel x level) and climbs the longer you stay: x1 on
+	-- arrival up to x rampUp.maxMult after rampUp.fullAfter seconds (curve 1 = a steady climb, below 1
+	-- climbs faster at first). Leaving the zone starts the climb again. Every popupEvery seconds the
+	-- player sees a popup with what they earned since the last one. moneyBuffs = the 2x Money pass and
+	-- server buff count here too. openSide is the gap in the fences, in degrees round from +X in the
+	-- AfkSkatepark model.
+	afk = {
+		angle = 150, distance = 82, radius = 22, openSide = 84,
+		perSecond = { base = 4, perLevel = 2 }, -- the old lump was 250 + 120 x level a minute
+		rampUp = { fullAfter = 900, maxMult = 3, curve = 1 },
+		popupEvery = 5,
+		moneyBuffs = true,
+	},
 
 	-- the obby: a wooden ramp course running out from the east edge (+X), dropping as it goes.
 	-- Pieces in order: slope = sloped deck (length, angle), kicker = launch curve, gap = air

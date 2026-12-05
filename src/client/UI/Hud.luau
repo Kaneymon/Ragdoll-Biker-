@@ -70,6 +70,7 @@ end
 local MENU_SCALE, PLAY_SCALE = 0.85, 0.95
 local function buildMenu(gui, windows)
 	ui.menu = Instance.new("Frame")
+	ui.menu.Name = "Menu" -- UI/Minimap moves aside while it shows
 	ui.menu.BackgroundTransparency = 1
 	ui.menu.Size = UDim2.fromOffset(Theme.MenuButton.X, 520)
 	ui.menu.Position = UDim2.fromOffset(4, 12 + 92 * BADGE + 8)

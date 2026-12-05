@@ -4,8 +4,12 @@
 -- Roblox caps workspace.Gravity at ENGINE_MAX_GRAVITY, so anything above that is added to the
 -- rider's own parts every physics step. Slow motion (State.timeScale) scales gravity by the
 -- time scale squared, so falls slow down as much as everything else.
+-- Server buffs (Logic/ServerBuffs, bought by anyone in the server) count too: their stats are
+-- refreshed when one starts, gets longer or runs out.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local ServerBuffs = require(ReplicatedStorage:WaitForChild("Shared").Logic.ServerBuffs)
 local State = require(script.Parent.Parent.State)
 
 local RobuxEffects = {}
@@ -43,14 +47,24 @@ local function pullRider(_, dt)
 	end
 end
 
--- Did any power-up run out between the two server times?
+-- Did any power-up or server buff run out between the two server times?
 local function anyEnded(profile, from, to)
-	for _, endsAt in profile.powerups do
-		if endsAt > from and endsAt <= to then
-			return true
+	local folder = ServerBuffs.folder()
+	for _, list in { profile.powerups, if folder then folder:GetAttributes() else {} } do
+		for _, endsAt in list do
+			if type(endsAt) == "number" and endsAt > from and endsAt <= to then
+				return true
+			end
 		end
 	end
 	return false
+end
+
+-- Stats and menus again (gravity, trick speed, the Store's time left).
+local function refresh()
+	if State.profile then
+		State.setProfile(State.profile)
+	end
 end
 
 local function watchExpiry()
@@ -59,10 +73,17 @@ local function watchExpiry()
 		task.wait(CHECK_INTERVAL)
 		local now = workspace:GetServerTimeNow()
 		if State.profile and anyEnded(State.profile, last, now) then
-			State.setProfile(State.profile)
+			refresh()
 		end
 		last = now
 	end
+end
+
+-- A server buff started or got longer (Services/ServerBuffService sets the attributes).
+local function watchServerBuffs()
+	local folder = ReplicatedStorage:WaitForChild(ServerBuffs.FOLDER)
+	folder.AttributeChanged:Connect(refresh)
+	refresh()
 end
 
 function RobuxEffects.start()
@@ -70,6 +91,7 @@ function RobuxEffects.start()
 	State.TimeScaleChanged:Connect(updateWorkspace)
 	RunService.Stepped:Connect(pullRider)
 	task.spawn(watchExpiry)
+	task.spawn(watchServerBuffs)
 end
 
 return RobuxEffects

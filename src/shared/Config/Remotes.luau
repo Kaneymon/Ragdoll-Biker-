@@ -10,6 +10,9 @@ return {
 		"PayoutReady", -- server -> client: insurance sheet
 		"Notify", -- server -> client: short message key
 		"Status", -- server -> client: special impact ("concussion") or ("limb", limbId), Config/ImpactFx
+		-- workstream 8: AFK zone, server buffs
+		"AfkEarned", -- server -> client: AFK cash since the last popup (amount, cash per second now)
+		"ServerBuffGifted", -- server -> all clients: someone bought a server buff (userId, displayName, storeItemId)
 	},
 	Functions = {
 		"GetProfile",

@@ -47,8 +47,8 @@ local lastRagdollPose = nil
 local function award(def, ragdoll)
 	local run = State.run
 	table.insert(if ragdoll then run.ragdollTricks else run.tricks, def.id)
-	local bonus = TrickScore.award(run.combo, def.id, State.stats.trickBonus, ragdoll)
-	run.multiplier = TrickScore.multiplier(run.tricks, State.stats.trickBonus, run.ragdollTricks)
+	local bonus = TrickScore.award(run.combo, def.id, State.stats.trickBonus, ragdoll, State.stats.trickBonusMult)
+	run.multiplier = TrickScore.multiplier(run.tricks, State.stats.trickBonus, run.ragdollTricks, State.stats.trickBonusMult)
 	Players.LocalPlayer:SetAttribute("RunTricks", #run.tricks + #run.ragdollTricks)
 	State.Trick:Fire(def, bonus, run.multiplier)
 end

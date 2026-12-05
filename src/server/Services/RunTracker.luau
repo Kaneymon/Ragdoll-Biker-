@@ -71,7 +71,7 @@ local function buildSheet(player, run)
 	local profile = DataService.get(player)
 	local stats = Progression.stats(profile, os.time())
 	local map = Progression.map(profile.maps.selected)
-	local multiplier = TrickScore.multiplier(run.tricks, stats.trickBonus, run.ragdollTricks)
+	local multiplier = TrickScore.multiplier(run.tricks, stats.trickBonus, run.ragdollTricks, run.trickBonusMult or stats.trickBonusMult)
 	local summary = InjuryModel.summary(run.report, multiplier, map.payoutMult)
 	local limbs = 0
 	for _ in run.limbsLost do
@@ -139,6 +139,7 @@ local function onBail(player, trickIds, maxSpeed)
 	local stats = Progression.stats(DataService.get(player), os.time())
 	run.bonesPerHit = stats.bonesPerHit
 	run.endlessBones = stats.endlessBones
+	run.trickBonusMult = stats.trickBonusMult -- the 2x Trick Multiplier server buff as it was for the tricks
 	run.spentEnough = ShopService.spentEnough(player)
 	BikeService.detach(player)
 	task.delay(SERVER_REST_TIMEOUT, function()
@@ -257,6 +258,22 @@ function RunTracker.doublePayout(player)
 	run.sheet.moneyMult *= 2
 	Net.event("PayoutReady"):FireClient(player, run.sheet)
 	return true
+end
+
+-- The run as others see it on the live minimap (Services/MinimapService): its phase ("Riding",
+-- "Ragdoll", "Payout", "Done") and what it would pay right now. nil = no run.
+function RunTracker.live(player)
+	local run = runs[player]
+	if not run then
+		return nil, 0
+	end
+	if run.sheet then
+		return run.phase, run.sheet.total
+	end
+	if run.phase ~= "Ragdoll" or not DataService.get(player) then
+		return run.phase, 0
+	end
+	return run.phase, buildSheet(player, run).total
 end
 
 function RunTracker.start()

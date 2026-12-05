@@ -25,6 +25,10 @@ require(UI.Hud).create(windows)
 require(UI.PayoutSheet).create()
 require(UI.OfferPopup).create(windows)
 require(UI.GravitySlider).create()
+-- workstream 8: live minimap, server buff gift popup, AFK cash popup (after Hud: the minimap finds its menu)
+require(UI.Minimap).create()
+require(UI.GiftPopup).create()
+require(UI.AfkPopup).create()
 require(UI.ShopPrompts).start(windows)
 
 -- Last: starts receiving the profile and the character's bike.

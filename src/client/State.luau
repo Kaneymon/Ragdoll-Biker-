@@ -49,6 +49,9 @@ local State = {
 	SlowMoHit = Signal.new(), -- (part) the hit a slow-down was waiting for just happened
 	BikeHit = Signal.new(), -- (part, speedChange, surface) the empty bike hit something after a bail
 	-- (Controllers/WreckDetector); surface = the RaycastResult of what it hit
+	-- workstream 8: AFK zone, server buffs
+	AfkEarned = Signal.new(), -- (amount, perSecond) AFK cash since the last popup (Services/AfkService)
+	Gifted = Signal.new(), -- (userId, displayName, storeItemId) someone gifted the server a buff (Logic/ServerBuffs)
 }
 
 function State.setPhase(phase)

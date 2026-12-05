@@ -109,6 +109,9 @@ return {
 	Payout = { clips = clips("sfx_gen", "magic_receipt"), volume = 0.6 },
 	CashOut = { clips = clips("sfx_gen", "coins_1", "coins_2", "coins_3"), volume = 0.8, pitch = { 0.95, 1.08 } },
 	Offer = { clips = clips("sfx_gen", "magic_offer"), volume = 0.6 },
+	-- workstream 8: AFK zone and server buffs (Feedback/RewardAudio)
+	AfkCoin = { clips = clips("sfx_gen", "coins_1", "coins_2", "coins_3"), volume = 0.35, pitch = { 1.3, 1.45 } }, -- a light coin tick with each AFK popup: the cash-out coins, higher and quieter
+	GiftFanfare = { clips = clips("sfx_gen", "magic_offer"), volume = 0.8, pitch = { 1.05, 1.1 } }, -- someone gifted the server a buff. TODO id: a short dedicated fanfare (the offer shimmer stands in)
 	Lucky = { ids = ids("108250426852713"), volume = 0.8 }, -- Magic_Shatter
 	LuckyBig = { ids = ids("87535083560358"), volume = 0.9 }, -- Arena_Roar
 

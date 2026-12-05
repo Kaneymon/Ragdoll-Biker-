@@ -10,6 +10,7 @@ local Economy = require(Config.Economy)
 local Maps = require(Config.Maps)
 local Store = require(Config.Store)
 local Cosmetics = require(Config.Cosmetics)
+local ServerBuffs = require(script.Parent.ServerBuffs)
 
 local Progression = {}
 
@@ -88,9 +89,11 @@ function Progression.powerupLeft(profile, id, now)
 	return math.max(0, (profile.powerups[id] or 0) - now)
 end
 
--- Everything the player's switched-on passes and running power-ups do (see Config/Store).
-function Progression.effects(profile, now)
-	local effects = { payoutMult = 1, gravityMult = 1, speedMult = 1, trickSpeedMult = 1 }
+-- Everything the player's switched-on passes and running power-ups do (see Config/Store), plus the
+-- server buffs everyone in the server gets (Logic/ServerBuffs; buffs = id -> end time, nil = the
+-- ones running now).
+function Progression.effects(profile, now, buffs)
+	local effects = { payoutMult = 1, gravityMult = 1, speedMult = 1, trickSpeedMult = 1, trickBonusMult = 1 }
 	local function add(item)
 		for key, value in item.effects do
 			effects[key] = if type(value) == "number" then effects[key] * value else value
@@ -106,6 +109,14 @@ function Progression.effects(profile, now)
 		local item = storeItems[id]
 		if item and item.effects and Progression.powerupLeft(profile, id, now) > 0 then
 			add(item)
+		end
+	end
+	for id in buffs or ServerBuffs.running(now) do
+		local item = storeItems[id]
+		if item and item.effects then
+			for key, value in item.effects do
+				effects[key] = if type(value) == "number" then ServerBuffs.combine(effects[key], value) else value
+			end
 		end
 	end
 	return effects
@@ -132,6 +143,7 @@ function Progression.stats(profile, now)
 	end
 	local effects = Progression.effects(profile, now)
 	stats.trickSpeed *= effects.trickSpeedMult
+	stats.trickBonusMult = effects.trickBonusMult -- each trick's bonus x this (Logic/TrickScore)
 	stats.cycleSpeed *= effects.speedMult
 	stats.speedMult = effects.speedMult
 	stats.payoutMult = effects.payoutMult
