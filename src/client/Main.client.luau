@@ -38,13 +38,14 @@ start(Controllers.RampGuard, "start")
 start(Controllers.GhostRiders, "start")
 start(Client.Feedback.Feedback, "start")
 
+start(UI.Pointer, "create") -- the tutorial's arrow (before the windows and HUD register buttons on it)
 local windows = {
-	upgrades = start(UI.UpgradesWindow, "create"),
+	maps = start(UI.MapsWindow, "create"),
+	upgrades = start(UI.UpgradesWindow, "create"), -- its Tricks tab is the ability shop (UI/TricksTab)
 	store = start(UI.StoreWindow, "create"),
 	settings = start(UI.SettingsWindow, "create"),
 	garage = start(UI.GarageWindow, "create"),
 }
-windows.abilities = start(UI.AbilitiesWindow, "create") -- workstream 3: the Tricks window
 start(UI.Hud, "create", windows)
 start(UI.PayoutSheet, "create")
 start(UI.OfferPopup, "create", windows)

@@ -343,6 +343,15 @@ function Progression.map(id)
 	return find(Maps.list, id)
 end
 
+-- What a map costs this player: its price, or for a map that costsEverything (Config/Maps: the
+-- tutorial's second map) whatever money they have, even $0 (shown as FREE).
+function Progression.mapPrice(def, profile): number
+	if def.costsEverything then
+		return math.max(0, profile.money)
+	end
+	return def.price
+end
+
 -- Testing mode: everything free (the server only lets allowed players turn it on).
 function Progression.testMode(profile)
 	return profile.settings.testMode == true

@@ -28,6 +28,7 @@ local Location = require(Shared.Logic.Location)
 local Ragdoll = require(Shared.Logic.Ragdoll)
 local UiKit = require(script.Parent.UiKit)
 local Window = require(script.Parent.Window)
+local Pointer = require(script.Parent.Pointer)
 local UiAssets = require(Shared.Config.UiAssets)
 local Kit = UiAssets.V3
 
@@ -68,34 +69,41 @@ local function buildTopLeft(gui)
 	UiKit.fit(ui.starText, 22 * k)
 end
 
--- Left: the menu plates. PLAY (lobby) or LOBBY (ramp), then the menus.
+-- Left: the menu plates. PLAY (lobby) or LOBBY (ramp) on top, then the menus. MAPS and UPGRADES
+-- are named for the tutorial's arrow (UI/Pointer: "hud.maps", "hud.upgrades").
 local MENU_SCALE, PLAY_SCALE = 0.85, 0.95
+local MENU_HEIGHT = 600 -- room for PLAY/LOBBY and five plates
 local function buildMenu(gui, windows)
 	ui.menu = Instance.new("Frame")
 	ui.menu.Name = "Menu" -- UI/Minimap moves aside while it shows
 	ui.menu.BackgroundTransparency = 1
-	ui.menu.Size = UDim2.fromOffset(Theme.MenuButton.X, 520)
+	ui.menu.Size = UDim2.fromOffset(Theme.MenuButton.X, MENU_HEIGHT)
 	ui.menu.Position = UDim2.fromOffset(4, 12 + 92 * BADGE + 8)
 	ui.menu.Parent = gui
 	UiKit.listLayout(ui.menu, nil, 6, Enum.HorizontalAlignment.Left)
-	-- PLAY in the lobby takes you to your ramp; LOBBY on the ramp takes you back
+	-- PLAY in the lobby takes you to your ramp; LOBBY on the ramp takes you back (one shows at a time)
 	ui.play = UiKit.menuButton({ key = "BTN_PLAY", kind = "green", icon = "play", scale = PLAY_SCALE, LayoutOrder = 0, Parent = ui.menu, onClick = function()
 		Session.travel(Location.RAMP)
 	end })
-	UiKit.menuButton({ key = "BTN_UPGRADES", kind = "hazard", icon = "arrow", scale = MENU_SCALE, LayoutOrder = 1, Parent = ui.menu, onClick = function()
+	ui.lobby = UiKit.menuButton({ key = "BTN_LOBBY", kind = "green", icon = "home", scale = PLAY_SCALE, LayoutOrder = 0, Parent = ui.menu, onClick = function()
+		Session.travel(Location.LOBBY)
+	end })
+	local maps = UiKit.menuButton({ key = "BTN_MAPS", kind = "gold", icon = "map", scale = MENU_SCALE, LayoutOrder = 1, Parent = ui.menu, onClick = function()
+		windows.maps:toggle()
+	end })
+	Pointer.register("hud.maps", maps)
+	local upgrades = UiKit.menuButton({ key = "BTN_UPGRADES", kind = "hazard", icon = "arrow", scale = MENU_SCALE, LayoutOrder = 2, Parent = ui.menu, onClick = function()
 		windows.upgrades:toggle()
 	end })
-	UiKit.menuButton({ key = "SHOP_COSMETICS", kind = "purple", icon = "shirt", scale = MENU_SCALE, LayoutOrder = 2, Parent = ui.menu, onClick = function()
+	Pointer.register("hud.upgrades", upgrades)
+	UiKit.menuButton({ key = "SHOP_COSMETICS", kind = "purple", icon = "shirt", scale = MENU_SCALE, LayoutOrder = 3, Parent = ui.menu, onClick = function()
 		windows.garage:toggle()
 	end })
-	UiKit.menuButton({ key = "BTN_STORE", kind = "red", icon = "cash", scale = MENU_SCALE, LayoutOrder = 3, Parent = ui.menu, onClick = function()
+	UiKit.menuButton({ key = "BTN_STORE", kind = "red", icon = "cash", scale = MENU_SCALE, LayoutOrder = 4, Parent = ui.menu, onClick = function()
 		windows.store:toggle()
 	end })
-	UiKit.menuButton({ key = "BTN_SETTINGS", kind = "blue", icon = "gear", scale = MENU_SCALE, LayoutOrder = 4, Parent = ui.menu, onClick = function()
+	UiKit.menuButton({ key = "BTN_SETTINGS", kind = "blue", icon = "gear", scale = MENU_SCALE, LayoutOrder = 5, Parent = ui.menu, onClick = function()
 		windows.settings:toggle()
-	end })
-	ui.lobby = UiKit.menuButton({ key = "BTN_LOBBY", kind = "green", icon = "home", scale = MENU_SCALE, LayoutOrder = 5, Parent = ui.menu, onClick = function()
-		Session.travel(Location.LOBBY)
 	end })
 end
 

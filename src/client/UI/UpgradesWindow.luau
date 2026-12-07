@@ -1,31 +1,34 @@
--- UPGRADES: maps, ramp, bike parts, biker gear, boosters, exploders. Prices from Logic/Progression.
+-- UPGRADES: ramp, bike parts, biker gear, boosters, exploders, tricks. Prices from Logic/Progression.
+-- (Maps have their own window, UI/MapsWindow.) Tabs and the bike repairs' buy buttons are named for
+-- the tutorial's arrow (UI/Pointer): "upgrades.tab.<id>", "upgrades.bike.<id>", and
+-- "upgrades.bike.buy" = the first repair the player can afford right now.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local P = require(Shared.Config.Palette)
-local Maps = require(Shared.Config.Maps)
 local Ramp = require(Shared.Config.Ramp)
 local Progression = require(Shared.Logic.Progression)
 local GearGate = require(Shared.Logic.GearGate)
 local StarterHandling = require(Shared.Logic.StarterHandling)
 local Format = require(Shared.Util.Format)
-local Net = require(Shared.Net)
 local State = require(script.Parent.Parent.State)
 local Window = require(script.Parent.Window)
 local Card = require(script.Parent.Card)
 local GearThumb = require(script.Parent.GearThumb)
 local Shop = require(script.Parent.Shop)
 local RampLaneCards = require(script.Parent.RampLaneCards) -- workstream 5: ramp lane upgrades
+local TricksTab = require(script.Parent.TricksTab) -- workstream 3: abilities
+local Pointer = require(script.Parent.Pointer)
 
 local UpgradesWindow = {}
 
 local TABS = {
-	{ id = "maps", key = "TAB_MAPS" },
 	{ id = "ramp", key = "TAB_RAMP" },
 	{ id = "bike", key = "TAB_BIKE" },
 	{ id = "biker", key = "TAB_BIKER" },
 	{ id = "boosters", key = "TAB_BOOSTERS" },
 	{ id = "exploders", key = "TAB_EXPLODERS" },
+	{ id = "tricks", key = "TAB_TRICKS" },
 }
 
 local buy, equip, moneyButton = Shop.buy, Shop.equip, Shop.priceButton
@@ -34,30 +37,6 @@ local buy, equip, moneyButton = Shop.buy, Shop.equip, Shop.priceButton
 local REDACTED = { 0.3, 0.18, 0.34 }
 
 local renderers = {}
-
-function renderers.maps(window)
-	local profile = State.profile
-	local level = Progression.level(profile.totalEarned)
-	for i, def in Maps.list do
-		local owned = profile.maps.owned[def.id]
-		local button
-		if def.comingSoon then
-			button = { "BTN_SOON", color = P.Disabled, disabled = true }
-		elseif owned then
-			local selected = profile.maps.selected == def.id
-			button = { if selected then "BTN_SELECTED" else "BTN_SELECT", color = if selected then P.Grape else P.Sky, disabled = selected, onClick = function()
-				Net.func("SelectMap"):InvokeServer(def.id)
-			end }
-		elseif level < def.level and not Progression.testMode(profile) then
-			button = { "BTN_LOCKED", { def.level }, color = P.Disabled, disabled = true }
-		else
-			button = moneyButton(def.price, function()
-				buy("map", def.id)
-			end)
-		end
-		Card.new(window.body, { title = { def.nameKey }, lines = { { "MAP_DESC", { def.payoutMult } } }, buttons = { button }, order = i })
-	end
-end
 
 function renderers.ramp(window)
 	local level = State.profile.rampLevel
@@ -80,21 +59,28 @@ end
 local function renderUpgrades(set)
 	return function(window)
 		local levels = State.profile[set]
+		local affordable = nil -- the first repair the player can buy now (the tutorial points at it)
 		for i, def in Progression.upgradeSet(set).list do
 			local level = levels[def.id] or 0
 			local descKey = if set == "bike" and StarterHandling.fixing(levels, def.id) then StarterHandling.fixKey(def.id) else def.descKey
+			local button = moneyButton(Progression.upgradeCost(def, level), function()
+				buy(set, def.id)
+			end)
+			button.pointer = "upgrades." .. set .. "." .. def.id
+			if not affordable and not button.disabled then
+				affordable = button.pointer
+			end
 			Card.new(window.body, {
 				title = { def.nameKey },
 				desc = { descKey },
 				lines = {
 					{ "UPG_LEVEL", { level, def.maxLevel } },
 				},
-				buttons = { moneyButton(Progression.upgradeCost(def, level), function()
-					buy(set, def.id)
-				end) },
+				buttons = { button },
 				order = i,
 			})
 		end
+		Pointer.alias("upgrades." .. set .. ".buy", affordable)
 	end
 end
 renderers.bike = renderUpgrades("bike")
@@ -156,11 +142,13 @@ local function renderGear(kind)
 end
 renderers.boosters = renderGear("boosters")
 renderers.exploders = renderGear("exploders")
+renderers.tricks = TricksTab.render
 
 function UpgradesWindow.create()
 	local window = Window.new({
 		titleKey = "WIN_UPGRADES",
 		tabs = TABS,
+		pointer = "upgrades",
 		render = function(window, tab)
 			renderers[tab](window)
 		end,
@@ -168,6 +156,7 @@ function UpgradesWindow.create()
 	State.ProfileChanged:Connect(function()
 		window:refresh()
 	end)
+	TricksTab.watch(window, "tricks")
 	return window
 end
 

@@ -3,6 +3,7 @@
 local Text = {
 	-- Buttons
 	BTN_UPGRADES = "UPGRADES",
+	BTN_MAPS = "MAPS",
 	BTN_STORE = "STORE",
 	BTN_SETTINGS = "SETTINGS",
 	BTN_CLOSE = "X",
@@ -27,14 +28,15 @@ local Text = {
 
 	-- Windows and tabs
 	WIN_UPGRADES = "Upgrades",
+	WIN_MAPS = "Maps",
 	WIN_STORE = "Store",
 	WIN_SETTINGS = "Settings",
-	TAB_MAPS = "Maps",
 	TAB_RAMP = "Ramp",
 	TAB_BIKE = "Bike",
 	TAB_BIKER = "Biker",
 	TAB_BOOSTERS = "Boosters",
 	TAB_EXPLODERS = "Exploders",
+	TAB_TRICKS = "Tricks",
 	TAB_PASSES = "Passes",
 	TAB_POWERUPS = "Power-ups",
 	TAB_MONEY = "Money",
@@ -148,7 +150,6 @@ local Text = {
 	ABL_SLOT = "Slot {1}",
 	ABL_IN_SLOT = "In slot {1}",
 	ABL_EMPTY = "Empty",
-	WIN_ABILITIES = "Tricks",
 	TAB_ABL_BIKE = "On the bike",
 	TAB_ABL_RAGDOLL = "Ragdoll",
 	HUD_ABL_EDIT = "EDIT",

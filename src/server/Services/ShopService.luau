@@ -214,7 +214,7 @@ local purchases = {
 		if Progression.level(profile.totalEarned) < def.level and not testing(buyer, profile) then
 			return "NOTE_NEED_LEVEL"
 		end
-		return charge(profile, def.price, function()
+		return charge(profile, Progression.mapPrice(def, profile), function()
 			profile.maps.owned[id] = true
 		end)
 	end,

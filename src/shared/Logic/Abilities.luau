@@ -39,7 +39,7 @@ function Abilities.owns(profile, id)
 	return type(saved) == "table" and type(saved.owned) == "table" and saved.owned[id] == true
 end
 
--- The player's level lets them unlock it (test mode skips the gate, ShopService / AbilitiesWindow).
+-- The player's level lets them unlock it (test mode skips the gate, ShopService / UI/TricksTab).
 function Abilities.levelReached(profile, def)
 	return Progression.level(profile.totalEarned) >= def.level
 end
