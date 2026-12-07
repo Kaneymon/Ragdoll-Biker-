@@ -2,9 +2,10 @@
 -- next (Controllers/Tutorial, UI/TutorialPrompts) instead of opening windows for them.
 -- Buttons register under a name when they're built (Pointer.register): the HUD's menu plates
 -- ("hud.maps", "hud.upgrades"), window tabs ("upgrades.tab.bike"), card buttons ("upgrades.bike.buy",
--- "maps.hill_park.buy", "maps.hill_park.ride", via Card's `pointer` field). Steps name buttons, not
--- screen positions, so moving a button never breaks the tutorial. The arrow waits while its button
--- is hidden, follows it every frame, and scrolls a list to bring it into view.
+-- "maps.hill_park.buy", "maps.hill_park.ride", via the `pointer` field of a Card or UpgradeRow
+-- button). Steps name buttons, not screen positions, so moving a button never breaks the tutorial.
+-- The arrow waits while its button is hidden, follows it every frame, and scrolls a list to bring
+-- it into view.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -93,8 +94,9 @@ local function step()
 	local centre = position + extent / 2
 	local bounce = (math.sin(os.clock() * BOUNCE_SPEED) + 1) / 2 * BOUNCE * scale
 	arrow.Size = UDim2.fromOffset(size, size)
-	if centre.X < gui.AbsoluteSize.X * LEFT_SIDE then
-		-- right of the button, pointing left at it
+	if centre.X < gui.AbsoluteSize.X * LEFT_SIDE or button:FindFirstAncestorWhichIsA("ScrollingFrame") then
+		-- right of the button, pointing left at it (HUD buttons, and flags on a window's list rows,
+		-- where an arrow above would sit on the row above)
 		arrow.Rotation = -90
 		arrow.Position = UDim2.fromOffset(position.X + extent.X + GAP * scale + size / 2 + bounce, centre.Y)
 	else
@@ -110,7 +112,7 @@ function Pointer.create()
 	gui.Name = "Pointer"
 	gui.ResetOnSpawn = false
 	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets -- the same space as every other screen (UiKit.screen)
-	gui.DisplayOrder = 40 -- over the windows
+	gui.DisplayOrder = 41 -- over the windows and the tutorial's ribbon (UI/TutorialPrompts, 40)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	arrow = Instance.new("ImageLabel")
 	arrow.Name = "Arrow"
