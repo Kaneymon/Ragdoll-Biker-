@@ -1,8 +1,8 @@
 -- The tutorial's prompts (Controllers/Tutorial steps, Config/Tutorial). During the first run on Home
 -- Street the HUD is hidden (Config/Tutorial hideGuis) apart from the "Press W to ride" start prompt,
 -- and each step shows a ribbon: spin, land, bail, back to the top. After the payout the HUD comes
--- back and the menu steps show a ribbon at the top and a bouncing arrow (UI/Pointer) on the next
--- button to press; nothing opens by itself:
+-- back (popups stay hidden, Config/Tutorial menuHideGuis) and the menu steps show a ribbon at the
+-- top and a bouncing arrow (UI/Pointer) on the next button to press; nothing opens by itself:
 --   upgrade  UPGRADES on the HUD, then the Bike tab, then a repair they can afford
 --   maps     MAPS on the HUD, then Hill and Park's buy button
 --   go       MAPS on the HUD, then Hill and Park's RIDE HERE
@@ -43,15 +43,16 @@ local function promptKey(step)
 	return ({ land = "TUT_LAND", missed = "TUT_MISSED", crashed = "TUT_CRASHED", upgrade = "TUT_UPGRADE", maps = "TUT_MAPS", go = "TUT_RIDE_PARK" })[step]
 end
 
--- Hide the HUD screens during the first run; nil step (or a menu step) = show them all again.
+-- Hide the HUD screens during the first run, and the popups on the menu steps; nil step = show them
+-- all again.
 local function setScreens(step)
 	local gui = player:FindFirstChildOfClass("PlayerGui")
 	if not gui then
 		return
 	end
 	local hide = {}
-	if step ~= nil and not MENU_STEPS[step] then
-		for _, name in Config.hideGuis do
+	if step ~= nil then
+		for _, name in if MENU_STEPS[step] then Config.menuHideGuis else Config.hideGuis do
 			hide[name] = true
 		end
 	end

@@ -23,6 +23,9 @@ return {
 	-- ScreenGuis (UiKit.screen names) hidden during the first run, so the HUD is just the prompts.
 	-- StartPrompt ("Press W to ride"), Payout and Windows stay.
 	hideGuis = { "Hud", "AbilityBar", "BalanceBar", "Minimap", "EventBoard", "EventPopups", "GravityController", "SlowMoButton", "AfkPopup", "GiftPopup", "Offer" },
+	-- ...and the ones still hidden on the menu steps after it: popups that open by themselves (the
+	-- tutorial never opens anything for them, and nothing else should either).
+	menuHideGuis = { "EventPopups", "AfkPopup", "GiftPopup", "Offer" },
 
 	-- Off the kicker the bike's velocity is set to this (studs/s: forward = downhill, up), the same
 	-- for everyone, so the jump always lands on the landing slope with time for a spin.
