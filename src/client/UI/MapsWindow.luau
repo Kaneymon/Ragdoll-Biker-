@@ -1,8 +1,10 @@
--- MAPS (its own plate on the HUD's left menu): one card per map (Config/Maps) with what it pays.
--- An owned map has RIDE HERE, which selects it and takes you to its ramp in one tap (RIDING HERE,
--- greyed, while you're already on it); one you can't buy yet says the level it unlocks at; the rest
--- have their price (Logic/Progression.mapPrice: Hill & Park costs whatever money you have, FREE at $0).
--- Buttons are named for the tutorial's arrow (UI/Pointer): "maps.<id>.buy", "maps.<id>.ride".
+-- MAPS (its own plate on the HUD's left menu): one card per map with what it pays. Home Street
+-- (Config/Maps home, the tutorial's street hill) comes first and is always yours; then the mega ramp
+-- maps (Config/Maps list). An owned map has RIDE HERE, which selects it and takes you there in one
+-- tap (RIDING HERE, greyed, while you're already on it); one you can't buy yet says the level it
+-- unlocks at; the rest have their price (Logic/Progression.mapPrice: Hill and Park costs whatever
+-- money you have, FREE at $0). Buttons are named for the tutorial's arrow (UI/Pointer):
+-- "maps.<id>.buy", "maps.<id>.ride".
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -48,11 +50,22 @@ local function priceButton(def)
 	return button
 end
 
+local function homeCard(window)
+	local home = Maps.home
+	local here = State.location() == Location.TUTORIAL
+	local button = { if here then "BTN_SELECTED" else "BTN_SELECT", color = if here then P.Grape else P.Sky, disabled = here, pointer = "maps." .. home.id .. ".ride", onClick = function()
+		Session.travel(Location.TUTORIAL)
+		Window.closeAll()
+	end }
+	Card.new(window.body, { title = { home.nameKey }, lines = { { "MAP_DESC", { home.payoutMult } } }, buttons = { button }, order = 0 })
+end
+
 local function render(window)
 	local profile = State.profile
 	if not profile then
 		return
 	end
+	homeCard(window)
 	local level = Progression.level(profile.totalEarned)
 	for i, def in Maps.list do
 		local button

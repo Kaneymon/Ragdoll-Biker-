@@ -27,7 +27,6 @@ local CRASH_MIN_SPEED = 70
 local TRUE_SPEED_RESPONSE = 12 -- how fast the measured speed follows (higher = jumpier)
 
 local ride = nil -- current bike context
-local held = false -- BikeController.setHeld: the bike waits at its start whatever the stick does
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Include
 
@@ -325,7 +324,7 @@ local function stepReady(dt)
 	chassis.AssemblyLinearVelocity = (ride.hold.Position - chassis.Position) * 10
 	chassis.AssemblyAngularVelocity = Vector3.zero
 	ride.align.CFrame = ride.hold.Rotation * stepLean(dt)
-	if not held and (Input.move().Z < -0.3 or ride.charge) then
+	if Input.move().Z < -0.3 or ride.charge then
 		State.setPhase("Riding")
 	end
 end
@@ -456,12 +455,6 @@ function BikeController.resetTo(cframe: CFrame)
 	ride.lastPosition = nil
 	ride.align.CFrame = cframe.Rotation
 	State.setPhase("Ready")
-end
-
--- Keep the bike waiting at its start (Ready) even when the stick is pushed: the tutorial holds it
--- while its menus are up (Controllers/Tutorial).
-function BikeController.setHeld(on: boolean)
-	held = on
 end
 
 -- Stop driving the bike (bail). Returns the old context so the rider can inherit its motion.

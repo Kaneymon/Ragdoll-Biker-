@@ -13,6 +13,7 @@ local Economy = require(Shared.Config.Economy)
 local Tricks = require(Shared.Config.Tricks)
 local ImpactFx = require(Shared.Config.ImpactFx)
 local Tutorial = require(Shared.Config.Tutorial)
+local Maps = require(Shared.Config.Maps)
 local InjuryModel = require(Shared.Logic.InjuryModel)
 local ImpactRules = require(Shared.Logic.ImpactRules)
 local TrickScore = require(Shared.Logic.TrickScore)
@@ -87,7 +88,7 @@ local function buildSheet(player, run)
 	local profile = DataService.get(player)
 	local location = Location.of(player)
 	local stats = EventRules.stats(profile, os.time(), location) -- fair stats at the daily event
-	local map = EventRules.mapFor(profile, location)
+	local map = if location == Location.TUTORIAL then Maps.home else EventRules.mapFor(profile, location) -- Home Street pays at its own rate
 	local multiplier = TrickScore.multiplier(run.tricks, stats.trickBonus, run.ragdollTricks, TrickScore.bonusMult(stats, run.trickBonusMult))
 	local summary = InjuryModel.summary(run.report, multiplier, map.payoutMult)
 	local limbs = 0
@@ -123,9 +124,9 @@ local function buildSheet(player, run)
 		fall = if finalPos and run.startPos then math.max(0, run.startPos.Y - finalPos.Y) else 0,
 		event = Location.rules(location).scoreOnly == true or nil, -- a daily event score, not money
 	}
-	if Location.rules(location).tutorial then -- the tutorial run: the fixed starter cash, paid once
+	if Location.rules(location).tutorial and not profile.tutorialPaid then -- the first Home Street run: the fixed starter cash
 		sheet.tutorial = true
-		sheet.total = if profile.tutorialPaid then 0 else Tutorial.cash
+		sheet.total = Tutorial.cash
 	end
 	return sheet
 end

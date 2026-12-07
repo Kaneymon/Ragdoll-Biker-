@@ -1,14 +1,18 @@
 -- The tutorial's steps on this client (Config/Tutorial, server side Services/TutorialService).
--- Runs while the player is on the tutorial hill (Logic/Location TUTORIAL) and fires
--- State.TutorialStep for UI/TutorialPrompts and Feedback/TutorialAudio:
+-- Runs while the player is on Home Street (Logic/Location TUTORIAL) and hasn't finished it
+-- (profile.tutorialDone), and fires State.TutorialStep for UI/TutorialPrompts and
+-- Feedback/TutorialAudio. The run steps:
 --   ride     on the bike at the top: "Press W to ride" (the HUD's own start prompt)
 --   spin     off the kicker: a fixed launch (Config/Tutorial launch) and slow motion; hold to spin
 --   land     a spin (any rotation trick) scored: land it
 --   bail     landed after a spin: bail
 --   ragdoll  bailed: the ragdoll run, then the payout sheet (the fixed tutorial cash)
 --   missed / crashed  landed without a spin, or crashed: back to the top after a moment
---   upgrade  cashed out (respawned at the top, the bike held still): pick an upgrade
---   maps     bought something: go to the next map (GO = Tutorial.finish)
+-- Once that's paid, the menu steps come from the save (UI/TutorialPrompts points an arrow at the
+-- buttons; nothing opens by itself, and they can ride again between steps):
+--   upgrade  nothing bought yet: buy an upgrade
+--   maps     bought something: buy Hill and Park in the Maps window (it costs whatever's left)
+--   go       own it: RIDE HERE (reaching it finishes the tutorial, Services/TutorialService)
 -- nil = not in the tutorial.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -28,11 +32,11 @@ local KICKER_REACH = 40 -- a launch counts as the kicker jump from this far befo
 local RUN_STEPS = { ride = true, spin = true, land = true } -- a bail now is a crash
 
 local step = nil
-local paid = false -- cashed out this visit (or paid on an earlier one): the next spawn is the upgrade step
-local spent = nil -- { money, levels } when the upgrade step began
+local paid = false -- cashed out the starter cash this visit (before the save says so)
 
 local function inTutorial()
-	return State.location() == Location.TUTORIAL
+	local profile = State.profile
+	return State.location() == Location.TUTORIAL and profile ~= nil and profile.tutorialDone ~= true
 end
 
 local function setStep(new)
@@ -41,7 +45,6 @@ local function setStep(new)
 		return
 	end
 	step = new
-	BikeController.setHeld(new == "upgrade" or new == "maps")
 	State.TutorialStep:Fire(new, previous)
 end
 
@@ -75,12 +78,24 @@ local function restart(reason)
 	end)
 end
 
+-- The menu step the save is at (after the starter cash is paid).
+local function menuStep(profile): string
+	if next(profile.maps.owned) then
+		return "go"
+	elseif levels(profile) > 0 then
+		return "maps"
+	end
+	return "upgrade"
+end
+
+local function hasPaid(): boolean
+	return paid or (State.profile ~= nil and State.profile.tutorialPaid == true)
+end
+
 -- The step a fresh bike at the top starts on.
 local function onReady()
-	if paid or (State.profile and State.profile.tutorialPaid) then
-		paid = true
-		spent = State.profile and { money = State.profile.money, levels = levels(State.profile) }
-		setStep("upgrade")
+	if hasPaid() then
+		setStep(menuStep(State.profile))
 	else
 		setStep("ride")
 	end
@@ -102,23 +117,29 @@ local function onLaunched(how)
 	setStep("spin")
 end
 
-local function onProfile(profile)
-	if step == "upgrade" and spent and (profile.money < spent.money or levels(profile) > spent.levels) then
-		setStep("maps")
-	end
-end
+local MENU_STEPS = { upgrade = true, maps = true, go = true }
 
 local function onLocation()
 	if inTutorial() then
-		if State.profile then -- (the place can arrive before the profile does)
-			State.refreshStats() -- tutorial stats (Logic/TutorialRules via Logic/EventRules)
-		end
-		if State.phase == "Ready" then
+		State.refreshStats() -- tutorial stats (Logic/TutorialRules via Logic/EventRules)
+		if State.phase == "Ready" or (MENU_STEPS[step] and hasPaid()) then
 			onReady()
 		end
 	else
-		paid, spent = false, nil
+		paid = false
 		setStep(nil)
+	end
+end
+
+local function onProfile(profile)
+	if not inTutorial() then
+		if step ~= nil then
+			onLocation() -- finished (or the profile arrived after the place did)
+		end
+	elseif step == nil then
+		onLocation() -- the profile arrived after the place did
+	elseif MENU_STEPS[step] then
+		setStep(menuStep(profile)) -- bought something
 	end
 end
 
@@ -127,7 +148,7 @@ function Tutorial.step(): string?
 	return step
 end
 
--- GO on the maps step, or Skip: done, ride to the first map (the server moves us).
+-- Skip: done, ride to the tutorial's map (the server gives it and moves us).
 function Tutorial.finish(): boolean
 	if not inTutorial() then
 		return false

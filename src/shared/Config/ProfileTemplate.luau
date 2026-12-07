@@ -14,7 +14,9 @@ return {
 	-- Biker items (workstream 6, Config/BikerItems): owned = id -> level, equipped = id -> true (worn).
 	-- Old saves still hold `biker` (the old upgrades); Services/BikerItemsService refunds it once.
 	items = { owned = {}, equipped = {} },
-	maps = { owned = { hill_park = true }, selected = "hill_park" },
+	-- new players own no mega ramp map: they start on Home Street (Config/Maps home) and buy Hill and
+	-- Park in the tutorial
+	maps = { owned = {}, selected = "hill_park" },
 	paints = { owned = { classic = true }, equipped = "classic" }, -- bike paint jobs (Config/Cosmetics)
 	trails = { owned = {}, equipped = "" }, -- bike trails (Config/Cosmetics), "" = none
 	-- ability slots (workstream 3, Config/Abilities): owned = id -> true (free starters are always owned),

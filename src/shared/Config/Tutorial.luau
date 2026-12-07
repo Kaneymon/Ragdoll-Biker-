@@ -1,24 +1,26 @@
 -- The tutorial (Services/TutorialService, Controllers/Tutorial, UI/TutorialPrompts). A new player
--- (no tutorialDone on their profile) starts on a small beginner street hill instead of the lobby:
+-- (no tutorialDone on their profile) starts on Home Street (Config/Maps home), a small street hill,
+-- instead of the lobby:
 --   ride    the HUD is only "Press W to ride"; they roll down the hill to a skate park kicker
 --   spin    off the kicker they get a fixed launch and slow motion, and are told to hold a key to
 --           spin round; landing without a spin, or crashing, sends them back to the top
 --   bail    after the landing they're told to bail; the ragdoll run pays a fixed amount (once)
---   upgrade the Upgrades window opens on the bike repairs: "Pick an upgrade!"
---   maps    then on the maps tab: "Go to the next map!", and GO takes them to their first real map
--- Old saves that already earned something skip it. Times are seconds, positions studs.
+--   upgrade the HUD is back; an arrow points at UPGRADES, the Bike tab, then a repair to buy
+--   maps    then at MAPS and Hill and Park, which costs whatever money they have left (FREE at $0)
+--   go      then at its RIDE HERE; reaching the park finishes the tutorial
+-- Nothing opens by itself: the arrow only points (UI/Pointer). Old saves that already earned
+-- something skip it. Times are seconds, positions studs.
 return {
 	enabled = true, -- false = nobody is sent to the tutorial
 	lighting = "streets", -- the sky and light it uses (a Config/MapLighting map id)
-	nextMap = "hill_park", -- the map GO takes them to (selected for them; must be owned from the start)
+	nextMap = "hill_park", -- the map they buy and ride to finish (Skip gives it to them)
 	cash = 250, -- the fixed payout for the tutorial run (paid once; enough for a couple of repairs)
 	-- Every bike repair counts as this level while riding the tutorial (Logic/TutorialRules): the
 	-- bike handles cleanly (Config/StarterHandling FixLevels) and spins fast enough for an easy 360.
 	bikeLevel = 5,
 	restartDelay = 1.6, -- after a missed spin or a crash, before they're back at the top
-	upgradeTab = "bike", -- the Upgrades window tab the "pick an upgrade" step opens on
-	mapsTab = "maps",
-	-- ScreenGuis (UiKit.screen names) hidden while in the tutorial, so the HUD is just the prompts.
+	upgradeTab = "bike", -- the Upgrades window tab the "pick an upgrade" step points at
+	-- ScreenGuis (UiKit.screen names) hidden during the first run, so the HUD is just the prompts.
 	-- StartPrompt ("Press W to ride"), Payout and Windows stay.
 	hideGuis = { "Hud", "AbilityBar", "BalanceBar", "Minimap", "EventBoard", "EventPopups", "GravityController", "SlowMoButton", "AfkPopup", "GiftPopup", "Offer" },
 
