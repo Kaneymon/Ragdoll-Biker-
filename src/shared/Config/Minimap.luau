@@ -6,8 +6,8 @@ return {
 	publishEvery = 0.25, -- seconds between server updates of the attributes below
 	attributes = { map = "RunMap", progress = "RunProgress", earnings = "RunEarnings" },
 	-- The track, drawn bottom to top (riders climb it as they go down the map): the ramp, from its top
-	-- to the kicker lip, fills the bottom rampShare of it; the gap and landing slope the rest. The landing is very long, so landCurve (< 1) spreads out its top,
-	-- where most riders come down.
+	-- to the kicker lip, fills the bottom rampShare of it; the gap and landing slope the rest. The
+	-- landing is very long, so landCurve (< 1) spreads out its top, where most riders come down.
 	rampShare = 0.35,
 	landCurve = 0.6,
 	showInLobby = true, -- in the lobby, show who's riding your selected map
