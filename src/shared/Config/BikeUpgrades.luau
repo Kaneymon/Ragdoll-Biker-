@@ -15,11 +15,13 @@
 --   seat      softer landings: a landing that hits the ground faster than landLimit (studs/s, into
 --             the ground) is a crash; at level 5 none are (math.huge). Maps only (Logic/Location
 --             hardLandings), not the lobby.
+-- statKey = the row's stat text (UI/UpgradeStats): the stat at a level as a multiple of level 0's,
+-- or for the Wheels the starter wobble left (%); statMaxKey = the text when it's math.huge.
 return {
-	{ id = "wheels", nameKey = "UPG_WHEELS", descKey = "UPG_WHEELS_DESC", maxLevel = 5, baseCost = 60, growth = 5 },
-	{ id = "handles", nameKey = "UPG_HANDLES", descKey = "UPG_HANDLES_DESC", stat = "steerSpeed", perLevel = 0.1, maxLevel = 5, baseCost = 45, growth = 5 },
-	{ id = "frame", nameKey = "UPG_FRAME", descKey = "UPG_FRAME_DESC", stat = "spinSpeed", perLevel = 0.2, maxLevel = 5, baseCost = 50, growth = 5 },
-	{ id = "pedals", nameKey = "UPG_PEDALS", descKey = "UPG_PEDALS_DESC", stat = "jumpHeight", perLevel = 12, maxLevel = 5, baseCost = 80, growth = 5 },
-	{ id = "sprocket", nameKey = "UPG_SPROCKET", descKey = "UPG_SPROCKET_DESC", stat = "cycleSpeed", perLevel = 18, maxLevel = 5, baseCost = 80, growth = 5 },
-	{ id = "seat", nameKey = "UPG_SEAT", descKey = "UPG_SEAT_DESC", stat = "landLimit", values = { 90, 120, 160, 220, 300, math.huge }, maxLevel = 5, baseCost = 100, growth = 5 },
+	{ id = "wheels", nameKey = "UPG_WHEELS", descKey = "UPG_WHEELS_DESC", statKey = "STAT_WOBBLE", maxLevel = 5, baseCost = 60, growth = 5 },
+	{ id = "handles", nameKey = "UPG_HANDLES", descKey = "UPG_HANDLES_DESC", statKey = "STAT_STEER", stat = "steerSpeed", perLevel = 0.1, maxLevel = 5, baseCost = 45, growth = 5 },
+	{ id = "frame", nameKey = "UPG_FRAME", descKey = "UPG_FRAME_DESC", statKey = "STAT_FLIP", stat = "spinSpeed", perLevel = 0.2, maxLevel = 5, baseCost = 50, growth = 5 },
+	{ id = "pedals", nameKey = "UPG_PEDALS", descKey = "UPG_PEDALS_DESC", statKey = "STAT_JUMP", stat = "jumpHeight", perLevel = 12, maxLevel = 5, baseCost = 80, growth = 5 },
+	{ id = "sprocket", nameKey = "UPG_SPROCKET", descKey = "UPG_SPROCKET_DESC", statKey = "STAT_PEDAL", stat = "cycleSpeed", perLevel = 18, maxLevel = 5, baseCost = 80, growth = 5 },
+	{ id = "seat", nameKey = "UPG_SEAT", descKey = "UPG_SEAT_DESC", statKey = "STAT_LANDING", statMaxKey = "STAT_LANDING_ANY", stat = "landLimit", values = { 90, 120, 160, 220, 300, math.huge }, maxLevel = 5, baseCost = 100, growth = 5 },
 }

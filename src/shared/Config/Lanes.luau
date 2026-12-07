@@ -19,15 +19,16 @@ return {
 	-- Levelled upgrades, 5 levels each like every upgrade: cost = baseCost * growth ^ level.
 	-- steepness: the lane's angle is the standard angle + perLevel degrees per level.
 	-- wideness: the lane is `base` of fullWidth at level 0, + perLevel per level (1 = all of it).
+	-- statKey = the row's stat text (UI/UpgradeStats): the lane's angle / width; a launcher's endAngle.
 	upgrades = {
-		{ id = "steepness", nameKey = "LANE_STEEP", descKey = "LANE_STEEP_DESC", maxLevel = 5, perLevel = 3.6, baseCost = 2500, growth = 5.3 },
-		{ id = "wideness", nameKey = "LANE_WIDE", descKey = "LANE_WIDE_DESC", maxLevel = 5, base = 0.5, perLevel = 0.1, baseCost = 500, growth = 3.36 },
+		{ id = "steepness", nameKey = "LANE_STEEP", descKey = "LANE_STEEP_DESC", statKey = "STAT_ANGLE", maxLevel = 5, perLevel = 3.6, baseCost = 2500, growth = 5.3 },
+		{ id = "wideness", nameKey = "LANE_WIDE", descKey = "LANE_WIDE_DESC", statKey = "STAT_WIDTH", maxLevel = 5, base = 0.5, perLevel = 0.1, baseCost = 500, growth = 3.36 },
 	},
 	-- Launchers replace the standard kicker at the bottom of the lane (bought once). Owning both
 	-- puts them side by side (in this order across the lane) and the rider steers into one.
 	-- radius / endAngle / segments = the kicker's curve, like Config/MegaRamp standard.kicker.
 	launchers = {
-		{ id = "flat", nameKey = "LANE_FLAT", descKey = "LANE_FLAT_DESC", price = 20000, radius = 340, endAngle = 16, segments = 14 }, -- long and low: fly further
-		{ id = "high", nameKey = "LANE_HIGH", descKey = "LANE_HIGH_DESC", price = 60000, radius = 75, endAngle = 58, segments = 12 }, -- short and steep: big air
+		{ id = "flat", nameKey = "LANE_FLAT", descKey = "LANE_FLAT_DESC", statKey = "STAT_LIP", price = 20000, radius = 340, endAngle = 16, segments = 14 }, -- long and low: fly further
+		{ id = "high", nameKey = "LANE_HIGH", descKey = "LANE_HIGH_DESC", statKey = "STAT_LIP", price = 60000, radius = 75, endAngle = 58, segments = 12 }, -- short and steep: big air
 	},
 }

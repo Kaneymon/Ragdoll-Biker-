@@ -765,7 +765,12 @@ Signals: `PhaseChanged(phase, prev)`, `ProfileChanged(profile)`, `StatsChanged(s
 `priceButton`), `Hud`, `PayoutSheet`, `Skeleton`, `OfferPopup`, `UpgradesWindow` (tabs Ramp, Bike, Biker,
 Boosters, Exploders, Tricks), `MapsWindow`, `TricksTab` (the Tricks tab's renderer), `Pointer` (the tutorial's
 arrow: `register(name, button)`, `alias`, `point(name?)`, `create()`), `TutorialPrompts`, `StoreWindow`,
-`GarageWindow`, `SettingsWindow`, `GravitySlider`, `ShopPrompts`. `Card` button specs take `pointer = name`.
+`GarageWindow`, `SettingsWindow`, `GravitySlider`, `ShopPrompts`, `Minimap` (the run's progress, drawn bottom to top:
+start at the bottom, landing at the top). `Card` button specs take `pointer = name`. The Ramp, Bike and Biker tabs
+use `UpgradeRow.new(parent, spec)` instead of `Card` (picture tile, name, what it does, extra lines, 5 level pips,
+stat now > next, flag buttons, which also take `pointer`); `UpgradeThumb.new(kind, id)` draws a Ramp or Bike row's
+picture (a ViewportFrame of the player's own bike parts, or a little model; `Config/UpgradeThumbs`) and
+`UpgradeStats` gives the stat line from each upgrade's `statKey`.
 In PR #10, `UiKit` adds the kit pieces: `image`, `sliced`, `panel`, `plate`, `row`, `ribbon`, `tab` /
 `setTabActive`, `button` (flag), `menuButton`, `closeButton`, `caption`, `fit`.
 
@@ -785,7 +790,8 @@ In PR #10, `UiKit` adds the kit pieces: `image`, `sliced`, `panel`, `plate`, `ro
 | File | Holds |
 |---|---|
 | `Bike` | handling, hop, landing bounce, stand pose, wreck physics, glide (ragdoll control), rest, base stats |
-| `BikeUpgrades`, `BikerUpgrades` | upgrade lists (stat, per level, max, cost curve) |
+| `BikeUpgrades`, `BikerUpgrades` | upgrade lists (stat, per level, max, cost curve, `statKey` for the row's stat text) |
+| `UpgradeThumbs` | Ramp and Bike upgrade rows' colours and pictures (bike part names, or shapes for a little model) |
 | `Boosters`, `Exploders` | gear lists, prices, upgrade curves, bomb charges |
 | `Ramp`, `Economy` | ramp start levels; levels, payout cap, autosave, DataStore name, 2x price, test mode access |
 | `Maps`, `MegaRamp`, `MeshProps`, `Decals`, `Environment`, `Hazards` | map geometry and dressing |
@@ -915,4 +921,4 @@ As of 2026-12-01. Move items to §2 when they ship.
 |---|---|---|
 | 2026-12-01 | First version: design, features, style, pitfalls, workflow, API, assets, backlog | handoff thread |
 | 2026-12-05 | Added the PR #13–#17 stack (impact effects, recorded SFX, ragdoll poses, 360s, map rebuilds, per-map lighting, space tube, booster animation), the starter bike, new pitfalls, API entries and asset ids; window z-fight marked fixed in #11 | handoff thread |
-| 2026-12-07 | Private centred ramps with ghost riders and a climb-back guard; bail and bombs on one key; six bike repairs out of 5 and every upgrade capped at 5; MAPS plate and window; Tricks moved into Upgrades; Home Street and the arrow-led tutorial; Hill & Park costs what's left | ramp and tutorial thread |
+| 2026-12-07 | Private centred ramps with ghost riders and a climb-back guard; bail and bombs on one key; six bike repairs out of 5 and every upgrade capped at 5; MAPS plate and window; Tricks moved into Upgrades; Home Street and the arrow-led tutorial; Hill & Park costs what's left; Ramp and Bike upgrades in the Biker row look (picture, level pips, stat now > next), bike repairs always say what they do; minimap runs bottom to top | ramp and tutorial thread |

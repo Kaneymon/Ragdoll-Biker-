@@ -88,11 +88,23 @@ local Text = {
 	UPG_BOOTS_DESC = "Hurt more bones",
 	UPG_LEVEL = "Level {1} / {2}",
 	UPG_STAT = "{1}  >  {2}",
-	-- Workstream 4 (repairs): what each repair fixes on the busted starter bike, shown on its card
-	-- until that repair is done (Config/StarterHandling FixKeys), and hidden gear (Logic/GearGate).
-	FIX_HANDLES = "Fixes sluggish steering",
-	FIX_FRAME = "Stops pulling sideways",
-	FIX_SPROCKET = "Stops chain slipping",
+	-- Upgrade rows' stat text (UI/UpgradeStats; statKey in Config/BikeUpgrades, Config/Lanes, Config/Ramp)
+	STAT_WOBBLE = "{1}% wobble",
+	STAT_STEER = "x{1} steering",
+	STAT_FLIP = "x{1} flip speed",
+	STAT_JUMP = "x{1} jump",
+	STAT_PEDAL = "x{1} pedal speed",
+	STAT_LANDING = "x{1} toughness",
+	STAT_LANDING_ANY = "No crash landings",
+	STAT_START = "{1}% up the ramp",
+	STAT_ANGLE = "{1}\u{00B0} slope",
+	STAT_WIDTH = "{1} studs wide",
+	STAT_LIP = "{1}\u{00B0} lip",
+	-- Workstream 4 (repairs): what each repair also fixes on the busted starter bike, an extra line
+	-- on its row until that repair is done (Config/StarterHandling FixKeys), and hidden gear (Logic/GearGate).
+	FIX_HANDLES = "Also fixes the sluggish steering",
+	FIX_FRAME = "Also stops it pulling sideways",
+	FIX_SPROCKET = "Also stops the chain slipping",
 	GEAR_HIDDEN = "???",
 	RAMP_NAME = "Mega Ramp Start",
 	RAMP_DESC = "Start higher, go faster",

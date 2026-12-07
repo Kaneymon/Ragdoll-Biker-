@@ -29,8 +29,8 @@ return {
 	-- catches again. Gap = seconds at least between slips.
 	ChainSlip = { fixedBy = { sprocket = 1 }, Rate = 0.35, Time = { 0.35, 0.7 }, Gap = 1.2, CrankSpin = 2.5 },
 
-	-- Shop text while a repair still has fixing to do (level below FixLevels); after that the card
-	-- shows the upgrade's own description (Config/BikeUpgrades descKey).
+	-- An extra line on the repair's row (under its own description) while it still has fixing to
+	-- do (level below FixLevels).
 	FixKeys = {
 		handles = "FIX_HANDLES",
 		frame = "FIX_FRAME",
