@@ -10,7 +10,6 @@ local Progression = require(Shared.Logic.Progression)
 local StarterHandling = require(Shared.Logic.StarterHandling)
 local Lanes = require(Shared.Logic.Lanes)
 local MapGeometry = require(Shared.Logic.MapGeometry)
-local Format = require(Shared.Util.Format)
 local Localize = require(Shared.Services.Localize)
 
 local UpgradeStats = {}
@@ -27,6 +26,11 @@ local function percent(share)
 	return tostring(math.floor(share * 100 + 0.5))
 end
 
+-- Up to 2 decimals, no trailing zeros: 1 -> "1", 1.20 -> "1.2", 35.6 -> "35.6".
+local function short(value)
+	return (string.format("%.2f", value):gsub("%.?0+$", ""))
+end
+
 -- A bike repair (Config/BikeUpgrades). levels = profile.bike.
 function UpgradeStats.bike(def, levels)
 	local level = levels[def.id] or 0
@@ -40,7 +44,7 @@ function UpgradeStats.bike(def, levels)
 		if value == math.huge then
 			return Localize.get(def.statMaxKey or def.statKey, "")
 		end
-		return Localize.get(def.statKey, Format.mult(value / Progression.statValue("bike", def, 0)))
+		return Localize.get(def.statKey, short(value / Progression.statValue("bike", def, 0)))
 	end)
 end
 
@@ -58,13 +62,13 @@ function UpgradeStats.lane(def, upgrades)
 		local after = table.clone(upgrades or {})
 		after[def.id] = at
 		local value = if def.id == "steepness" then Lanes.angle(after) else Lanes.width(after)
-		return Localize.get(def.statKey, Format.mult(value))
+		return Localize.get(def.statKey, short(value))
 	end)
 end
 
 -- A launcher (Config/Lanes): bought once, so just its angle off the lip.
 function UpgradeStats.launcher(def)
-	return { def.statKey, { Format.mult(def.endAngle) } }
+	return { def.statKey, { short(def.endAngle) } }
 end
 
 return UpgradeStats

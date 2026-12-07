@@ -7,18 +7,19 @@
 --   parts  = bike part names to show
 --   shapes = { shape = "Wedge" / "Block" / "Ball" / "Cylinder", size, at (CFrame), color } for a
 --            built picture (WedgePart: the slope rises towards +Z)
---   view   = direction the camera looks from (model space), zoom = 1 fills the tile
+--   view   = direction the camera looks from (model space), zoom = 1 fits the model's bounding
+--            sphere in the tile (more = closer, for long thin pictures)
 local P = require(script.Parent.Palette)
 
-local RAMP_VIEW = Vector3.new(1, 0.45, 0.35).Unit -- from the side, a little above: the slope's profile
+local RAMP_VIEW = Vector3.new(1, 0.6, -0.55).Unit -- side, front and above: shows the slope
 
 return {
 	bike = {
 		wheels = { color = P.Sky, parts = { "FrontWheel" }, view = Vector3.new(1, 0.2, 0.15).Unit },
 		handles = { color = P.Grape, parts = { "BarsForks" }, view = Vector3.new(0.6, 0.5, -1).Unit },
 		frame = { color = P.Coral, parts = { "Frame" }, view = Vector3.new(1, 0.25, 0.1).Unit },
-		pedals = { color = P.Orange, parts = { "BarsForks", "FrontWheel" }, view = Vector3.new(1, 0.3, -0.2).Unit },
-		sprocket = { color = P.Sun, parts = { "Crank", "RearCog", "PedalLeft", "PedalRight" }, view = Vector3.new(1, 0.3, 0.2).Unit },
+		pedals = { color = P.Orange, parts = { "BarsForks", "FrontWheel" }, view = Vector3.new(1, 0.3, -0.45).Unit, zoom = 1.25 },
+		sprocket = { color = P.Sun, parts = { "Crank", "PedalLeft", "PedalRight", "RearCog", "RearWheel" }, view = Vector3.new(1, 0.25, 0.1).Unit, zoom = 1.15 },
 		seat = { color = P.Money, parts = { "Seat" }, view = Vector3.new(1, 0.6, 0.4).Unit },
 	},
 	ramp = {
@@ -32,7 +33,7 @@ return {
 			{ shape = "Wedge", size = Vector3.new(5, 13, 9), at = CFrame.new(0, 0, 0), color = P.Wood },
 		} },
 		-- wideness: a wide, low ramp
-		wideness = { color = P.Sky, view = Vector3.new(0.75, 0.55, 0.65).Unit, shapes = {
+		wideness = { color = P.Sky, view = Vector3.new(0.6, 0.65, -0.75).Unit, shapes = {
 			{ shape = "Wedge", size = Vector3.new(16, 5, 11), at = CFrame.new(0, 0, 0), color = P.Wood },
 		} },
 		-- launchers: a long low kicker, a short steep one
