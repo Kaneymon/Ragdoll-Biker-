@@ -16,12 +16,12 @@ return {
 	split = 1.6,
 	-- Lane barriers are the ramp barrier mesh stretched this much along the lane (fewer parts).
 	barrierStretch = 2,
-	-- Levelled upgrades, priced like the bike parts: cost = baseCost * growth ^ level.
+	-- Levelled upgrades, 5 levels each like every upgrade: cost = baseCost * growth ^ level.
 	-- steepness: the lane's angle is the standard angle + perLevel degrees per level.
 	-- wideness: the lane is `base` of fullWidth at level 0, + perLevel per level (1 = all of it).
 	upgrades = {
-		{ id = "steepness", nameKey = "LANE_STEEP", descKey = "LANE_STEEP_DESC", maxLevel = 9, perLevel = 2, baseCost = 2500, growth = 2.3 },
-		{ id = "wideness", nameKey = "LANE_WIDE", descKey = "LANE_WIDE_DESC", maxLevel = 8, base = 0.5, perLevel = 0.0625, baseCost = 500, growth = 2 },
+		{ id = "steepness", nameKey = "LANE_STEEP", descKey = "LANE_STEEP_DESC", maxLevel = 5, perLevel = 3.6, baseCost = 2500, growth = 5.3 },
+		{ id = "wideness", nameKey = "LANE_WIDE", descKey = "LANE_WIDE_DESC", maxLevel = 5, base = 0.5, perLevel = 0.1, baseCost = 500, growth = 3.36 },
 	},
 	-- Launchers replace the standard kicker at the bottom of the lane (bought once). Owning both
 	-- puts them side by side (in this order across the lane) and the rider steers into one.

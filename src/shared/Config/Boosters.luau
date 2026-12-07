@@ -4,10 +4,10 @@
 -- can't be bought (Logic/GearGate). Set about where the money earned nears its price.
 return {
 	upgradeCostScale = 0.25,
-	upgradeGrowth = 1.8,
-	thrustPerLevel = 0.1,
-	fuelPerLevel = 0.08,
-	maxLevel = 10,
+	upgradeGrowth = 3.75,
+	thrustPerLevel = 0.2,
+	fuelPerLevel = 0.16,
+	maxLevel = 5, -- like every upgrade (saves above it are capped, Logic/Progression.capLevels)
 	list = {
 		{ id = "desk_fan", nameKey = "BOOST_FAN", level = 4, price = 1000, thrust = 45, fuel = 2, color = Color3.fromRGB(200, 220, 255) },
 		{ id = "propeller", nameKey = "BOOST_PROP", level = 9, price = 10000, thrust = 75, fuel = 2.5, color = Color3.fromRGB(255, 205, 60) },
