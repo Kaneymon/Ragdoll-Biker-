@@ -14,6 +14,7 @@ return {
 	Card = Color3.fromRGB(225, 235, 252),
 	Shade = Color3.fromRGB(255, 225, 225),
 	Disabled = Color3.fromRGB(170, 175, 190),
+	Ghost = Color3.fromRGB(150, 215, 255), -- other riders on their ramps (Controllers/GhostRiders)
 	Money = Color3.fromRGB(70, 195, 85),
 	Danger = Color3.fromRGB(235, 70, 70),
 	Bone = Color3.fromRGB(250, 248, 238),

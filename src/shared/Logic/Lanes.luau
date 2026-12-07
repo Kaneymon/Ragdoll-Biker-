@@ -1,11 +1,9 @@
--- Ramp lane maths (Config/Lanes): where each player's lane sits across the top of a map, how wide
--- and steep it is, and which kickers it ends in. Shared so the server (LaneService builds the lanes,
--- BikeService spawns riders on them, ShopService sells the upgrades) and the client (Upgrades
--- window) agree. Pure apart from reading Players.MaxPlayers (the number of slots).
+-- Ramp lane maths (Config/Lanes): how wide and steep a player's lane is and which kickers it ends
+-- in. Every lane sits on its map's centre line. Shared so the server (BikeService spawns riders on
+-- them, ShopService sells the upgrades) and the client (Controllers/OwnRamp builds your own lane,
+-- the Upgrades window) agree. Pure.
 -- `upgrades` everywhere = a profile's `lane` table ({ steepness, wideness, launchers = {id -> true} }),
 -- or nil for a lane with no upgrades.
-local Players = game:GetService("Players")
-
 local Config = script.Parent.Parent.Config
 local LaneConfig = require(Config.Lanes)
 local MegaRamp = require(Config.MegaRamp)
@@ -51,37 +49,9 @@ function Lanes.owns(upgrades, launcherId): boolean
 	return owned ~= nil and owned[launcherId] == true
 end
 
--- Layout ---------------------------------------------------------------------
--- One slot per player the server can hold.
-function Lanes.slots(): number
-	return math.max(1, Players.MaxPlayers)
-end
-
--- Width of one slot (the lane plus clearance either side) across the top of a map.
-function Lanes.slotWidth(slots: number): number
-	return math.min(LaneConfig.pitch, LaneConfig.bankWidth / slots)
-end
-
--- Half the width of all the slots side by side (slots nil = the most it can be on any server:
--- what baked map dressing keeps clear).
-function Lanes.bankHalf(slots: number?): number
-	if not slots then
-		return LaneConfig.bankWidth / 2
-	end
-	return slots * Lanes.slotWidth(slots) / 2
-end
-
--- Studs across from the map's centre line to a slot's centre. Slots are numbered from the middle
--- out: 1 = the middle, then one to the right, one to the left, and so on.
-function Lanes.offset(slot: number, slots: number): number
-	local r = math.clamp(slot, 1, slots) - 1
-	local units
-	if slots % 2 == 1 then
-		units = if r == 0 then 0 elseif r % 2 == 1 then (r + 1) / 2 else -r / 2
-	else
-		units = (r // 2 + 0.5) * (if r % 2 == 0 then 1 else -1)
-	end
-	return units * Lanes.slotWidth(slots)
+-- Half the width baked map dressing keeps clear round the centre line (Config/Lanes bankWidth).
+function Lanes.bankHalf(): number
+	return LaneConfig.bankWidth / 2
 end
 
 -- Lane shape -------------------------------------------------------------------
@@ -96,13 +66,10 @@ function Lanes.maxAngle(): number
 	return MegaRamp.standard.ramp.angle + def.perLevel * def.maxLevel
 end
 
--- Studs across the lane's riding surface: a share of its slot (the Wideness upgrade).
-function Lanes.width(slots: number, upgrades): number
-	local slot = Lanes.slotWidth(slots)
-	local room = slot - math.min(LaneConfig.spacing, math.max(LaneConfig.minSpacing, slot * 0.25))
+-- Studs across the lane's riding surface (the Wideness upgrade).
+function Lanes.width(upgrades): number
 	local def = Lanes.upgrade("wideness")
-	local share = math.min(1, def.base + def.perLevel * Lanes.level(upgrades, "wideness"))
-	return math.max(math.min(LaneConfig.minWidth, room), room * share)
+	return LaneConfig.fullWidth * math.min(1, def.base + def.perLevel * Lanes.level(upgrades, "wideness"))
 end
 
 -- The kickers at the bottom of a lane `width` wide: the launchers its owner has (side by side), or

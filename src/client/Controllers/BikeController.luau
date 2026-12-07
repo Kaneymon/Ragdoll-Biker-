@@ -401,7 +401,9 @@ function BikeController.attach(bike: Model, isCurrent: () -> boolean): boolean
 			RearSpin = frameRoot:WaitForChild("RearSpin"),
 			Crank = frameRoot:WaitForChild("Crank"),
 		},
-		hold = chassis.CFrame,
+		-- where the server placed the bike (BikeService sets Start), so a bike that dropped before
+		-- this ran is pulled back up to its spot on the player's own ramp
+		hold = bike:GetAttribute("Start") or chassis.CFrame,
 		heading = flat(chassis.CFrame.LookVector),
 		normal = chassis.CFrame.UpVector,
 		groundPart = nil,
@@ -423,10 +425,31 @@ function BikeController.attach(bike: Model, isCurrent: () -> boolean): boolean
 		-- tutorial lends a repaired bike, Logic/TutorialRules)
 		handling = StarterHandling.new(TutorialRules.bikeLevels(State.profile, State.location())),
 	}
-	ride.align.CFrame = chassis.CFrame.Rotation
+	ride.align.CFrame = ride.hold.Rotation
 	ride.align.Enabled = true
 	State.setPhase("Ready")
 	return true
+end
+
+-- Put the bike back at a start spot, stopped and waiting (Ready). The ramp guard
+-- (Controllers/RampGuard) uses it when a rider rides back up past their start.
+function BikeController.resetTo(cframe: CFrame)
+	if not ride then
+		return
+	end
+	local chassis = ride.chassis
+	chassis.CFrame = cframe
+	chassis.AssemblyLinearVelocity = Vector3.zero
+	chassis.AssemblyAngularVelocity = Vector3.zero
+	ride.hold = cframe
+	ride.heading = flat(cframe.LookVector)
+	ride.normal = cframe.UpVector
+	ride.speed = 0
+	ride.charge, ride.popQueued, ride.hop = nil, false, nil
+	ride.bounce, ride.bounceSpeed = 0, 0
+	ride.lastPosition = nil
+	ride.align.CFrame = cframe.Rotation
+	State.setPhase("Ready")
 end
 
 -- Keep the bike waiting at its start (Ready) even when the stick is pushed: the tutorial holds it

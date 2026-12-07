@@ -31,6 +31,10 @@ start(Controllers.AbilityController, "start") -- workstream 3: ability slots (an
 start(Controllers.SpeedCap, "start") -- impact feel: speed soft cap on gravity
 start(Controllers.ImpactRecorder, "start") -- workstream 2: records the hardest hit for the payout replay
 start(Controllers.Tutorial, "start") -- the new-player tutorial's steps
+-- private ramps: your own lane, putting you back if you climb it, other riders as ghosts
+start(Controllers.OwnRamp, "start")
+start(Controllers.RampGuard, "start")
+start(Controllers.GhostRiders, "start")
 start(Client.Feedback.Feedback, "start")
 
 local windows = {

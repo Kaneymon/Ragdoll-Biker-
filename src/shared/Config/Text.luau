@@ -310,6 +310,7 @@ local Text = {
 	NOTE_BOUGHT = "You got it!",
 	NOTE_NEED_LEVEL = "Reach level {1} first!",
 	NOTE_MAX = "It is already the best!",
+	NOTE_RAMP_GUARD = "No climbing! Buy Start Height to start higher.",
 	NOTE_SOON = "Coming soon!",
 	NOTE_TEST_FREE = "Free in test mode!",
 	NOTE_PAYOUT_DOUBLED = "Payout doubled!",

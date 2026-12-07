@@ -1,8 +1,8 @@
 -- Builds a map from its Config/Maps entry: the hill the mega ramp lanes stand on, the flat shelf
 -- for their kickers, landing slope, fences, props, and a sealed force-field box around it all. Big
--- shapes are tiled (parts max out at 2048 studs). The lanes themselves (one per player, from the
--- standard ramp in Config/MegaRamp) are built while the game runs by Services/LaneService
--- (World/LaneBuilder), so a baked map has a bare hill until players join.
+-- shapes are tiled (parts max out at 2048 studs). The lanes themselves (each player's own copy of
+-- the standard ramp in Config/MegaRamp, on the centre line) are built on each player's client
+-- (Controllers/OwnRamp with Shared/World/LaneBuilder), so a baked map only has the bare hill.
 -- Maps with a `terrain` entry get Roblox terrain ground (World/TerrainBuilder) instead of the
 -- part hill, ground and landing slope, and their props are dropped onto it. Maps with a `surround`
 -- entry keep the part runway and get rolling terrain round it. Maps with a `dress` entry are then
@@ -486,7 +486,7 @@ local function placeProps(def, g, model)
 			prop.Parent = folder
 		end
 	end
-	-- trees on the hill beside the mega ramp lanes (between the outermost lane and the force field)
+	-- trees on the hill beside the mega ramp lanes (outside the old lane bank, up to the force field)
 	local inner = g.bankHalf + 6
 	local outer = math.max(inner, def.landing.width / 2 - 4)
 	for i, key in def.hillTrees or {} do
@@ -505,7 +505,7 @@ end
 MapBuilder.PARK_LENGTH = PARK_LENGTH
 
 -- def = a Config/Maps entry, or a copy of one with its own id and origin (an event arena built
--- somewhere else; give it lanes with LaneService.addMap). options.skipTerrain = the terrain is
+-- somewhere else; clients build their lanes on it). options.skipTerrain = the terrain is
 -- already laid (Studio tools lay big maps in batches).
 function MapBuilder.build(def, parent, options)
 	local g = MapGeometry.get(def)

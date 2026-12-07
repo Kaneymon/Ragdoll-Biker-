@@ -53,6 +53,17 @@ function EventRules.mapFor(profile, location)
 	return Progression.map(profile.maps.selected) or Progression.map(Maps.default)
 end
 
+-- The ramp a player at `location` rides: the map def, their lane upgrades (profile.lane; nil = a
+-- plain lane) and their start height. At the event everyone gets a plain lane at the fair height on
+-- the arena. Used by the server for spawns (Services/LocationService) and by the client for its own
+-- lane (Controllers/OwnRamp) and the teleport-back guard (Controllers/RampGuard).
+function EventRules.ride(profile, location)
+	if location == Location.EVENT then
+		return EventRules.arena(), nil, Event.fair.rampLevel
+	end
+	return EventRules.mapFor(profile, location), profile.lane, profile.rampLevel
+end
+
 -- Which map's sky and lighting (Config/MapLighting) a player at `location` sees.
 function EventRules.lightingId(profile, location)
 	if location == Location.EVENT then
@@ -64,7 +75,7 @@ end
 -- Fair stats -------------------------------------------------------------------------------------
 -- A stand-in profile with every bike repair at the fair level, every biker item worn at the fair
 -- item level and no passes or power-ups; everything else (and anything other workstreams add)
--- comes from the real profile. (Ramp lanes on the arena are plain for everyone: LaneService.)
+-- comes from the real profile. (Ramp lanes on the arena are plain for everyone: EventRules.ride.)
 function EventRules.fairProfile(profile)
 	local fair = table.clone(profile)
 	local levels = {}

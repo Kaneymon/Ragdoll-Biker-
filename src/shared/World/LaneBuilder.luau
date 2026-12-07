@@ -1,11 +1,12 @@
 -- One player's mega ramp lane on one map (Logic/MapGeometry.lane, Config/Lanes): a copy of the
--- standard mega ramp (Config/MegaRamp) in its owner's slot, shaped by their upgrades: a start deck,
+-- standard mega ramp (Config/MegaRamp) on the map's centre line, shaped by their upgrades: a start deck,
 -- the ramp at their Steepness and Wideness, a runout and their kickers (the standard kicker, or
 -- their launchers side by side), with barriers down both sides and metal walls round the kickers.
 -- Chipboard supports box in the space under it down to the ground: steeper lanes stand above the
 -- map's hill (which follows the standard angle), and on terrain maps the terrain sits a little
--- below every lane. Built while the game runs by Services/LaneService (never baked into the place).
--- No yields: a lane is built in one go, so it never shows half-built.
+-- below every lane. Built on its owner's client only (Controllers/OwnRamp), never on the server or
+-- baked into the place, so nobody else sees it. No yields: a lane is built in one go, so it never
+-- shows half-built.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
@@ -82,14 +83,14 @@ local function supports(def, g, lane, model)
 	end
 end
 
--- The lane as a Model named Lane_<slot> (not parented). def = the map's Config/Maps entry, g = its
--- MapGeometry.get, lane = MapGeometry.lane(g, slot, slots, upgrades).
+-- The lane as a Model named Lane (not parented). def = the map's Config/Maps entry, g = its
+-- MapGeometry.get, lane = MapGeometry.lane(g, upgrades).
 function LaneBuilder.build(def, g, lane)
 	local spec = MegaRamp.standard
 	local thickness = spec.ramp.thickness
 	local stretch = LaneConfig.barrierStretch
 	local model = Instance.new("Model")
-	model.Name = "Lane_" .. lane.slot
+	model.Name = "Lane"
 	RampKit.deck(model, "StartDeck", lane.top - Vector3.zAxis * spec.startDeck, Vector3.zAxis, Vector3.yAxis, spec.startDeck, lane.width, thickness, stretch)
 	RampKit.deck(model, "Ramp", lane.top, lane.down, lane.normal, g.rampLength, lane.width, thickness, stretch)
 	RampKit.deck(model, "Runout", lane.bottom, Vector3.zAxis, Vector3.yAxis, spec.runout, lane.width, thickness, stretch)
@@ -98,7 +99,6 @@ function LaneBuilder.build(def, g, lane)
 		RampKit.kicker(folder, kicker.start, Vector3.zAxis, kicker.width, kicker.radius, kicker.endAngle, kicker.segments, KICKER_DEPTH)
 	end
 	supports(def, g, lane, model)
-	model:SetAttribute("Slot", lane.slot)
 	return model
 end
 

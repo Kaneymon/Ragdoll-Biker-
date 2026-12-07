@@ -27,7 +27,6 @@ local DataService = require(script.Parent.DataService)
 local ShopService = require(script.Parent.ShopService)
 local LocationService = require(script.Parent.LocationService)
 local RunTracker = require(script.Parent.RunTracker)
-local LaneService = require(script.Parent.LaneService)
 local World = script.Parent.Parent.World
 local MapBuilder = require(World.MapBuilder)
 local FountainBuilder = require(World.FountainBuilder)
@@ -290,7 +289,6 @@ local function buildWorld()
 	if not world:FindFirstChild(arena.id) then
 		MapBuilder.build(arena, world)
 	end
-	LaneService.addMap(arena, true) -- everyone gets a plain lane there (fair)
 	arenaReady = true
 end
 

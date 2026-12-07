@@ -1,12 +1,17 @@
 -- Puts each fresh character on a bike at their start (lobby or ramp, Logic/Location), and
 -- takes them off it at bail. Also keeps riders from bumping into each other on the ramps: bikes
--- and bodies are in the Riders collision group until they're past their map's kicker, then in
--- the Slope group, where everyone collides (WorldService sets the groups up).
+-- and bodies are in the Riders collision group until they're past their lane's kicker, then in
+-- the Slope group, where everyone collides (WorldService sets the groups up). Clients draw riders
+-- in the Riders group as ghosts (Controllers/GhostRiders).
+-- Each rider's ramp lane exists only on their own client (Controllers/OwnRamp), so their bike and
+-- body must always be simulated there: the chassis is theirs while riding, and at a bail every loose
+-- part of the body and the wreck is handed to them too (nobody else's client can see that ramp).
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
+local Ramp = require(Shared.Config.Ramp)
 local Progression = require(Shared.Logic.Progression)
 local Location = require(Shared.Logic.Location)
 local EventRules = require(Shared.Logic.EventRules)
@@ -19,7 +24,6 @@ local TutorialRules = require(Shared.Logic.TutorialRules)
 local DataService = require(script.Parent.DataService)
 local WorldService = require(script.Parent.WorldService)
 local LocationService = require(script.Parent.LocationService)
-local LaneService = require(script.Parent.LaneService)
 local GearService = require(script.Parent.GearService)
 local BikeBuilder = require(script.Parent.Parent.World.BikeBuilder)
 
@@ -56,16 +60,6 @@ local function setGroup(player, group)
 			end
 		end
 	end
-end
-
--- Riders start on their own ramp lane (LaneService), built for their current upgrades first (at
--- the daily event, their plain lane on the arena).
-local function spawnSlot(player, profile)
-	local location = Location.of(player)
-	if location == Location.RAMP or location == Location.EVENT then
-		LaneService.ensure(player, EventRules.mapFor(profile, location).id)
-	end
-	return LaneService.slot(player)
 end
 
 local function gearFor(profile, rules, location)
@@ -109,13 +103,14 @@ local function mount(player, character)
 	BikeService.remove(player)
 	local bike = BikeBuilder.build(gearFor(profile, rules, location))
 	bike.Name = "Bike_" .. player.UserId
-	local start = LocationService.rideStart(player, profile, spawnSlot(player, profile))
+	local start = LocationService.rideStart(player, profile)
 	-- StreamingEnabled: load the ground round the start before the rider is put there
 	pcall(player.RequestStreamAroundAsync, player, start.Position, STREAM_TIMEOUT)
 	if not character.Parent or player.Character ~= character then
 		return
 	end
 	bike:PivotTo(start)
+	bike:SetAttribute("Start", start) -- the client holds the bike here until the ride starts (BikeController)
 	-- the owner always has their whole bike (BikeController waits for its parts)
 	bike.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
 	bike:AddPersistentPlayer(player)
@@ -159,6 +154,21 @@ local function mount(player, character)
 	chassis:SetNetworkOwner(player)
 end
 
+-- Every loose part of the body and the wrecked bike is simulated by its rider's client: their lane
+-- only exists there, so any other client (or the server) would drop it through the ramp.
+local function keepOwned(player, holders)
+	for _, holder in holders do
+		for _, part in holder:GetDescendants() do
+			if part:IsA("BasePart") and not part.Anchored then
+				local ok, can = pcall(part.CanSetNetworkOwnership, part)
+				if ok and can then
+					pcall(part.SetNetworkOwner, part, player)
+				end
+			end
+		end
+	end
+end
+
 -- Rider leaves the bike: ragdoll on the server too so everyone sees it.
 function BikeService.detach(player)
 	local character = player.Character
@@ -176,10 +186,22 @@ function BikeService.detach(player)
 		local profile = DataService.get(player)
 		Ragdoll.enable(character, Ragdoll.surface(EventRules.stats(profile, os.time(), Location.of(player))))
 	end
+	keepOwned(player, { character, bike })
 end
 
--- Ramp riders past their map's kicker line (the furthest lip of any lane's kicker) are "on the
--- slope" and collide with each other (event riders likewise on the arena).
+-- A rider still on their bike well above their start (they rode back up their ramp and their client
+-- didn't put them back, Controllers/RampGuard): start them again.
+local function tooHigh(player, def, lane, rampLevel)
+	local bike = bikes[player]
+	local chassis = bike and bike.PrimaryPart
+	if not chassis or chassis.Position.Z > lane.kickStart.Z then
+		return false
+	end
+	return MapGeometry.upTheRamp(lane, chassis.Position) > MapGeometry.startDistance(def, rampLevel) + Ramp.serverGuardDistance
+end
+
+-- Ramp riders past their lane's kicker line are "on the slope" and collide with each other (event
+-- riders likewise on the arena).
 local function watchZones()
 	while true do
 		task.wait(ZONE_CHECK)
@@ -189,8 +211,12 @@ local function watchZones()
 			local location = Location.of(player)
 			local profile = core and (location == Location.RAMP or location == Location.EVENT) and DataService.get(player)
 			if profile then
-				local lipZ = MapGeometry.get(EventRules.mapFor(profile, location)).lipZ
-				setGroup(player, if core.Position.Z > lipZ then WorldService.SLOPE_GROUP else WorldService.RIDERS_GROUP)
+				local def, upgrades, rampLevel = EventRules.ride(profile, location)
+				local lane = MapGeometry.lane(MapGeometry.get(def), upgrades)
+				setGroup(player, if core.Position.Z > lane.lipZ then WorldService.SLOPE_GROUP else WorldService.RIDERS_GROUP)
+				if tooHigh(player, def, lane, rampLevel) then
+					player:LoadCharacter()
+				end
 			end
 		end
 	end

@@ -46,19 +46,19 @@ local function lobbySpawn()
 	return CFrame.lookAt(at, at + Vector3.zAxis)
 end
 
--- Where a rider's bike starts: up their own ramp lane (slot = their lane slot, LaneService), up
--- their lane on the event arena (everyone at the same fair height on a plain lane, Config/Event),
--- at the top of the tutorial hill (Config/Tutorial), or round the middle of the lobby.
-function LocationService.rideStart(player, profile, slot)
+-- Where a rider's bike starts: up their own ramp lane on the map's centre line (their client builds
+-- it, Controllers/OwnRamp), up a plain lane on the event arena (everyone at the same fair height,
+-- Logic/EventRules.ride), at the top of the tutorial hill (Config/Tutorial), or round the middle of
+-- the lobby.
+function LocationService.rideStart(player, profile)
 	local location = Location.of(player)
 	if location == Location.LOBBY then
 		return lobbySpawn()
-	elseif location == Location.EVENT then
-		return WorldService.spawnCFrame(EventRules.arena(), Event.fair.rampLevel, slot)
 	elseif location == Location.TUTORIAL then
 		return TutorialRules.spawnCFrame(Bike.Hover, rng:NextNumber(-1, 1))
 	end
-	return WorldService.spawnCFrame(profile.maps.selected, profile.rampLevel, slot, profile.lane)
+	local def, upgrades, rampLevel = EventRules.ride(profile, location)
+	return WorldService.spawnCFrame(def, rampLevel, upgrades)
 end
 
 local function onTravel(player, location)

@@ -7,4 +7,9 @@ return {
 	topFraction = 0.99, -- max level starts almost at the top
 	baseCost = 120,
 	growth = 1.45,
+	-- Riding back up your ramp: more than guardDistance studs (along the slope) above your start
+	-- puts you back at your start (Controllers/RampGuard). The server respawns anyone more than
+	-- serverGuardDistance above it (Services/BikeService), in case a client skips the check.
+	guardDistance = 15,
+	serverGuardDistance = 60,
 }

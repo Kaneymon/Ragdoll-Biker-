@@ -176,7 +176,8 @@ local purchases = {
 		end)
 	end,
 
-	-- Ramp lane upgrades (workstream 5, Config/Lanes): LaneService rebuilds the lane on LoadoutChanged.
+	-- Ramp lane upgrades (workstream 5, Config/Lanes): the owner's client rebuilds its lane from the
+	-- new profile (Controllers/OwnRamp) and LoadoutChanged respawns them on it.
 	lane = function(profile, id)
 		local def = id and Lanes.upgrade(id)
 		if not def then
