@@ -62,13 +62,18 @@ return {
 	Rest = { Speed = 4, Time = 1.2, MaxTime = 30, FallBelowMap = 150 },
 	-- Ragdoll body surface (Baby Oil lowers the friction, Arm Bands raise the bounce).
 	RagdollPhysics = { Density = 0.9, Friction = 1.2, Elasticity = 0.15, FrictionWeight = 5, ElasticityWeight = 1 },
-	-- Upgradable stats and their starting values (see BikeUpgrades.luau).
+	-- Bike stats and their starting values (see BikeUpgrades.luau).
+	-- steerSpeed (Handlebars), spinSpeed (Frame), jumpHeight (Suspension), cycleSpeed (Chain) and
+	-- landLimit (Seat) are upgraded; trickSpeed, trickBonus and bailForce are fixed (Robux
+	-- power-ups still multiply them, Logic/Progression).
 	Base = {
+		steerSpeed = 1,
 		trickSpeed = 1,
 		spinSpeed = 1,
 		jumpHeight = 35,
 		cycleSpeed = 70,
 		trickBonus = 0,
 		bailForce = 30,
+		landLimit = 90,
 	},
 }

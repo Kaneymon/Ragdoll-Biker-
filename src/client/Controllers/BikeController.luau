@@ -103,7 +103,9 @@ local function land(hit)
 	local scale = State.timeScale
 	local before = ride.airVel or velocity
 	local impact = math.max(-velocity:Dot(n), -before:Dot(n), -before.Y * Bike.LandBounce.fall, 0) / scale
-	if upright and straight and not State.run.trickBusy then
+	-- a landing harder than the Seat takes is a crash (on the maps; Config/BikeUpgrades seat)
+	local tooHard = State.rules().hardLandings == true and impact > State.stats.landLimit
+	if upright and straight and not State.run.trickBusy and not tooHard then
 		ride.heading = flat(look)
 		ride.speed = SpeedCurve.toVirtual(math.max(0, velocity:Dot(look.Unit)) / scale)
 		ride.align.CFrame = CFrame.lookAt(Vector3.zero, look.Unit, n)
@@ -124,6 +126,9 @@ local function land(hit)
 		State.setPhase("Riding")
 		State.Landed:Fire(impact, hit.Instance, hit.Material)
 	else
+		if tooHard and upright and straight then
+			State.Notify:Fire("NOTE_HARD_LANDING")
+		end
 		State.RequestBail:Fire("crash")
 	end
 end
@@ -278,7 +283,8 @@ local function stepGround(dt)
 	local move = Input.move()
 	local falloff = Bike.TurnFalloff / (Bike.TurnFalloff + ride.speed)
 	-- the busted starter bike: sluggish steering, wobble and pull (Logic/StarterHandling)
-	local turn = StarterHandling.steer(ride.handling, -move.X * Bike.TurnRate * falloff, falloff, ride.speed, dt)
+	-- (the Handlebars' steerSpeed turns it faster)
+	local turn = StarterHandling.steer(ride.handling, -move.X * Bike.TurnRate * State.stats.steerSpeed * falloff, falloff, ride.speed, dt)
 	ride.heading = CFrame.fromAxisAngle(UP, turn * dt) * ride.heading
 	local forward = (ride.heading - n * ride.heading:Dot(n)).Unit
 	if checkBlocked(forward, dt) then

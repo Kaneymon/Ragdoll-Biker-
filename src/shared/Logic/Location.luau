@@ -15,16 +15,17 @@ local Location = {
 -- (and stopping for a while bails you), gear = boosters and exploders work, payout = the run is
 -- paid (else stopping after a crash sends you back to the lobby's middle), bump = riders collide
 -- with each other from the start (on the ramps they only do once they're past their kicker, see
--- BikeService), tutorial = the tutorial hill (its run pays the fixed tutorial cash, once)
+-- BikeService), tutorial = the tutorial hill (its run pays the fixed tutorial cash, once),
+-- hardLandings = landing harder than the Seat takes is a crash (Config/BikeUpgrades seat)
 local RULES = {
 	Lobby = { tricks = true, hop = true, bail = false, gear = false, payout = false, bump = true },
-	Ramp = { tricks = true, hop = false, bail = true, gear = true, payout = true, bump = false },
+	Ramp = { tricks = true, hop = false, bail = true, gear = true, payout = true, bump = false, hardLandings = true },
 	-- Workstream 7 (daily event): like a ramp, but no boosters or bombs (fair play), and the payout
 	-- is a score only (scoreOnly: never paid, Services/RunTracker and Services/EventService)
-	Event = { tricks = true, hop = false, bail = true, gear = false, payout = true, bump = false, scoreOnly = true },
+	Event = { tricks = true, hop = false, bail = true, gear = false, payout = true, bump = false, scoreOnly = true, hardLandings = true },
 	-- The tutorial: like a ramp without boosters or bombs; the payout is the fixed tutorial cash
 	-- (Config/Tutorial, Services/RunTracker)
-	Tutorial = { tricks = true, hop = false, bail = true, gear = false, payout = true, bump = false, tutorial = true },
+	Tutorial = { tricks = true, hop = false, bail = true, gear = false, payout = true, bump = false, tutorial = true, hardLandings = true },
 }
 
 function Location.of(player)

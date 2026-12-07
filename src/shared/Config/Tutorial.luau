@@ -14,7 +14,7 @@ return {
 	cash = 250, -- the fixed payout for the tutorial run (paid once; enough for a couple of repairs)
 	-- Every bike repair counts as this level while riding the tutorial (Logic/TutorialRules): the
 	-- bike handles cleanly (Config/StarterHandling FixLevels) and spins fast enough for an easy 360.
-	bikeLevel = 10,
+	bikeLevel = 5,
 	restartDelay = 1.6, -- after a missed spin or a crash, before they're back at the top
 	upgradeTab = "bike", -- the Upgrades window tab the "pick an upgrade" step opens on
 	mapsTab = "maps",

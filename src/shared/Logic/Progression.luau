@@ -11,6 +11,7 @@ local Maps = require(Config.Maps)
 local Store = require(Config.Store)
 local Cosmetics = require(Config.Cosmetics)
 local ServerBuffs = require(script.Parent.ServerBuffs)
+local Lanes = require(script.Parent.Lanes)
 
 local Progression = {}
 
@@ -46,7 +47,12 @@ function Progression.upgradeCost(def, level)
 	return math.floor(def.baseCost * def.growth ^ level)
 end
 
+-- A part's stat at a level: its listed value (def.values, from level 0) or base + perLevel x level.
 function Progression.statValue(set, def, level)
+	level = math.clamp(level, 0, def.maxLevel)
+	if def.values then
+		return def.values[level + 1]
+	end
 	return SETS[set].base[def.stat] + def.perLevel * level
 end
 
@@ -184,7 +190,9 @@ function Progression.stats(profile, now)
 			stats[stat] = value
 		end
 		for _, def in info.list do
-			stats[def.stat] = Progression.statValue(set, def, profile[set][def.id] or 0)
+			if def.stat then -- (the Wheels have none: they only fix wobble, Logic/StarterHandling)
+				stats[def.stat] = Progression.statValue(set, def, profile[set][def.id] or 0)
+			end
 		end
 	end
 	for stat, value in BikerItems.Base do
@@ -205,6 +213,34 @@ function Progression.stats(profile, now)
 	stats.freeShopping = effects.freeShopping == true
 	stats.gravity = Progression.gravity(profile, effects)
 	return stats
+end
+
+-- Level caps ---------------------------------------------------------------
+-- Brings every level in a loaded save down to its upgrade's maxLevel (caps were lowered to 5:
+-- bike repairs, and whatever else Config caps): bike repairs, start height, ramp lane upgrades,
+-- boosters and exploders. Changes the profile in place; returns true when anything changed.
+function Progression.capLevels(profile): boolean
+	local changed = false
+	local function cap(holder, key, maxLevel)
+		local level = holder[key]
+		if type(level) == "number" and level > maxLevel then
+			holder[key] = maxLevel
+			changed = true
+		end
+	end
+	for _, def in BikeUpgrades do
+		cap(profile.bike, def.id, def.maxLevel)
+	end
+	cap(profile, "rampLevel", Ramp.maxLevel)
+	for _, def in Lanes.upgrades() do
+		cap(profile.lane, def.id, def.maxLevel)
+	end
+	for kind, gear in GEAR do
+		for id in profile[kind].owned do
+			cap(profile[kind].owned, id, gear.maxLevel)
+		end
+	end
+	return changed
 end
 
 -- Ramp ---------------------------------------------------------------------
