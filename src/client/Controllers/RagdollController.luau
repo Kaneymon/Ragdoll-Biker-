@@ -293,11 +293,6 @@ function RagdollController.start()
 			active = nil
 		end
 	end)
-	Input.Began:Connect(function(name)
-		if name == "Bail" and State.isRiding() and State.rules().bail then
-			RagdollController.bail("player")
-		end
-	end)
 end
 
 return RagdollController

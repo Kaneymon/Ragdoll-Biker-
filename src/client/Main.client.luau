@@ -27,6 +27,7 @@ end
 for _, name in { "Input", "BikeController", "TrickController", "RagdollController", "DamageDetector", "WreckDetector", "GearController", "HazardController", "CameraController", "RobuxEffects", "SlowMo", "MapAmbience", "SpaceHazards", "BoosterSpin", "CapeFlutter" } do -- CapeFlutter: workstream 6
 	start(Controllers[name], "start")
 end
+start(Controllers.BailButton, "start") -- Space / A: bail, and with an exploder the bomb button
 start(Controllers.AbilityController, "start") -- workstream 3: ability slots (and the wheelie)
 start(Controllers.SpeedCap, "start") -- impact feel: speed soft cap on gravity
 start(Controllers.ImpactRecorder, "start") -- workstream 2: records the hardest hit for the payout replay

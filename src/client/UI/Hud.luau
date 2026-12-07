@@ -21,6 +21,7 @@ local State = require(script.Parent.Parent.State)
 local Input = require(script.Parent.Parent.Controllers.Input)
 local BikeController = require(script.Parent.Parent.Controllers.BikeController)
 local GearController = require(script.Parent.Parent.Controllers.GearController)
+local BailButton = require(script.Parent.Parent.Controllers.BailButton)
 local RagdollController = require(script.Parent.Parent.Controllers.RagdollController)
 local Session = require(script.Parent.Parent.Controllers.Session)
 local Location = require(Shared.Logic.Location)
@@ -262,9 +263,11 @@ local function onNotify(key, ...)
 	end)
 end
 
+-- "PRESS SPACE TO BAIL!", or "... TO BOOM!" when the bail would be a blast (Controllers/BailButton).
 local function bailPromptKey()
 	local device = Input.device()
-	return if device == "touch" then "HUD_BAIL_TOUCH" elseif device == "console" then "HUD_BAIL_PAD" else "HUD_BAIL"
+	local base = if BailButton.booms() then "HUD_BOOM_PROMPT" else "HUD_BAIL"
+	return if device == "touch" then base .. "_TOUCH" elseif device == "console" then base .. "_PAD" else base
 end
 
 local function nearGround(chassis)

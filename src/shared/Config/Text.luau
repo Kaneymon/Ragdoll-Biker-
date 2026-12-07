@@ -49,6 +49,9 @@ local Text = {
 	HUD_BAIL = "PRESS SPACE TO BAIL!",
 	HUD_BAIL_TOUCH = "TAP BAIL TO BAIL!",
 	HUD_BAIL_PAD = "PRESS A TO BAIL!",
+	HUD_BOOM_PROMPT = "PRESS SPACE TO BOOM!",
+	HUD_BOOM_PROMPT_TOUCH = "TAP BOOM TO BOOM!",
+	HUD_BOOM_PROMPT_PAD = "PRESS A TO BOOM!",
 	HUD_START = "Press W to ride!",
 	HUD_START_TOUCH = "Push the stick up to ride!",
 	HUD_LEVEL = "Lvl {1}",
@@ -291,9 +294,10 @@ local Text = {
 
 	-- Controls
 	ACT_HOP = "Hop",
-	ACT_BAIL = "Bail",
+	ACT_BAIL = "Bail / Boom",
+	ACT_BAIL_SHORT = "Bail",
+	ACT_BOOM = "Boom",
 	ACT_BOOST = "Boost",
-	ACT_EXPLODE = "Explode",
 	ACT_TAILWHIP = "Tailwhip",
 	ACT_BARSPIN = "Barspin",
 	ACT_SUPERMAN = "Superman",
