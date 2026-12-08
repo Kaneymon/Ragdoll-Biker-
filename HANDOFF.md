@@ -66,6 +66,9 @@ The server keeps its own run per life in `RunTracker`: `Riding -> Ragdoll -> Pay
    bail boosted by a blast, and each press after that (ragdolled) sets off another bomb (`Controllers/BailButton`).
    Stopping for `Bike.AutoBailIdle` seconds on the ramps bails you automatically. Crashing (bad landing angle or
    sideslip) also bails, and so does landing harder than the Seat repair takes (`landLimit`; never at Seat 5).
+   Landing tail first (spun round in the air, within `Bike.SideslipAngle` of straight back) is not a crash: the
+   bike rides away backwards until the next landing, with the controls and camera following the way it moves
+   (`BikeController.reversed()`).
 5. **Ragdoll.** The body is limp and steerable a little (Helmet = air control, Kneepads = slide). Hits, sliding and
    blasts hurt bones. Grabs can still be posed for 25% of their score.
    **[stack]** Big crashes add drama (`Config/ImpactFx`; concussion and slow-mo unlock at player level 8):
@@ -76,6 +79,8 @@ The server keeps its own run per life in `RunTracker`: `Riding -> Ragdoll -> Pay
      if that ends in a hard hit, time slows to 0.25x until the hit and 3 s after (never over 6 s).
    - **Concussion:** a dead stop on the head within 5% of your hardest hit ever: bright, black-and-white, swaying
      view with blur and a ringing tone (full 5 s, fades over 7 s). **x3 earnings** for the run, once per run.
+   - **Limb hit flash:** a hit (not sliding contact) flashes that limb red: in over 0.1 s, held 0.1 s, out over
+     0.1 s (real time), darker red the more that limb is hurt (`ImpactFx.BodyTint`, `Feedback/BodyTint`).
    - **Limb pops:** a hit within 10% of your top speed has a 2.5% chance (server roll) to pop that arm or leg off.
      **x1.5 earnings per limb.** A popped limb stops taking damage.
 6. **Payout.** When the body rests (or after `Bike.Rest.MaxTime`), the server builds the payout sheet. CASH OUT adds
@@ -193,7 +198,8 @@ Logic: `Logic/Progression` (the server and the menus use the same maths, so pric
   launchers (`Config/Lanes`, `UI/RampLaneCards`).
 - **Bike repairs** (cost `baseCost × growth^level`, `Config/BikeUpgrades`): Wheels (less wobble), Handlebars
   (`handles`: faster steering, less steering wobble), Frame (faster flips), Suspension (`pedals`: higher jumps),
-  Chain (`sprocket`: faster pedalling), Seat (softer landings: `landLimit`, from 90 up to never crashing at 5). The
+  Chain (`sprocket`: faster pedalling), Seat (softer landings: `landLimit`, from 260 up to never crashing at 5; a clean landing on Hill and Park measures
+  about 145 from the lowest start and about 450 from the top). The
   starter bike's faults (`Config/StarterHandling`) fade as the matching repairs level up.
 - **Biker upgrades** (to level 50): Helmet (air control while ragdolled), Kneepads (slide), Body Armour (bounce),
   Boots (bones per hit). Level ~20 Helmet / Kneepads feels like the original ragdoll control.
@@ -898,7 +904,8 @@ As of 2026-12-01. Move items to §2 when they ship.
 - The gold MAPS plate (`assets/ui/v3/menu_gold.png`) and map icon (`icon_map.png`) aren't uploaded yet: the MAPS
   plate shows blue with no icon until their ids go in `Config/UiAssets` (`V3.menu.gold`, `V3.icons.map`).
   `tools/make_map_art.py` redraws them.
-- Hard landings (Seat `landLimit` values) need tuning in real rides; ghosts haven't been checked with two players.
+- Hard landings: Seat `landLimit` values are set from measured clean landings but not from long play; ghosts haven't
+  been checked with two players.
 
 **In progress**
 - Busted starter BMX: modelled and textured in Blender (`bmx_bike/starter/`); still to upload, add to
@@ -922,3 +929,4 @@ As of 2026-12-01. Move items to §2 when they ship.
 | 2026-12-01 | First version: design, features, style, pitfalls, workflow, API, assets, backlog | handoff thread |
 | 2026-12-05 | Added the PR #13–#17 stack (impact effects, recorded SFX, ragdoll poses, 360s, map rebuilds, per-map lighting, space tube, booster animation), the starter bike, new pitfalls, API entries and asset ids; window z-fight marked fixed in #11 | handoff thread |
 | 2026-12-07 | Private centred ramps with ghost riders and a climb-back guard; bail and bombs on one key; six bike repairs out of 5 and every upgrade capped at 5; MAPS plate and window; Tricks moved into Upgrades; Home Street and the arrow-led tutorial; Hill & Park costs what's left; Ramp and Bike upgrades in the Biker row look (picture, level pips, stat now > next), bike repairs always say what they do; minimap runs bottom to top | ramp and tutorial thread |
+| 2026-12-08 | Seat about three times stronger (260 at level 0, clean landings no longer crash); landing tail first rides away backwards; limb hit flash fades in, holds and fades out over 0.3 s instead of staying red | ramp and tutorial thread |

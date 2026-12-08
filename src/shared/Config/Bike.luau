@@ -14,7 +14,8 @@ return {
 	TurnFalloff = 120, -- higher = keeps turning at speed
 	AirSpin = { Pitch = 5.0, Yaw = 5.0, Response = 9, AutoLevel = 3 }, -- W/S flip (Pitch), A/D spin round (Yaw, 360s); both x spinSpeed
 	CrashAngle = 55, -- degrees off upright on landing = crash
-	SideslipAngle = 70, -- degrees between bike and travel direction = crash
+	SideslipAngle = 70, -- degrees between bike and travel direction = crash (landing backwards, within
+	-- this of straight back, rides away backwards instead: Controllers/BikeController)
 	LeaveGroundGrace = 0.25,
 	-- Bunnyhop (where Logic/Location allows it, the lobby): hold Hop to crouch, let go to pop.
 	-- Pop speed goes from Min (a tap) to Max (held for ChargeTime) plus PedalShare x the Pedals

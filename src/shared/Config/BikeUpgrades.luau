@@ -14,7 +14,9 @@
 --   sprocket  faster pedalling (cycleSpeed, top pedalling speed)
 --   seat      softer landings: a landing that hits the ground faster than landLimit (studs/s, into
 --             the ground) is a crash; at level 5 none are (math.huge). Maps only (Logic/Location
---             hardLandings), not the lobby.
+--             hardLandings), not the lobby. Measured clean landings on Hill and Park hit about 145
+--             from the lowest start and about 450 from the top (more with Steepness and boosters),
+--             so level 0 takes the early runs and each level buys a good step more.
 -- statKey = the row's stat text (UI/UpgradeStats): the stat at a level as a multiple of level 0's,
 -- or for the Wheels the starter wobble left (%); statMaxKey = the text when it's math.huge.
 return {
@@ -23,5 +25,5 @@ return {
 	{ id = "frame", nameKey = "UPG_FRAME", descKey = "UPG_FRAME_DESC", statKey = "STAT_FLIP", stat = "spinSpeed", perLevel = 0.2, maxLevel = 5, baseCost = 50, growth = 5 },
 	{ id = "pedals", nameKey = "UPG_PEDALS", descKey = "UPG_PEDALS_DESC", statKey = "STAT_JUMP", stat = "jumpHeight", perLevel = 12, maxLevel = 5, baseCost = 80, growth = 5 },
 	{ id = "sprocket", nameKey = "UPG_SPROCKET", descKey = "UPG_SPROCKET_DESC", statKey = "STAT_PEDAL", stat = "cycleSpeed", perLevel = 18, maxLevel = 5, baseCost = 80, growth = 5 },
-	{ id = "seat", nameKey = "UPG_SEAT", descKey = "UPG_SEAT_DESC", statKey = "STAT_LANDING", statMaxKey = "STAT_LANDING_ANY", stat = "landLimit", values = { 90, 120, 160, 220, 300, math.huge }, maxLevel = 5, baseCost = 100, growth = 5 },
+	{ id = "seat", nameKey = "UPG_SEAT", descKey = "UPG_SEAT_DESC", statKey = "STAT_LANDING", statMaxKey = "STAT_LANDING_ANY", stat = "landLimit", values = { 260, 360, 480, 640, 850, math.huge }, maxLevel = 5, baseCost = 100, growth = 5 },
 }

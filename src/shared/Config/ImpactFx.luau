@@ -1,5 +1,5 @@
 -- Impact feel: FOV overshoot, speed lines, slow motion and slow-mo cuts, concussion, limb pops,
--- body-part damage tint, the speed soft cap and its speed feel, the camera's minimum distance.
+-- body-part hit flash, the speed soft cap and its speed feel, the camera's minimum distance.
 -- Speeds are studs/s (the same units as stats.highestSpeed; past SpeedCap.Knee that is the
 -- "virtual" speed the HUD shows, Logic/SpeedCurve). "Top speed" = your recorded top
 -- speed (stats.highestSpeed); limb pops also count this run's bike top speed (sent at the bail).
@@ -133,21 +133,22 @@ return {
 	-- motion wins over it; it wins over cuts.
 	SlowMoButton = { Duration = 3, Scale = 0.3, EaseIn = 0.15, EaseOut = 0.35, Cooldown = 10 },
 
-	-- 9) Body-part damage tint (Feedback/BodyTint): each hurt body part is tinted by its damage this
+	-- 9) Body-part hit flash (Feedback/BodyTint): every hit flashes the hurt body part red: it fades
+	-- in over FadeIn seconds, holds for Hold, then fades back out over FadeOut (real seconds, even in
+	-- slow motion), leaving the limb as it was. The red deepens with the part's damage this
 	-- run (the sum of its bones' damage mph, Logic/InjuryModel), on a log scale from Colors[1] at
-	-- StartMph to the last colour at FullMph and beyond, through the colours in between. The fill's
-	-- Transparency runs alongside (lightest, darkest). It is a Highlight per body part, so it shows over
-	-- Shirts and Pants on R6 and R15 (layered clothing stays on top of it). Each hit flashes the part FlashColor (at FlashTransparency) and fades it
-	-- into its new tint over Flash seconds of game time (so slow motion stretches it). Sliding contact
-	-- only fades the tint, no flash. ThumpGap = seconds between tint thumps (Config/Sounds TintThump).
+	-- StartMph to the last colour at FullMph and beyond, through the colours in between; the fill's
+	-- Transparency at its peak runs alongside (lightest, darkest). It is a Highlight per body part, so
+	-- it shows over Shirts and Pants on R6 and R15 (layered clothing stays on top of it). Sliding
+	-- contact doesn't flash. ThumpGap = seconds between tint thumps (Config/Sounds TintThump).
 	BodyTint = {
 		StartMph = 30,
 		FullMph = 25000,
-		Colors = { Color3.fromRGB(255, 160, 160), Color3.fromRGB(225, 45, 45), Color3.fromRGB(120, 10, 10), Color3.fromRGB(32, 0, 0) },
-		Transparency = { 0.62, 0.08 },
-		Flash = 0.2,
-		FlashColor = Color3.fromRGB(255, 236, 236),
-		FlashTransparency = 0.05,
+		Colors = { Color3.fromRGB(255, 90, 90), Color3.fromRGB(225, 45, 45), Color3.fromRGB(120, 10, 10), Color3.fromRGB(32, 0, 0) },
+		Transparency = { 0.35, 0.08 },
+		FadeIn = 0.1,
+		Hold = 0.1,
+		FadeOut = 0.1,
 		ThumpGap = 0.08,
 	},
 

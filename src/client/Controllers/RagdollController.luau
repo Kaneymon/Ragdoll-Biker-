@@ -38,11 +38,12 @@ local function bailVelocity(ride, extra, reason)
 	if ride then
 		local force = if reason == "loopout" then 0 else State.stats.bailForce
 		local look = ride.chassis.CFrame.LookVector
+		local travel = if ride.reverse then -look else look -- riding backwards (BikeController)
 		-- Hitting something stops the bike, not the rider: keep the speed the bike had before the hit.
 		velocity = ride.chassis.AssemblyLinearVelocity / scale
 		local rolling = SpeedCurve.toActual(ride.speed)
 		if State.phase == "Riding" and rolling > velocity.Magnitude then
-			velocity = look * rolling
+			velocity = travel * rolling
 		end
 		push += Vector3.yAxis * force + look * force * 0.5
 	end
