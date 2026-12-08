@@ -48,7 +48,7 @@ Lobby (ride, hop, shop) --PLAY--> top of your Ramp --W--> ride down, launch off 
    ^                                                          |
    |                                                tricks in the air (multiplier)
    |                                                          |
-   +-- respawn on ramp <-- CASH OUT <-- INSURANCE PAYOUT <-- bail (Space) -> ragdoll, hits, injuries, rest
+   +-- respawn on ramp <-- CASH OUT <-- INSURANCE PAYOUT <-- bail (left click) -> ragdoll, hits, injuries, rest
 ```
 
 Run phases (client `State.phase`, mirrored on the player attribute `RunPhase`):
@@ -62,8 +62,9 @@ The server keeps its own run per life in `RunTracker`: `Riding -> Ragdoll -> Pay
    (`Bike.LaunchPopPerSpeed`) and the Suspension repair (id `pedals`, `jumpHeight`).
 3. **Tricks.** Flips are detected from the bike's real rotation; tailwhip and barspin are button moves; grabs
    tick the multiplier while held. Variety bonuses reward switching tricks (§1.5).
-4. **Bail.** Space throws the rider off. With an exploder equipped the same key is the bomb: the first press is a
-   bail boosted by a blast, and each press after that (ragdolled) sets off another bomb (`Controllers/BailButton`).
+4. **Bail.** Left click (R1 on a gamepad) throws the rider off; a click on a button on screen never does. With an
+   exploder equipped the same click is the bomb: the first press is a bail boosted by a blast, and each press after
+   that (ragdolled) sets off another bomb (`Controllers/BailButton`). Space only ever jumps.
    Stopping for `Bike.AutoBailIdle` seconds on the ramps bails you automatically. Crashing (bad landing angle or
    sideslip) also bails, and so does landing harder than the Seat repair takes (`landLimit`; never at Seat 5).
    Landing tail first (spun round in the air, within `Bike.SideslipAngle` of straight back) is not a crash: the
@@ -95,7 +96,7 @@ Players are always in one of two locations (player attribute `Location`, rules i
 | Rule | Lobby | Ramp |
 |---|---|---|
 | tricks (trick buttons in the air) | yes | yes |
-| hop (Space = bunnyhop) | yes | no (Space = bail) |
+| hop (Space = bunnyhop) | yes | yes |
 | bail on purpose / auto-bail when stopped | no | yes |
 | gear (boost, explode) | no | yes |
 | payout | no (crash and stop = back to lobby middle) | yes |
@@ -261,10 +262,12 @@ Controls (read-only list per device). Rebinding and per-device layout changers a
 | Pedal / brake / steer | W / S / A D | left stick | stick |
 | Front / back flip (air) | W / S | left stick | stick |
 | Side flip (air); 360 in the stack | A / D | left stick | stick |
-| Bunnyhop (lobby) / Bail, then Boom with an exploder (ramps) | Space | A | button |
+| Bunnyhop (everywhere) | Space | A | button |
+| Bail, then Boom with an exploder (ramps) | Left click | R1 | button |
 | Boost | Left Shift | R2 | button |
-| Tailwhip / Barspin | Q / E | L1 / R1 | buttons |
-| Superman / Lazy Boy / Can-Can (on bike); random air pose (ragdolled, stack) | R / F / G | X / B / DPad Up | buttons |
+| Ability slots 1 / 2 / 3 (tricks, `Config/Abilities`) | Q / R / F | X / B / L1 | ability bar slots |
+| Swap a slot's ability | 1 / 2 / 3 | DPad Left / Up / Right | ability bar arrow tabs |
+| Slow-mo pass (air) | T | DPad Down | button |
 | Roll / spin a posed ragdoll (stack) | W S / A D | left stick | stick |
 | Look around | hold right mouse | – | – |
 
@@ -280,7 +283,7 @@ Controls (read-only list per device). Rebinding and per-device layout changers a
 | Bike | Textured BMX mesh, 10% bigger, steering about the head tube | live | `World/BikeBuilder`, `tools/bike_template.luau` |
 | Bike | Paint jobs tint the paintable BMX; trails | live | `Config/Cosmetics` |
 | Bike | Wrecked bike tumbles with hinged wheels after a bail | live | `Logic/BikeWreck` |
-| Bike | Bunnyhop and tricks in the lobby | live | `Bike.Hop`, `Logic/Location` |
+| Bike | Bunnyhop (lobby and maps) and tricks | live | `Bike.Hop`, `Logic/Location` |
 | Rider | Procedural poses for R6 and R15, hands on grips, feet on pedals | live | `Logic/RiderPose`, `Config/Poses` |
 | Rider | Seat fitted to avatar leg length | live | `Poses.PedalReach` |
 | Ragdoll | Limp ragdoll for both rig styles, steerable glide | live | `Logic/Ragdoll`, `Controllers/RagdollController` |
@@ -543,8 +546,10 @@ Things that have already cost time. Read before touching the area.
 - **Landing bounce** reads velocity from the frame *before* touchdown and a share of the fall speed, otherwise slope
   landings don't bounce and fast falls sink into the deck.
 - **Fast hits bounce away within one frame.** Hit detection reach grows with part speed. The per-run hurt cap is 400.
-- **Shared keys.** Space is Hop in the lobby and Bail on ramps; E is barspin in the air and the shop prompt on the
-  ground (`airOnly`). Bind per location rule, not globally.
+- **Keys by place.** Space only ever jumps (Hop, everywhere); left click is Bail on the maps and is unbound in the
+  lobby, so clicks there go to the world as usual. A click on an on-screen button stays with the button (Roblox hands
+  GUI clicks to the GUI before `ContextActionService`). Keys that double up (`airOnly`, e.g. T) are taken only in
+  the air. Bind per location rule, not globally.
 - **Menus vs riding.** Starting to ride closes menus; any menu opening closes the offer popup (`Window.Opened`); arriving
   in the lobby closes everything (`Window.AllClosed`). "Press W to ride" sits on its own layer above menus.
 - **Loadout changes respawn the rider** on the ramp while still Riding (fresh bike with the new gear).
@@ -929,4 +934,4 @@ As of 2026-12-01. Move items to §2 when they ship.
 | 2026-12-01 | First version: design, features, style, pitfalls, workflow, API, assets, backlog | handoff thread |
 | 2026-12-05 | Added the PR #13–#17 stack (impact effects, recorded SFX, ragdoll poses, 360s, map rebuilds, per-map lighting, space tube, booster animation), the starter bike, new pitfalls, API entries and asset ids; window z-fight marked fixed in #11 | handoff thread |
 | 2026-12-07 | Private centred ramps with ghost riders and a climb-back guard; bail and bombs on one key; six bike repairs out of 5 and every upgrade capped at 5; MAPS plate and window; Tricks moved into Upgrades; Home Street and the arrow-led tutorial; Hill & Park costs what's left; Ramp and Bike upgrades in the Biker row look (picture, level pips, stat now > next), bike repairs always say what they do; minimap runs bottom to top | ramp and tutorial thread |
-| 2026-12-08 | Seat about three times stronger (260 at level 0, clean landings no longer crash); landing tail first rides away backwards; limb hit flash fades in, holds and fades out over 0.3 s instead of staying red | ramp and tutorial thread |
+| 2026-12-08 | Seat about three times stronger (260 at level 0, clean landings no longer crash); landing tail first rides away backwards; limb hit flash fades in, holds and fades out over 0.3 s instead of staying red; Space is jump only (now on the maps too) and left click / R1 bails and booms | ramp and tutorial thread |

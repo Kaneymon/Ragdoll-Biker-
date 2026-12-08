@@ -271,7 +271,7 @@ local function onNotify(key, ...)
 	end)
 end
 
--- "PRESS SPACE TO BAIL!", or "... TO BOOM!" when the bail would be a blast (Controllers/BailButton).
+-- "LEFT CLICK TO BAIL!", or "... TO BOOM!" when the bail would be a blast (Controllers/BailButton).
 local function bailPromptKey()
 	local device = Input.device()
 	local base = if BailButton.booms() then "HUD_BOOM_PROMPT" else "HUD_BAIL"

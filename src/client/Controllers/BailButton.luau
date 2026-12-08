@@ -1,4 +1,4 @@
--- The bail button (Space / A, Config/Controls Bail) is also the bomb button. On the bike it bails
+-- The bail button (left click / R1, Config/Controls Bail) is also the bomb button. On the bike it bails
 -- you off; with an exploder on and bombs left that bail is a blast (Controllers/Blast). In the
 -- ragdoll each press fires the next bomb. Bails you didn't choose (crashes, hard landings, stopping)
 -- never use a bomb. On phones the on-screen button reads BOOM while a bomb is ready.

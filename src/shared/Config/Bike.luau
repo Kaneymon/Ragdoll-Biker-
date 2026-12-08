@@ -17,7 +17,7 @@ return {
 	SideslipAngle = 70, -- degrees between bike and travel direction = crash (landing backwards, within
 	-- this of straight back, rides away backwards instead: Controllers/BikeController)
 	LeaveGroundGrace = 0.25,
-	-- Bunnyhop (where Logic/Location allows it, the lobby): hold Hop to crouch, let go to pop.
+	-- Bunnyhop (Space / A, everywhere Logic/Location allows it): hold Hop to crouch, let go to pop.
 	-- Pop speed goes from Min (a tap) to Max (held for ChargeTime) plus PedalShare x the Pedals
 	-- jumpHeight; Max is about a second of air, enough for a tailwhip or a quick flip.
 	-- Crouch = studs the bike sinks at full charge, NoseUp/NoseTime = the front-wheel-first lift,

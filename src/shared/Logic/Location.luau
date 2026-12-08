@@ -12,7 +12,7 @@ local Location = {
 }
 
 -- tricks = the trick buttons work (in the air; on the ground E still opens the lobby shops),
--- hop = Space / A bunnyhops (lobby; on the ramps that button bails), bail = can jump off on purpose
+-- hop = Space / A bunnyhops (everywhere), bail = can jump off on purpose (left click / R1)
 -- (and stopping for a while bails you), gear = boosters and exploders work, payout = the run is
 -- paid (else stopping after a crash sends you back to the lobby's middle), bump = riders collide
 -- with each other from the start (on the ramps they only do once they're past their kicker, see
@@ -21,13 +21,13 @@ local Location = {
 -- hardLandings = landing harder than the Seat takes is a crash (Config/BikeUpgrades seat)
 local RULES = {
 	Lobby = { tricks = true, hop = true, bail = false, gear = false, payout = false, bump = true },
-	Ramp = { tricks = true, hop = false, bail = true, gear = true, payout = true, bump = false, hardLandings = true },
+	Ramp = { tricks = true, hop = true, bail = true, gear = true, payout = true, bump = false, hardLandings = true },
 	-- Workstream 7 (daily event): like a ramp, but no boosters or bombs (fair play), and the payout
 	-- is a score only (scoreOnly: never paid, Services/RunTracker and Services/EventService)
-	Event = { tricks = true, hop = false, bail = true, gear = false, payout = true, bump = false, scoreOnly = true, hardLandings = true },
+	Event = { tricks = true, hop = true, bail = true, gear = false, payout = true, bump = false, scoreOnly = true, hardLandings = true },
 	-- Home Street: like a ramp without boosters or bombs; the first payout is the fixed tutorial cash
 	-- (Config/Tutorial, Services/RunTracker)
-	Tutorial = { tricks = true, hop = false, bail = true, gear = false, payout = true, bump = false, tutorial = true, hardLandings = true },
+	Tutorial = { tricks = true, hop = true, bail = true, gear = false, payout = true, bump = false, tutorial = true, hardLandings = true },
 }
 
 function Location.of(player)
