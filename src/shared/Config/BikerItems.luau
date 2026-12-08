@@ -14,10 +14,10 @@ return {
 	-- Bones broken while worn to reach level 2, 3, 4 and 5 (one entry per level past 1).
 	LevelBones = { 25, 75, 200, 500 },
 	-- Cardboard Wings glide (the item with glide = true, Controllers/RagdollController): flying limp,
-	-- the fall is held to MaxFall studs/s (less FallPerLevel for each level past 1), Brake = how fast
-	-- a faster fall is slowed to it (per second), and Forward = the share of the fall speed taken off
-	-- that pushes the body forward (until it's going MaxForward studs/s across the ground).
-	Glide = { MaxFall = 90, FallPerLevel = 10, Brake = 3, Forward = 0.75, MaxForward = 400 },
+	-- the fall is held at MaxFall studs/s (less FallPerLevel for each level past 1), Brake = how fast
+	-- a faster fall eases down to it (per second), and Forward = the share of the fall speed taken
+	-- off that pushes the body forward (until it's going MaxForward studs/s across the ground).
+	Glide = { MaxFall = 90, FallPerLevel = 10, Brake = 4, Forward = 0.5, MaxForward = 300 },
 	-- Stats with nothing worn.
 	Base = {
 		airControl = 0.15, -- ragdoll steering in the air (1 = full at any speed, see Bike.Glide)

@@ -73,8 +73,8 @@ The server keeps its own run per life in `RunTracker`: `Riding -> Ragdoll -> Pay
 5. **Ragdoll.** The body is limp and steerable a little (Cardboard Wings = air control, Baby Oil = slide). Hits,
    sliding and blasts hurt bones. The ragdoll set's tricks (Tuck Flip, Superman, Starfish, Jesus Flip) are held
    while flying limp and score their own bonus (`Config/Abilities`). With Cardboard Wings worn the body glides: in
-   the air its fall is held to `BikerItems.Glide.MaxFall` (90 studs/s, 10 less per level past 1) and 75% of the fall
-   speed taken off pushes it forward (`RagdollController` `wingGlide`).
+   the air its fall is held at `BikerItems.Glide.MaxFall` (90 studs/s, 10 less per level past 1) and half the fall
+   speed taken off pushes it forward, up to 300 studs/s across the ground (`RagdollController` `wingGlide`).
    **[stack]** Big crashes add drama (`Config/ImpactFx`; concussion and slow-mo unlock at player level 8):
    - **FOV overshoot:** the camera FOV is a spring that kicks wider on a sudden speed gain and narrower on a hit,
      much harder at very high speed (`Fov.Dramatic`, FOV kept within 20–120).

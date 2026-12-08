@@ -158,7 +158,9 @@ local function wingGlide(dt)
 	if excess <= 0 then
 		return
 	end
-	local cut = excess * (1 - math.exp(-g.Brake * dt))
+	-- what gravity adds this step comes straight off (so the fall holds at maxFall), and any faster
+	-- fall eases down to it
+	local cut = math.min(excess, State.gravity * dt + excess * (1 - math.exp(-g.Brake * dt)))
 	local across = Vector3.new(velocity.X, 0, velocity.Z)
 	local forward = if across.Magnitude > 5 then across.Unit else flat(workspace.CurrentCamera.CFrame.LookVector)
 	local push = if across.Magnitude < g.MaxForward then forward * cut * g.Forward else Vector3.zero
