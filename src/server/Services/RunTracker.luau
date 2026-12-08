@@ -279,7 +279,7 @@ local function progress(profile, run, sheet, levelBefore, levelAfter)
 	for _, worn in Progression.wornItems(profile) do
 		local id = worn.def.id
 		items.bones[id] = (tonumber(items.bones[id]) or 0) + (sheet.bonesBroken or 0)
-		local level = math.max(worn.level, Progression.itemBonesLevel(items.bones[id]))
+		local level = math.max(worn.level, (Progression.itemBonesLevel(items.bones[id])))
 		if level > worn.level then
 			items.owned[id] = level
 			table.insert(notes, { "NOTE_ITEM_LEVEL", Localize.get(worn.def.nameKey), level })
