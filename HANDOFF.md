@@ -165,6 +165,10 @@ Config: `Config/Injuries`, `Config/Bones`. Logic: `Logic/InjuryModel` (pure and 
   Boots multiply it).
 - Damage is **cumulative mph per bone**. Hits under 20 mph don't hurt; one hit counts for at most 1000 mph.
   Difficulty curve: up to 500 mph a hit counts ×1.25, above that each extra mph counts ×0.6.
+- **Crashes hurt less than bails** (`Injuries.Crash`, `InjuryModel.crashScale`): after crashing off the bike (bad
+  landing, too hard for the Seat, sideslip, riding into something, a wheelie loop-out) hits in the first 0.3 s count
+  at 25% of their speed (75% less damage), then hits and sliding count at 50% until 4 s after the crash (game time).
+  Blasts always count in full; sounds, shake and slow-mo still use the real hit. Bails you choose count in full.
 - **Bone statuses** by cumulative mph: contusion 30, fracture 120, break 300, multi-break 700, shattered 1800,
   dust 5000 (darkest red).
 - **Easy then hard:** the first 100 hurt bones are easy; after that each hit's bone damage is scaled by
@@ -684,7 +688,7 @@ Model attributes: WheelRadius, FrontOnBars, Wrecked (after BikeWreck.loosen)
 | Module | Job | Key functions |
 |---|---|---|
 | `Progression` | all upgrade and economy maths | `upgradeCost(def, level)`, `statValue(set, def, level)`, `stats(profile, now)` (bike + biker + Robux effects), `effects(profile, now)`, `gravity`, `rampCost(level)`, `gearCost(kind, def, level)`, `boosterStats`, `exploderForce`, `charges`, `chargeCost`, `equippedBooster/Exploder`, `cosmetic(kind, id)`, `equippedCosmetic`, `storeItem(id)`, `powerupLeft`, `level(totalEarned) → level, into, need`, `map(id)`, `testMode(profile)` |
-| `InjuryModel` | hits → bone damage → statuses, injuries, money (pure) | `new()`, `applyImpact(report, partName, speedChange, bonesPerHit, endless)`, `rollLucky(rawMph, record, spentEnough, rng)`, `applyLucky`, `summary(report, multiplier, mapMult)`, `mph`, `rawMph`, `severity`, `boneStatus`, `money` |
+| `InjuryModel` | hits → bone damage → statuses, injuries, money (pure) | `new()`, `applyImpact(report, partName, speedChange, bonesPerHit, endless)`, `rollLucky(rawMph, record, spentEnough, rng)`, `applyLucky`, `summary(report, multiplier, mapMult)`, `mph`, `rawMph`, `severity`, `boneStatus`, `money`, `crashScale(since)`, `isCrash(reason)` |
 | `TrickScore` | trick lookup and multiplier maths | `def(id)`, `newCombo()`, `award(combo, id, trickBonus, ragdoll)`, `multiplier(trickIds, trickBonus, ragdollIds)` |
 | `MapGeometry` | ramp, kicker, landing (with dips), spawns (pure) | `def(id)`, `get(def)`, `landPoint(g, along)`, `landNormalAt`, `landSegments`, `startDistance(def, rampLevel)`, `spawnCFrame(def, rampLevel, hover, side)`, `floorY(def)` |
 | `Location` | where a player is and the rules there | `of(player)`, `rules(location)`, `LOBBY`, `RAMP`, `ATTRIBUTE` |
@@ -934,4 +938,4 @@ As of 2026-12-01. Move items to §2 when they ship.
 | 2026-12-01 | First version: design, features, style, pitfalls, workflow, API, assets, backlog | handoff thread |
 | 2026-12-05 | Added the PR #13–#17 stack (impact effects, recorded SFX, ragdoll poses, 360s, map rebuilds, per-map lighting, space tube, booster animation), the starter bike, new pitfalls, API entries and asset ids; window z-fight marked fixed in #11 | handoff thread |
 | 2026-12-07 | Private centred ramps with ghost riders and a climb-back guard; bail and bombs on one key; six bike repairs out of 5 and every upgrade capped at 5; MAPS plate and window; Tricks moved into Upgrades; Home Street and the arrow-led tutorial; Hill & Park costs what's left; Ramp and Bike upgrades in the Biker row look (picture, level pips, stat now > next), bike repairs always say what they do; minimap runs bottom to top | ramp and tutorial thread |
-| 2026-12-08 | Seat about three times stronger (260 at level 0, clean landings no longer crash); landing tail first rides away backwards; limb hit flash fades in, holds and fades out over 0.3 s instead of staying red; Space is jump only (now on the maps too) and left click / R1 bails and booms | ramp and tutorial thread |
+| 2026-12-08 | Seat about three times stronger (260 at level 0, clean landings no longer crash); landing tail first rides away backwards; limb hit flash fades in, holds and fades out over 0.3 s instead of staying red; Space is jump only (now on the maps too) and left click / R1 bails and booms; crashes off the bike do 75% less damage at the crash and 50% less for 4 s | ramp and tutorial thread |

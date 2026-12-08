@@ -26,6 +26,15 @@ return {
 	-- ground is hurt as if hit at Share of its speed (only above MinSpeed studs/s).
 	Contact = { Interval = 0.3, Share = 0.15, MinSpeed = 60 },
 
+	-- Crashing off the bike hurts less than a bail you choose. A crash = a bail for one of Reasons
+	-- (Controllers/BikeController "crash": bad landing angle, sideslip, a landing harder than the
+	-- Seat takes, riding into something; Controllers/Wheelie "loopout"). Hits in the first
+	-- HitWindow seconds after it (the crash itself) count at HitScale of their speed (75% less
+	-- damage), then hits and sliding count at AfterScale (50% less) until For seconds after the
+	-- crash, then in full. Game seconds, so slow motion stretches it. Blasts always count in full.
+	-- Logic/InjuryModel.crashScale, Controllers/DamageDetector.
+	Crash = { Reasons = { crash = true, loopout = true }, HitWindow = 0.3, HitScale = 0.25, For = 4, AfterScale = 0.5 },
+
 	-- What a bone is called once its cumulative speed damage (mph) reaches minMph. broken = counts as
 	-- a broken bone (the payout's Breaks x/206 and the bones-broken stats); a contusion doesn't.
 	BoneStatuses = {

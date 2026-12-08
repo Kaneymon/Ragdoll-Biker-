@@ -3,6 +3,9 @@
 --  * contact: sliding/rolling along a surface hurts a share of your speed (Injuries.Contact),
 --  * blasts: an exploder hurts as much as the speed it gives you.
 -- Each hurt is scored locally (live HUD) and sent to the server in small batches (real payout).
+-- After a crash off the bike (not a bail you chose) hits and sliding count for less for a few
+-- seconds (Config/Injuries Crash, Logic/InjuryModel.crashScale); the sounds, shake and slow motion
+-- still go by the real hit.
 -- Hits also send the part's speed just before and after (concussions and limb pops, server side).
 -- Under slow motion (State.timeScale) every speed is turned back into the real speed first.
 -- Speeds sent and scored are virtual (Logic/SpeedCurve): past the speed knee they count as the HUD
@@ -38,6 +41,7 @@ local sendTimer = 0
 local contactTimer = 0
 local ignoreUntil = 0
 local pendingBlast = nil -- blast force waiting for the ragdoll to start
+local sinceCrash = nil -- game seconds since this ragdoll's crash off the bike (nil = not a crash)
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Include
 
@@ -51,9 +55,10 @@ end
 -- before / after = the part's real speed either side of a hit; surface = the RaycastResult of
 -- what it hit (for the sound of that object, Config/Surfaces).
 local function hurt(part, speed, kind, before, after, surface)
-	local result = InjuryModel.applyImpact(State.run.report, part.Name, speed, State.stats.bonesPerHit, State.stats.endlessBones)
+	local damage = speed * (if kind == "blast" then 1 else InjuryModel.crashScale(sinceCrash))
+	local result = InjuryModel.applyImpact(State.run.report, part.Name, damage, State.stats.bonesPerHit, State.stats.endlessBones)
 	if result then
-		table.insert(pending, { part = part.Name, speed = speed, kind = kind, before = before, after = after })
+		table.insert(pending, { part = part.Name, speed = damage, kind = kind, before = before, after = after })
 		State.Impact:Fire(part, speed, result, kind, surface)
 	end
 end
@@ -138,6 +143,9 @@ local function step(dt)
 		return
 	end
 	local scale = State.timeScale
+	if sinceCrash then
+		sinceCrash += dt * scale
+	end
 	local gravityStep = Vector3.new(0, -State.gravity * scale * scale * dt, 0) + SpeedCap.correction("body")
 	local now = os.clock()
 	for _, part in parts do
@@ -199,6 +207,10 @@ function DamageDetector.start()
 		if reason == "crash" then
 			ignoreUntil = 0 -- a crash IS the hit, so count it straight away
 		end
+		sinceCrash = if InjuryModel.isCrash(reason) then 0 else nil
+	end)
+	State.RunReset:Connect(function()
+		sinceCrash = nil
 	end)
 end
 
