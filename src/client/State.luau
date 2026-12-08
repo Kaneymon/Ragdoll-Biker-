@@ -111,7 +111,7 @@ end
 function State.resetRun()
 	State.run = {
 		tricks = {},
-		ragdollTricks = {}, -- grabs posed while ragdolling (score Tricks.RagdollShare / RagdollFlipShare)
+		ragdollTricks = {}, -- grabs posed while ragdolling (Config/Abilities ragdoll set)
 		combo = TrickScore.newCombo(),
 		multiplier = Tricks.StartMultiplier,
 		maxSpeed = 0,

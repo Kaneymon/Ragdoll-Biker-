@@ -65,15 +65,30 @@ function Progression.item(id)
 	return find(BikerItems.list, id)
 end
 
--- level == nil means not owned yet (price to buy), otherwise the next upgrade price (nil at max).
+-- level == nil means not owned yet (the price), nil once owned (items are bought once and level up
+-- from bones broken, Progression.itemBonesLevel).
 function Progression.itemCost(def, level)
-	if level == nil then
-		return def.price
+	return if level == nil then def.price else nil
+end
+
+-- The level bones broken while wearing an item make it (1 to MaxLevel), and the bones the next level
+-- needs (nil at the top).
+function Progression.itemBonesLevel(bones: number?): (number, number?)
+	local level = 1
+	for _, need in BikerItems.LevelBones do
+		if (bones or 0) < need or level >= BikerItems.MaxLevel then
+			return level, if level < BikerItems.MaxLevel then need else nil
+		end
+		level += 1
 	end
-	if level >= BikerItems.MaxLevel then
-		return nil
-	end
-	return math.floor(def.price * def.growth ^ level)
+	return level, nil
+end
+
+-- Bones broken while wearing an item so far.
+function Progression.itemBones(profile, id): number
+	local bones = profile.items and profile.items.bones
+	local n = type(bones) == "table" and bones[id]
+	return if type(n) == "number" then n else 0
 end
 
 -- The item's stat at a level (0 = what you have without it).
@@ -198,8 +213,12 @@ function Progression.stats(profile, now)
 	for stat, value in BikerItems.Base do
 		stats[stat] = value
 	end
+	stats.glide = 0 -- Cardboard Wings level while worn (Config/BikerItems Glide)
 	for _, worn in Progression.wornItems(profile) do
 		stats[worn.def.stat] += worn.def.perLevel * worn.level
+		if worn.def.glide then
+			stats.glide = math.max(stats.glide, worn.level)
+		end
 	end
 	local effects = Progression.effects(profile, now)
 	stats.trickSpeed *= effects.trickSpeedMult

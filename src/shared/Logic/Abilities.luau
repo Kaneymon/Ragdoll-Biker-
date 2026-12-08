@@ -26,7 +26,13 @@ function Abilities.list(set)
 	return bySet[set] or {}
 end
 
--- Owned: the free starters always, the rest once bought.
+-- The player's level unlocks it (no price).
+function Abilities.levelReached(profile, def)
+	return Progression.level(profile.totalEarned) >= def.level
+end
+
+-- Owned: the free starters always, the rest from their level on (or in test mode). Ones bought
+-- before tricks unlocked by level stay owned (profile.abilities.owned).
 function Abilities.owns(profile, id)
 	local def = Abilities.def(id)
 	if not def then
@@ -35,13 +41,15 @@ function Abilities.owns(profile, id)
 	if def.free then
 		return true
 	end
-	local saved = profile and profile.abilities
+	if type(profile) ~= "table" then
+		return false
+	end
+	local testMode = type(profile.settings) == "table" and Progression.testMode(profile)
+	if (type(profile.totalEarned) == "number" and Abilities.levelReached(profile, def)) or testMode then
+		return true
+	end
+	local saved = profile.abilities
 	return type(saved) == "table" and type(saved.owned) == "table" and saved.owned[id] == true
-end
-
--- The player's level lets them unlock it (test mode skips the gate, ShopService / UI/TricksTab).
-function Abilities.levelReached(profile, def)
-	return Progression.level(profile.totalEarned) >= def.level
 end
 
 -- The slots of a set as saved, cleaned up: unknown, unowned, other-set and repeated abilities are
@@ -106,7 +114,7 @@ function Abilities.cycle(profile, set, slots, slot)
 	return options[at % #options + 1]
 end
 
--- A newly bought ability goes in the first empty slot of its set, if there is one (in place).
+-- A newly unlocked ability goes in the first empty slot of its set, if there is one (in place).
 function Abilities.autoEquip(profile, def)
 	local slots = Abilities.slots(profile, def.set)
 	local free = table.find(slots, "")

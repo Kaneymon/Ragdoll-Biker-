@@ -13,8 +13,11 @@ return {
 	GrabTick = 0.25, -- seconds per grab tick (divided by trick speed)
 	GrabUpgradeShare = 0.25, -- share of the Wheels bonus each grab tick gets
 	SpinPose = "Tuck", -- rider pose while flipping
-	RagdollShare = 0.25, -- ragdoll poses score this share of their usual bonus
-	RagdollFlipShare = 1.5, -- ...and the ones that flip on their own (`flip`: Tuck Flip, Jesus Flip) this share (6x)
+	-- Trick levels (the abilities, Config/Abilities; Logic/TrickLevels): each time you do one (a move
+	-- finished, a grab or wheelie held) is a use, added to profile.trickUses when the run is cashed
+	-- out. Reaching Uses[n] uses makes it level n (up to #Uses), and each level adds PerLevel to
+	-- what it scores (level 5 = x2).
+	Levels = { Uses = { 5, 15, 40, 100, 250 }, PerLevel = 0.2 },
 	list = {
 		{ id = "backflip", nameKey = "TRICK_BACKFLIP", kind = "rotation", axis = "pitch", sign = 1, bonus = 0.1 },
 		{ id = "frontflip", nameKey = "TRICK_FRONTFLIP", kind = "rotation", axis = "pitch", sign = -1, bonus = 0.12 },

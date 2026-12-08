@@ -70,16 +70,18 @@ The server keeps its own run per life in `RunTracker`: `Riding -> Ragdoll -> Pay
    Landing tail first (spun round in the air, within `Bike.SideslipAngle` of straight back) is not a crash: the
    bike rides away backwards until the next landing, with the controls and camera following the way it moves
    (`BikeController.reversed()`).
-5. **Ragdoll.** The body is limp and steerable a little (Helmet = air control, Kneepads = slide). Hits, sliding and
-   blasts hurt bones. Grabs can still be posed for 25% of their score; the poses that flip (Tuck Flip, Jesus Flip)
-   score 150% (`Tricks.RagdollFlipShare`, 6x the old 25%).
+5. **Ragdoll.** The body is limp and steerable a little (Cardboard Wings = air control, Baby Oil = slide). Hits,
+   sliding and blasts hurt bones. The ragdoll set's tricks (Tuck Flip, Superman, Starfish, Jesus Flip) are held
+   while flying limp and score their own bonus (`Config/Abilities`). With Cardboard Wings worn the body glides: in
+   the air its fall is held to `BikerItems.Glide.MaxFall` (90 studs/s, 10 less per level past 1) and 75% of the fall
+   speed taken off pushes it forward (`RagdollController` `wingGlide`).
    **[stack]** Big crashes add drama (`Config/ImpactFx`; concussion and slow-mo unlock at player level 8):
    - **FOV overshoot:** the camera FOV is a spring that kicks wider on a sudden speed gain and narrower on a hit,
      much harder at very high speed (`Fov.Dramatic`, FOV kept within 20–120).
    - **Speed lines** from the screen edges once you're within 35% of your recorded top speed.
    - **Slow motion:** once per run, when the ragdoll beats your top speed, it looks 0.5 s down the flight path;
      if that ends in a hard hit, time slows to 0.25x until the hit and 3 s after (never over 6 s).
-   - **Concussion:** a dead stop on the head within 5% of your hardest hit ever: bright, black-and-white, swaying
+   - **Concussion:** a dead stop on the head within 25% of your hardest hit ever (`RecordShare` 0.75, was 5%): bright, black-and-white, swaying
      view with blur and a ringing tone (full 5 s, fades over 7 s). **x3 earnings** for the run, once per run.
    - **Limb hit flash:** a hit (not sliding contact) flashes that limb red: in over 0.1 s, held 0.1 s, out over
      0.1 s (real time), darker red the more that limb is hurt (`ImpactFx.BodyTint`, `Feedback/BodyTint`).
@@ -149,8 +151,15 @@ Config: `Config/Tricks`. The multiplier starts at 1 and each trick adds its bonu
 - A full flip needs 88% of 360° (`FullTurnTolerance`).
 - **Variety:** a move or grab is worth 1.3x when it differs from the previous trick; a flip is worth 1.75x when it
   differs from the previous flip. Grab ticks repeat the same id, so only the first tick gets variety.
-- Grab tick = 0.25 s ÷ trick speed. Grabs while ragdolling count 25%, and the ragdoll flips (Tuck Flip, Jesus Flip)
-  150%.
+- Grab tick = 0.25 s ÷ trick speed.
+- **Tricks unlock by player level** (`Config/Abilities` `level`, no price). Wheelie and Tuck Flip are free; then
+  Tailwhip 2, Barspin 3, Rag Superman 4, Superman 5, Starfish 6, Can-Can 7, Lazy Boy 9, Jesus Flip 10. Each set's
+  tricks score more the later they unlock. A trick unlocked by a level-up goes into the first empty slot of its set
+  at the cash out, with a "NEW TRICK" note. Abilities bought before this change stay owned.
+- **Trick levels** (`Tricks.Levels`, `Logic/TrickLevels`): every use of an ability trick (a move finished, a grab or
+  wheelie held, however long) counts at the cash out (`profile.trickUses`). 5 / 15 / 40 / 100 / 250 uses make it
+  level 1–5, and each level adds 20% to its score (level 5 = x2). Flips have no level. The TRICKS tab shows each
+  trick's level, uses and score boost. Not used at the daily event (fair play).
 - **Ragdoll air poses [stack]:** while flying limp, R / F / G strikes a random pose (Superman, Jesus Cross, Starfish,
   Ball Tuck; never the same twice running), held while the button is down, scoring like grabs at 25%. While posed the
   stick turns the body on its own axes: W forward roll, S back roll, A/D spin. A tap turns exactly one full turn
@@ -208,8 +217,11 @@ Logic: `Logic/Progression` (the server and the menus use the same maths, so pric
   Chain (`sprocket`: faster pedalling), Seat (softer landings: `landLimit`, from 260 up to never crashing at 5; a clean landing on Hill and Park measures
   about 145 from the lowest start and about 450 from the top). The
   starter bike's faults (`Config/StarterHandling`) fade as the matching repairs level up.
-- **Biker upgrades** (to level 50): Helmet (air control while ragdolled), Kneepads (slide), Body Armour (bounce),
-  Boots (bones per hit). Level ~20 Helmet / Kneepads feels like the original ragdoll control.
+- **Biker items** (`Config/BikerItems`, Biker tab): Arm Bands (bounce) $12k, Baby Oil (slide) $20k, Cardboard Wings
+  (air control and glide) $40k, Aura Farmer Cape (trick multiplier) $150k. Each is bought once (level 1) and only
+  one can be worn at a time (wearing one takes the other off; old saves keep the first worn). Items level up to 5
+  from bones broken while worn (`profile.items.bones`, counted at the cash out): 25 / 75 / 200 / 500 bones for
+  levels 2–5 (`LevelBones`). No money upgrades any more.
 - **Boosters** (hold Shift, limited fuel, upgrade to 5): Desk Fan $1k, Propeller $10k, Fireworks $60k,
   Tiny Jet $400k, Turbine $3M, Rocket $25M. Modelled on the bike (turbine and jet are deliberately big).
 - **Exploders** (the bail key, one blast per bomb, upgrade to 5): Grenade $7.5k, Landmine $50k, RPG $400k, Nuke $2.5M.
@@ -322,6 +334,9 @@ Controls (read-only list per device). Rebinding and per-device layout changers a
 | Gear | Bail and bombs on one key | this PR | `Controllers/BailButton` |
 | Bike | Six repairs out of 5, hard landings crash until Seat 5 | this PR | `Config/BikeUpgrades`, `Config/StarterHandling` |
 | UI | MAPS plate and window, Tricks as an Upgrades tab | this PR | `UI/MapsWindow`, `UI/TricksTab`, `UI/Hud` |
+| Tricks | Unlock by level, trick levels from uses | this PR | `Config/Abilities`, `Logic/TrickLevels`, `RunTracker` |
+| Biker | Items bought once, levelled by bones, one worn; wings glide | this PR | `Config/BikerItems`, `ShopService`, `RagdollController` |
+| UI | XP bar under the level badge (money toward the next level) | this PR | `UI/Hud` |
 | Tutorial | Home Street as a map, arrow-led menu steps | this PR | `UI/Pointer`, `UI/TutorialPrompts`, `Controllers/Tutorial`, `Services/TutorialService` |
 
 ---
@@ -711,7 +726,9 @@ from the template on load, so add fields there):
 ```
 money, totalEarned, rampLevel
 bike   = { handles, frame, pedals, sprocket, wheels, seat }        -- levels
-biker  = { helmet, kneepads, bodyarmour, boots }
+items  = { owned = {id -> level}, equipped = {id -> true} (one), bones = {id -> bones broken worn} }
+abilities = { owned = {id -> true} (bought before level unlocks), bike = {3 ids}, ragdoll = {3 ids} }
+trickUses = {id -> uses}                                         -- trick levels
 boosters  = { owned = {id -> level}, equipped = id | "" }
 exploders = { owned = {id -> level}, charges = {id -> bombs}, equipped }
 maps   = { owned = {id -> true}, selected = id }
@@ -728,7 +745,7 @@ stats = { totalRuns, totalDistance, totalBones, totalEarned, highestSpeed, furth
 (`{id, mult, count}` for concussion and limb pops).
 
 **Stats** (`Progression.stats`): bike stats (`trickSpeed, spinSpeed, jumpHeight, cycleSpeed, trickBonus, bailForce`),
-biker stats (`airControl, slide, bounce, bonesPerHit`), Robux effects (`payoutMult, endlessBones, gravityControl,
+biker stats (`airControl, slide, bounce, trickMult, bonesPerHit`, `glide` = the Cardboard Wings level while worn), Robux effects (`payoutMult, endlessBones, gravityControl,
 gravity, speedMult, trickSpeedMult, endlessBoost, freeShopping`).
 
 ### 6.7 Client (`src/client`)
@@ -941,3 +958,4 @@ As of 2026-12-01. Move items to §2 when they ship.
 | 2026-12-05 | Added the PR #13–#17 stack (impact effects, recorded SFX, ragdoll poses, 360s, map rebuilds, per-map lighting, space tube, booster animation), the starter bike, new pitfalls, API entries and asset ids; window z-fight marked fixed in #11 | handoff thread |
 | 2026-12-07 | Private centred ramps with ghost riders and a climb-back guard; bail and bombs on one key; six bike repairs out of 5 and every upgrade capped at 5; MAPS plate and window; Tricks moved into Upgrades; Home Street and the arrow-led tutorial; Hill & Park costs what's left; Ramp and Bike upgrades in the Biker row look (picture, level pips, stat now > next), bike repairs always say what they do; minimap runs bottom to top | ramp and tutorial thread |
 | 2026-12-08 | Seat about three times stronger (260 at level 0, clean landings no longer crash); landing tail first rides away backwards; limb hit flash fades in, holds and fades out over 0.3 s instead of staying red; Space is jump only (now on the maps too) and left click / R1 bails and booms; the crash hit itself does 75% less damage; bailed-out flips (Tuck Flip, Jesus Flip) score 6x | ramp and tutorial thread |
+| 2026-12-08 | Tricks unlock by player level (no price) and score more the later they unlock; trick levels from uses (+20% score a level); biker items bought once, levelled by bones broken while worn, one worn at a time; Cardboard Wings glide; XP bar under the level badge; concussions about 5x as often (within 25% of the record hit) | ramp and tutorial thread |

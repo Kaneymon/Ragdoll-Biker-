@@ -17,6 +17,8 @@ local Maps = require(Shared.Config.Maps)
 local InjuryModel = require(Shared.Logic.InjuryModel)
 local ImpactRules = require(Shared.Logic.ImpactRules)
 local TrickScore = require(Shared.Logic.TrickScore)
+local TrickLevels = require(Shared.Logic.TrickLevels)
+local Localize = require(Shared.Services.Localize)
 local Abilities = require(Shared.Logic.Abilities)
 local Progression = require(Shared.Logic.Progression)
 local Ragdoll = require(Shared.Logic.Ragdoll)
@@ -41,6 +43,7 @@ local MAX_RUN_SPEED = SpeedCurve.toVirtual(Bike.MaxSpeed * 2)
 local MAX_HIT_SPEED = SpeedCurve.toVirtual(Bike.MaxSpeed * 4)
 local SERVER_REST_TIMEOUT = Bike.Rest.MaxTime + 10
 local BACK_TO_LOBBY_DELAY = 1.5 -- after an unpaid ride stops
+local NOTE_GAP = 2.5 -- seconds between the cash-out notes (level up, tricks, biker items)
 local runs = {} -- player -> run
 local luckRng = Random.new()
 
@@ -89,7 +92,8 @@ local function buildSheet(player, run)
 	local location = Location.of(player)
 	local stats = EventRules.stats(profile, os.time(), location) -- fair stats at the daily event
 	local map = if location == Location.TUTORIAL then Maps.home else EventRules.mapFor(profile, location) -- Home Street pays at its own rate
-	local multiplier = TrickScore.multiplier(run.tricks, stats.trickBonus, run.ragdollTricks, TrickScore.bonusMult(stats, run.trickBonusMult))
+	local levels = if Location.rules(location).scoreOnly then {} else TrickLevels.of(profile) -- fair play at the daily event
+	local multiplier = TrickScore.multiplier(run.tricks, stats.trickBonus, run.ragdollTricks, TrickScore.bonusMult(stats, run.trickBonusMult), levels)
 	local summary = InjuryModel.summary(run.report, multiplier, map.payoutMult)
 	local limbs = 0
 	for _ in run.limbsLost do
@@ -252,6 +256,48 @@ local function recordStats(profile, sheet)
 	s.bestTricks = math.max(s.bestTricks, sheet.tricks)
 end
 
+-- What a cashed-out run earns besides money (in place): uses for each trick done (trick levels,
+-- Logic/TrickLevels), bones broken for the worn biker item (its level, Progression.itemBonesLevel),
+-- and the tricks a new player level unlocks go into empty slots. Returns the notes to show.
+local function progress(profile, run, sheet, levelBefore, levelAfter)
+	local notes = {}
+	local before = TrickLevels.of(profile)
+	profile.trickUses = if type(profile.trickUses) == "table" then profile.trickUses else {}
+	for _, list in { run.tricks, run.ragdollTricks } do
+		for id, n in TrickLevels.count(list) do
+			profile.trickUses[id] = TrickLevels.uses(profile, id) + n
+		end
+	end
+	for id, level in TrickLevels.of(profile) do
+		local def = Abilities.def(id)
+		if def and level > (before[id] or 0) then
+			table.insert(notes, { "NOTE_TRICK_LEVEL", Localize.get(def.nameKey), level })
+		end
+	end
+	local items = profile.items
+	items.bones = if type(items.bones) == "table" then items.bones else {}
+	for _, worn in Progression.wornItems(profile) do
+		local id = worn.def.id
+		items.bones[id] = (tonumber(items.bones[id]) or 0) + (sheet.bonesBroken or 0)
+		local level = math.max(worn.level, Progression.itemBonesLevel(items.bones[id]))
+		if level > worn.level then
+			items.owned[id] = level
+			table.insert(notes, { "NOTE_ITEM_LEVEL", Localize.get(worn.def.nameKey), level })
+		end
+	end
+	if levelAfter > levelBefore then
+		for _, set in Abilities.SETS do
+			for _, def in Abilities.list(set) do
+				if def.level > levelBefore and def.level <= levelAfter then
+					Abilities.autoEquip(profile, def)
+					table.insert(notes, { "NOTE_TRICK_UNLOCKED", Localize.get(def.nameKey) })
+				end
+			end
+		end
+	end
+	return notes
+end
+
 -- Pays the sheet the player is looking at (once). Returns ok, total.
 local function settle(player)
 	local run = runs[player]
@@ -264,6 +310,7 @@ local function settle(player)
 		return true, 0
 	end
 	local levelBefore, levelAfter
+	local notes = {}
 	DataService.update(player, function(profile)
 		levelBefore = Progression.level(profile.totalEarned)
 		if sheet.tutorial then
@@ -273,10 +320,19 @@ local function settle(player)
 		profile.totalEarned += sheet.total
 		levelAfter = Progression.level(profile.totalEarned)
 		recordStats(profile, sheet)
+		notes = progress(profile, run, sheet, levelBefore, levelAfter)
 	end)
 	ShopService.resetSpending(player)
 	if levelAfter and levelAfter > levelBefore then
-		Net.event("Notify"):FireClient(player, "NOTE_LEVEL_UP", levelAfter)
+		table.insert(notes, 1, { "NOTE_LEVEL_UP", levelAfter })
+	end
+	-- one toast at a time, a little apart (the HUD shows the latest)
+	for i, note in notes do
+		task.delay((i - 1) * NOTE_GAP, function()
+			if player.Parent then
+				Net.event("Notify"):FireClient(player, table.unpack(note))
+			end
+		end)
 	end
 	return true, sheet.total
 end

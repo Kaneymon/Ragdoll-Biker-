@@ -4,10 +4,13 @@
 -- entry, plus its text keys (Config/Text) and, if it needs a new one, a pose (Config/Poses).
 --
 --   id: also the trick id in run reports; set: "bike" or "ragdoll"; nameKey / descKey: Config/Text
---   level: player level it can be unlocked at; price: in-game money to unlock it
+--   level: the player level that unlocks it (no price: reaching the level is enough; the first one
+--   unlocked at each level goes straight into an empty slot, Services/RunTracker)
 --   free = true: everyone owns it from the start (the starters)
 --   icon: rbxassetid image for the bar and the menu ("" = the name shows instead). Locked abilities
---   are drawn as a black silhouette with ??? until bought.
+--   are drawn as a black silhouette with ??? until unlocked.
+-- Each set's tricks score more the later they unlock (per second of air: grabs tick every
+-- Tricks.GrabTick). Doing a trick levels it up (Config/Tricks Levels, Logic/TrickLevels).
 -- The trick part (same fields as Config/Tricks):
 --   kind "move": a bike part spins (joint, about the head tube) over duration seconds, scored when
 --   it finishes; air only. kind "grab": held, scores its bonus every tick while held
@@ -16,7 +19,7 @@
 --   balance = true: the wheelie (Controllers/Wheelie): ground only, ticks while the balance
 --   needle is in the green (Wheelie below)
 --   maxPerRun: most times it can score in one run (client and server both cap it, Logic/TrickScore)
---   Ragdoll set: grabs held while flying limp, scored at Tricks.RagdollShare (RagdollFlipShare with flip). While one is held the
+--   Ragdoll set: grabs held while flying limp (bonus = what they score there). While one is held the
 --   stick turns the body (Controllers/RagdollController); spin = how much faster; flip = it keeps
 --   flipping on its own while held (1 = backwards, -1 = forwards; the stick still steers it).
 return {
@@ -53,27 +56,27 @@ return {
 
 	list = {
 		-- On the bike
-		{ id = "wheelie", set = "bike", nameKey = "TRICK_WHEELIE", descKey = "ABL_WHEELIE_DESC", level = 1, price = 0, free = true, icon = "", -- TODO icon
+		{ id = "wheelie", set = "bike", nameKey = "TRICK_WHEELIE", descKey = "ABL_WHEELIE_DESC", level = 1, free = true, icon = "", -- TODO icon
 			kind = "grab", balance = true, pose = "Wheelie", bonus = 0.02, tick = 0.5, maxPerRun = 60 },
-		{ id = "tailwhip", set = "bike", nameKey = "TRICK_TAILWHIP", descKey = "ABL_TAILWHIP_DESC", level = 2, price = 500, icon = "", -- TODO icon
+		{ id = "tailwhip", set = "bike", nameKey = "TRICK_TAILWHIP", descKey = "ABL_TAILWHIP_DESC", level = 2, icon = "", -- TODO icon
 			kind = "move", joint = "Whip", duration = 0.7, bonus = 0.1, pose = "Whip" },
-		{ id = "barspin", set = "bike", nameKey = "TRICK_BARSPIN", descKey = "ABL_BARSPIN_DESC", level = 3, price = 1500, icon = "", -- TODO icon
-			kind = "move", joint = "Bars", duration = 0.5, bonus = 0.08, pose = "Barspin" },
-		{ id = "superman", set = "bike", nameKey = "TRICK_SUPERMAN", descKey = "ABL_SUPERMAN_DESC", level = 5, price = 4000, icon = "", -- TODO icon
-			kind = "grab", pose = "Superman", bonus = 0.04 },
-		{ id = "cancan", set = "bike", nameKey = "TRICK_CANCAN", descKey = "ABL_CANCAN_DESC", level = 7, price = 10000, icon = "", -- TODO icon
-			kind = "grab", pose = "CanCan", bonus = 0.03 },
-		{ id = "lazyboy", set = "bike", nameKey = "TRICK_LAZYBOY", descKey = "ABL_LAZYBOY_DESC", level = 9, price = 25000, icon = "", -- TODO icon
-			kind = "grab", pose = "Lazyboy", bonus = 0.04 },
+		{ id = "barspin", set = "bike", nameKey = "TRICK_BARSPIN", descKey = "ABL_BARSPIN_DESC", level = 3, icon = "", -- TODO icon
+			kind = "move", joint = "Bars", duration = 0.5, bonus = 0.12, pose = "Barspin" },
+		{ id = "superman", set = "bike", nameKey = "TRICK_SUPERMAN", descKey = "ABL_SUPERMAN_DESC", level = 5, icon = "", -- TODO icon
+			kind = "grab", pose = "Superman", bonus = 0.07 },
+		{ id = "cancan", set = "bike", nameKey = "TRICK_CANCAN", descKey = "ABL_CANCAN_DESC", level = 7, icon = "", -- TODO icon
+			kind = "grab", pose = "CanCan", bonus = 0.08 },
+		{ id = "lazyboy", set = "bike", nameKey = "TRICK_LAZYBOY", descKey = "ABL_LAZYBOY_DESC", level = 9, icon = "", -- TODO icon
+			kind = "grab", pose = "Lazyboy", bonus = 0.1 },
 
 		-- Flying limp after a bail
-		{ id = "tuck_flip", set = "ragdoll", nameKey = "TRICK_TUCK_FLIP", descKey = "ABL_TUCK_FLIP_DESC", level = 1, price = 0, free = true, icon = "", -- TODO icon
-			kind = "grab", pose = "BallTuck", bonus = 0.04, spin = 2, flip = 1 },
-		{ id = "rag_superman", set = "ragdoll", nameKey = "TRICK_SUPERMAN", descKey = "ABL_RAG_SUPERMAN_DESC", level = 4, price = 2500, icon = "", -- TODO icon
-			kind = "grab", pose = "RagSuperman", bonus = 0.04 },
-		{ id = "starfish", set = "ragdoll", nameKey = "TRICK_STARFISH", descKey = "ABL_STARFISH_DESC", level = 6, price = 7500, icon = "", -- TODO icon
-			kind = "grab", pose = "Starfish", bonus = 0.04 },
-		{ id = "jesus_flip", set = "ragdoll", nameKey = "TRICK_JESUS_FLIP", descKey = "ABL_JESUS_FLIP_DESC", level = 10, price = 40000, icon = "", -- TODO icon
-			kind = "grab", pose = "JesusCross", bonus = 0.05, flip = -1 },
+		{ id = "tuck_flip", set = "ragdoll", nameKey = "TRICK_TUCK_FLIP", descKey = "ABL_TUCK_FLIP_DESC", level = 1, free = true, icon = "", -- TODO icon
+			kind = "grab", pose = "BallTuck", bonus = 0.06, spin = 2, flip = 1 },
+		{ id = "rag_superman", set = "ragdoll", nameKey = "TRICK_SUPERMAN", descKey = "ABL_RAG_SUPERMAN_DESC", level = 4, icon = "", -- TODO icon
+			kind = "grab", pose = "RagSuperman", bonus = 0.07 },
+		{ id = "starfish", set = "ragdoll", nameKey = "TRICK_STARFISH", descKey = "ABL_STARFISH_DESC", level = 6, icon = "", -- TODO icon
+			kind = "grab", pose = "Starfish", bonus = 0.08 },
+		{ id = "jesus_flip", set = "ragdoll", nameKey = "TRICK_JESUS_FLIP", descKey = "ABL_JESUS_FLIP_DESC", level = 10, icon = "", -- TODO icon
+			kind = "grab", pose = "JesusCross", bonus = 0.09, flip = -1 },
 	},
 }

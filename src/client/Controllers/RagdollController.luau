@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Ground = require(Shared.Logic.Ground)
 local Bike = require(Shared.Config.Bike)
+local BikerItems = require(Shared.Config.BikerItems)
 local Ragdoll = require(Shared.Logic.Ragdoll)
 local BikeWreck = require(Shared.Logic.BikeWreck)
 local MapGeometry = require(Shared.Logic.MapGeometry)
@@ -138,6 +139,31 @@ local function glide(dt)
 	local spin = active.core.AssemblyAngularVelocity + spinAxis * Bike.Glide.Spin * strength * dt
 	local maxSpin = Bike.Glide.MaxSpin * strength * State.timeScale
 	active.core.AssemblyAngularVelocity = if spin.Magnitude > maxSpin then spin.Unit * maxSpin else spin
+end
+
+-- Cardboard Wings glide (stats.glide = their level while worn, Config/BikerItems Glide): off the
+-- ground the fall is slowed to MaxFall, and part of the fall speed taken off pushes the body forward
+-- (the way it's going across the ground, or the camera's way when it's barely moving). Real speeds;
+-- dt is game time (slow motion, State.timeScale).
+local function wingGlide(dt)
+	local level = State.stats.glide or 0
+	if level <= 0 or onGround() then
+		return
+	end
+	local g = BikerItems.Glide
+	local scale = State.timeScale
+	local velocity = active.core.AssemblyLinearVelocity / scale
+	local maxFall = g.MaxFall - g.FallPerLevel * (level - 1)
+	local excess = -velocity.Y - maxFall
+	if excess <= 0 then
+		return
+	end
+	local cut = excess * (1 - math.exp(-g.Brake * dt))
+	local across = Vector3.new(velocity.X, 0, velocity.Z)
+	local forward = if across.Magnitude > 5 then across.Unit else flat(workspace.CurrentCamera.CFrame.LookVector)
+	local push = if across.Magnitude < g.MaxForward then forward * cut * g.Forward else Vector3.zero
+	local delta = (Vector3.yAxis * cut + push) * scale
+	Ragdoll.addVelocity(active.character, SpeedCurve.capDelta(active.core.AssemblyLinearVelocity, delta, scale))
 end
 
 -- The parts still joined to the core, following joints and sockets (a popped-off limb flies on
@@ -275,6 +301,7 @@ local function step(dt)
 		table.clear(turns) -- a new pose starts with no turn going
 		glide(dt * scale * scale)
 	end
+	wingGlide(dt * scale)
 	local speed = active.core.AssemblyLinearVelocity.Magnitude / scale
 	State.run.maxSpeed = math.max(State.run.maxSpeed, SpeedCurve.toVirtual(speed)) -- records are virtual
 	active.time += dt * scale

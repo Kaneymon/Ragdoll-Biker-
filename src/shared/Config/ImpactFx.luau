@@ -37,10 +37,10 @@ return {
 		DisplayOrder = 4, -- under the HUD
 	},
 
-	-- 3) Concussion: a dead stop on your head within RecordShare (5%) of your hardest hit ever.
+	-- 3) Concussion: a dead stop on your head within RecordShare (25%) of your hardest hit ever.
 	Concussion = {
 		MinLevel = 8, -- player level needed (test mode skips it)
-		RecordShare = 0.95, -- hit's raw mph >= this share of stats.recordImpact
+		RecordShare = 0.75, -- hit's raw mph >= this share of stats.recordImpact (0.95 was too rare: 0.75 is about 5x as often)
 		MinMph = 60, -- never for soft bumps (and not for a brand new player's first hit)
 		DeadStop = 0.3, -- head speed right after the hit <= this share of its speed before
 		Mult = 3, -- earnings bonus for the run (once per run)

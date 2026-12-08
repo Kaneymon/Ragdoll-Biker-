@@ -1,18 +1,18 @@
 -- The Upgrades window's TRICKS tab: everything the three ability slots can hold (Config/Abilities),
 -- "On the bike" first, then "Ragdoll", each under a header. Owned abilities have a button per slot
--- (tap the slot it's in again to empty it). Locked ones are hidden, a silhouette and ???, until
--- bought: grey with the level they unlock at, then a price. The HUD ability bar's EDIT and slots
--- open it (UI/AbilityBar). Prices are in-game money (ShopService).
+-- (tap the slot it's in again to empty it) and their trick level (Logic/TrickLevels: uses so far,
+-- what the next level needs, x score). Locked ones are hidden, a silhouette and ???, with the player
+-- level that unlocks them (no price). The HUD ability bar's EDIT and slots open it (UI/AbilityBar).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local P = require(Shared.Config.Palette)
 local Abilities = require(Shared.Logic.Abilities)
-local Progression = require(Shared.Logic.Progression)
+local TrickLevels = require(Shared.Logic.TrickLevels)
+local Format = require(Shared.Util.Format)
 local State = require(script.Parent.Parent.State)
 local AbilityController = require(script.Parent.Parent.Controllers.AbilityController)
 local Card = require(script.Parent.Card)
-local Shop = require(script.Parent.Shop)
 local UiKit = require(script.Parent.UiKit)
 
 local TricksTab = {}
@@ -61,25 +61,27 @@ local function header(parent, key, order)
 	return label
 end
 
+-- The trick's level, its score boost and the uses to the next level.
+local function levelLine(profile, def)
+	local uses = TrickLevels.uses(profile, def.id)
+	local level, need = TrickLevels.level(uses)
+	local mult = Format.mult(TrickLevels.mult(level))
+	if need == nil then
+		return { "ABL_TRICK_LEVEL_MAX", { level, mult } }
+	end
+	return { "ABL_TRICK_LEVEL", { level, mult, Format.number(uses), Format.number(need) } }
+end
+
 local function renderSet(window, set, base)
 	local profile = State.profile
-	local testing = Progression.testMode(profile)
 	for i, def in Abilities.list(set) do
 		local owned = Abilities.owns(profile, def.id)
 		local card
 		if owned then
-			card = Card.new(window.body, { title = { def.nameKey }, lines = { { def.descKey } }, buttons = slotButtons(set, def), order = base + i })
+			card = Card.new(window.body, { title = { def.nameKey }, lines = { { def.descKey }, levelLine(profile, def) }, buttons = slotButtons(set, def), order = base + i })
 		else
-			local button, line
-			if not Abilities.levelReached(profile, def) and not testing then
-				button = { "BTN_LOCKED", { def.level }, color = P.Disabled, disabled = true }
-				line = { "ABL_NEED_LEVEL", { def.level } }
-			else
-				button = Shop.priceButton(def.price, function()
-					Shop.buy("ability", def.id)
-				end, "ABL_UNLOCK")
-			end
-			card = Card.new(window.body, { title = { "ABL_LOCKED" }, lines = { { "ABL_LOCKED_DESC" }, line }, buttons = { button }, order = base + i })
+			local button = { "BTN_LOCKED", { def.level }, color = P.Disabled, disabled = true }
+			card = Card.new(window.body, { title = { "ABL_LOCKED" }, lines = { { "ABL_LOCKED_DESC" }, { "ABL_NEED_LEVEL", { def.level } } }, buttons = { button }, order = base + i })
 		end
 		sticker(card, def, owned)
 	end
