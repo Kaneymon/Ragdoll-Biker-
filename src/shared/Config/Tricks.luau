@@ -14,6 +14,7 @@ return {
 	GrabUpgradeShare = 0.25, -- share of the Wheels bonus each grab tick gets
 	SpinPose = "Tuck", -- rider pose while flipping
 	RagdollShare = 0.25, -- ragdoll poses score this share of their usual bonus
+	RagdollFlipShare = 1.5, -- ...and the ones that flip on their own (`flip`: Tuck Flip, Jesus Flip) this share (6x)
 	list = {
 		{ id = "backflip", nameKey = "TRICK_BACKFLIP", kind = "rotation", axis = "pitch", sign = 1, bonus = 0.1 },
 		{ id = "frontflip", nameKey = "TRICK_FRONTFLIP", kind = "rotation", axis = "pitch", sign = -1, bonus = 0.12 },

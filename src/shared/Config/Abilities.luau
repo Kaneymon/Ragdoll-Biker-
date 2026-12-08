@@ -16,7 +16,7 @@
 --   balance = true: the wheelie (Controllers/Wheelie): ground only, ticks while the balance
 --   needle is in the green (Wheelie below)
 --   maxPerRun: most times it can score in one run (client and server both cap it, Logic/TrickScore)
---   Ragdoll set: grabs held while flying limp, scored at Tricks.RagdollShare. While one is held the
+--   Ragdoll set: grabs held while flying limp, scored at Tricks.RagdollShare (RagdollFlipShare with flip). While one is held the
 --   stick turns the body (Controllers/RagdollController); spin = how much faster; flip = it keeps
 --   flipping on its own while held (1 = backwards, -1 = forwards; the stick still steers it).
 return {

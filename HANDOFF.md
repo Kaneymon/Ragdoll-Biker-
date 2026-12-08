@@ -71,7 +71,8 @@ The server keeps its own run per life in `RunTracker`: `Riding -> Ragdoll -> Pay
    bike rides away backwards until the next landing, with the controls and camera following the way it moves
    (`BikeController.reversed()`).
 5. **Ragdoll.** The body is limp and steerable a little (Helmet = air control, Kneepads = slide). Hits, sliding and
-   blasts hurt bones. Grabs can still be posed for 25% of their score.
+   blasts hurt bones. Grabs can still be posed for 25% of their score; the poses that flip (Tuck Flip, Jesus Flip)
+   score 150% (`Tricks.RagdollFlipShare`, 6x the old 25%).
    **[stack]** Big crashes add drama (`Config/ImpactFx`; concussion and slow-mo unlock at player level 8):
    - **FOV overshoot:** the camera FOV is a spring that kicks wider on a sudden speed gain and narrower on a hit,
      much harder at very high speed (`Fov.Dramatic`, FOV kept within 20–120).
@@ -148,7 +149,8 @@ Config: `Config/Tricks`. The multiplier starts at 1 and each trick adds its bonu
 - A full flip needs 88% of 360° (`FullTurnTolerance`).
 - **Variety:** a move or grab is worth 1.3x when it differs from the previous trick; a flip is worth 1.75x when it
   differs from the previous flip. Grab ticks repeat the same id, so only the first tick gets variety.
-- Grab tick = 0.25 s ÷ trick speed. Grabs while ragdolling count 25%.
+- Grab tick = 0.25 s ÷ trick speed. Grabs while ragdolling count 25%, and the ragdoll flips (Tuck Flip, Jesus Flip)
+  150%.
 - **Ragdoll air poses [stack]:** while flying limp, R / F / G strikes a random pose (Superman, Jesus Cross, Starfish,
   Ball Tuck; never the same twice running), held while the button is down, scoring like grabs at 25%. While posed the
   stick turns the body on its own axes: W forward roll, S back roll, A/D spin. A tap turns exactly one full turn
@@ -938,4 +940,4 @@ As of 2026-12-01. Move items to §2 when they ship.
 | 2026-12-01 | First version: design, features, style, pitfalls, workflow, API, assets, backlog | handoff thread |
 | 2026-12-05 | Added the PR #13–#17 stack (impact effects, recorded SFX, ragdoll poses, 360s, map rebuilds, per-map lighting, space tube, booster animation), the starter bike, new pitfalls, API entries and asset ids; window z-fight marked fixed in #11 | handoff thread |
 | 2026-12-07 | Private centred ramps with ghost riders and a climb-back guard; bail and bombs on one key; six bike repairs out of 5 and every upgrade capped at 5; MAPS plate and window; Tricks moved into Upgrades; Home Street and the arrow-led tutorial; Hill & Park costs what's left; Ramp and Bike upgrades in the Biker row look (picture, level pips, stat now > next), bike repairs always say what they do; minimap runs bottom to top | ramp and tutorial thread |
-| 2026-12-08 | Seat about three times stronger (260 at level 0, clean landings no longer crash); landing tail first rides away backwards; limb hit flash fades in, holds and fades out over 0.3 s instead of staying red; Space is jump only (now on the maps too) and left click / R1 bails and booms; the crash hit itself does 75% less damage | ramp and tutorial thread |
+| 2026-12-08 | Seat about three times stronger (260 at level 0, clean landings no longer crash); landing tail first rides away backwards; limb hit flash fades in, holds and fades out over 0.3 s instead of staying red; Space is jump only (now on the maps too) and left click / R1 bails and booms; the crash hit itself does 75% less damage; bailed-out flips (Tuck Flip, Jesus Flip) score 6x | ramp and tutorial thread |

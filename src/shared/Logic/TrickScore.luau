@@ -50,10 +50,14 @@ function TrickScore.award(combo, id, trickBonus, ragdoll, trickMult)
 	end
 	combo.lastTrick = id
 	bonus *= trickMult or 1
-	return if ragdoll then bonus * Tricks.RagdollShare else bonus
+	if ragdoll then
+		return bonus * (if def.flip then Tricks.RagdollFlipShare else Tricks.RagdollShare)
+	end
+	return bonus
 end
 
--- Riding tricks first, then poses held while ragdolling (same combo, RagdollShare of the bonus).
+-- Riding tricks first, then poses held while ragdolling (same combo, RagdollShare of the bonus, or
+-- RagdollFlipShare for the poses that flip).
 function TrickScore.multiplier(trickIds, trickBonus, ragdollIds, trickMult)
 	local combo = TrickScore.newCombo()
 	local mult = Tricks.StartMultiplier
