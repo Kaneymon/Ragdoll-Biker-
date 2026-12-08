@@ -12,6 +12,7 @@ local Localize = require(Shared.Services.Localize)
 local MapBuilder = require(script.Parent.Parent.World.MapBuilder)
 local LobbyBuilder = require(script.Parent.Parent.World.LobbyBuilder)
 local TutorialBuilder = require(script.Parent.Parent.World.TutorialBuilder)
+local RampKit = require(Shared.World.RampKit)
 
 local WorldService = {}
 
@@ -64,11 +65,11 @@ local function setupEnvironment()
 	end
 end
 
--- Where a rider starts on their own lane (Services/LaneService): map = a map id or a map def
--- (e.g. a copy of one built somewhere else), slot = their lane slot, laneUpgrades = profile.lane.
-function WorldService.spawnCFrame(map, rampLevel, slot, laneUpgrades)
+-- Where a rider starts on their own lane (built on their client, Controllers/OwnRamp): map = a map
+-- id or a map def (e.g. a copy of one built somewhere else), laneUpgrades = profile.lane (nil = plain).
+function WorldService.spawnCFrame(map, rampLevel, laneUpgrades)
 	local def = if type(map) == "table" then map else MapGeometry.def(map)
-	local lane = MapGeometry.lane(MapGeometry.get(def), slot or 1, nil, laneUpgrades)
+	local lane = MapGeometry.lane(MapGeometry.get(def), laneUpgrades)
 	return MapGeometry.spawnCFrame(def, rampLevel, Bike.Hover, lane)
 end
 
@@ -77,7 +78,7 @@ end
 -- Park's hills and the Mountain), so when any map with terrain is rebuilt, ALL terrain is cleared
 -- and every terrain map is rebuilt too. Yields (terrain is laid in batches): run it from the
 -- command bar in edit mode, then set LevelOfDetail = Disabled on each new map model by hand
--- (scripts can't) and save. Ramp lanes are never baked: LaneService builds them while playing.
+-- (scripts can't) and save. Ramp lanes are never baked: each client builds its own (Controllers/OwnRamp).
 function WorldService.rebuildMaps(ids)
 	local world = folder("World")
 	local list, terrain = {}, false
@@ -117,6 +118,7 @@ function WorldService.start()
 	setupCollisionGroups()
 	setupEnvironment()
 	Localize.publishTable()
+	RampKit.shareAssets() -- the barrier mesh, for the lanes clients build (Controllers/OwnRamp)
 	buildMaps()
 	folder("Bikes")
 end

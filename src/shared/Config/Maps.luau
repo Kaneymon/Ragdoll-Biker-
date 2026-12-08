@@ -38,6 +38,11 @@
 --   skirt = rock walls from the terrain's edges down to the floor: lip = how far the edges turn
 --   down, thickness, step = length of each wall section.
 -- Prop keys: the part-built props in World/Props and the textured meshes in Config/MeshProps.
+-- costsEverything = the map costs whatever money the player has, even $0 (Logic/Progression.mapPrice):
+--   Hill and Park, the map the tutorial has new players buy with what they earned on Home Street.
+-- Maps.home = Home Street, the small street hill every new player starts on (the tutorial,
+--   Config/Tutorial, World/TutorialBuilder): always owned, listed first in the Maps window, and ridden
+--   at Logic/Location TUTORIAL rather than on a mega ramp, so it isn't in Maps.list.
 local P = require(script.Parent.Palette)
 local MegaRamp = require(script.Parent.MegaRamp)
 
@@ -52,12 +57,14 @@ end
 
 local Maps = {
 	default = "hill_park",
+	-- after the tutorial's first run (its fixed starter cash), runs here pay at payoutMult
+	home = { id = "home_street", nameKey = "MAP_HOME_STREET", payoutMult = 0.5 },
 	PropCap = 220, -- max of one prop type on a map
 	FenceSpacing = 24, -- studs between fence posts
 	BarrierHeight = 6000, -- force field ceiling height above the highest ground in each stretch
 	list = {
 		{
-			id = "hill_park", nameKey = "MAP_HILL_PARK", price = 0, level = 1, payoutMult = 1,
+			id = "hill_park", nameKey = "MAP_HILL_PARK", price = 0, costsEverything = true, level = 1, payoutMult = 1,
 			x = 0, seed = 7,
 			landing = { angle = 14, length = 1700, width = 420 },
 			theme = theme(P.Grass, P.GrassDark, P.Coral, P.Orange, Enum.Material.Grass),

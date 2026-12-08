@@ -1,8 +1,9 @@
 -- Biker items: the Biker tab of the Upgrades window (they replaced the old biker upgrades).
--- Each item is bought once, then upgraded up to MaxLevel. Its stat only counts while it's worn
--- (profile.items.equipped), and every item can be worn at the same time.
---   stat value = Base[stat] + perLevel * level      (level 1 when bought)
---   price: buy = price, upgrade from level L = price * growth ^ L
+-- Each item is bought once (level 1), and only one can be worn at a time (profile.items.equipped).
+-- It levels up, up to MaxLevel, from bones broken while it's worn (profile.items.bones = id ->
+-- bones, counted at the cash out, Services/RunTracker): LevelBones[n] bones makes it level n + 1.
+-- Its stat only counts while it's worn.
+--   stat value = Base[stat] + perLevel * level
 -- format = how the menu shows the stat: "percent" (0.45 -> 45%) or "mult" (x1.6).
 -- color = the row's strip colour; thumb = the menu picture (render: assets/models/biker_items/thumbs,
 -- "" = the shirt icon until it's uploaded). Looks on the body: Config/BikerItemModels.
@@ -10,6 +11,13 @@ local P = require(script.Parent.Palette)
 
 return {
 	MaxLevel = 5,
+	-- Bones broken while worn to reach level 2, 3, 4 and 5 (one entry per level past 1).
+	LevelBones = { 25, 75, 200, 500 },
+	-- Cardboard Wings glide (the item with glide = true, Controllers/RagdollController): flying limp,
+	-- the fall is held at MaxFall studs/s (less FallPerLevel for each level past 1), Brake = how fast
+	-- a faster fall eases down to it (per second), and Forward = the share of the fall speed taken
+	-- off that pushes the body forward (until it's going MaxForward studs/s across the ground).
+	Glide = { MaxFall = 90, FallPerLevel = 10, Brake = 4, Forward = 0.5, MaxForward = 300 },
 	-- Stats with nothing worn.
 	Base = {
 		airControl = 0.15, -- ragdoll steering in the air (1 = full at any speed, see Bike.Glide)
@@ -21,22 +29,22 @@ return {
 	list = {
 		{
 			id = "armbands", nameKey = "ITEM_ARMBANDS", descKey = "ITEM_ARMBANDS_DESC",
-			stat = "bounce", perLevel = 0.14, price = 12000, growth = 3.5, format = "percent",
+			stat = "bounce", perLevel = 0.14, price = 12000, format = "percent",
 			color = P.Orange, thumb = "", -- TODO id: thumbs/ArmBand_Thumb.png
 		},
 		{
 			id = "babyoil", nameKey = "ITEM_BABYOIL", descKey = "ITEM_BABYOIL_DESC",
-			stat = "slide", perLevel = 0.15, price = 20000, growth = 3.5, format = "percent",
+			stat = "slide", perLevel = 0.15, price = 20000, format = "percent",
 			color = P.Coral, thumb = "", -- TODO id: thumbs/BabyOil_Thumb.png
 		},
 		{
 			id = "wings", nameKey = "ITEM_WINGS", descKey = "ITEM_WINGS_DESC",
-			stat = "airControl", perLevel = 0.3, price = 40000, growth = 3.5, format = "percent",
+			stat = "airControl", perLevel = 0.3, price = 40000, format = "percent", glide = true,
 			color = P.Wood, thumb = "", -- TODO id: thumbs/CardboardWings_Thumb.png
 		},
 		{
 			id = "cape", nameKey = "ITEM_CAPE", descKey = "ITEM_CAPE_DESC",
-			stat = "trickMult", perLevel = 0.3, price = 150000, growth = 4, format = "mult",
+			stat = "trickMult", perLevel = 0.3, price = 150000, format = "mult",
 			color = P.Sun, thumb = "", -- TODO id: thumbs/AuraCape_Thumb.png
 		},
 	},

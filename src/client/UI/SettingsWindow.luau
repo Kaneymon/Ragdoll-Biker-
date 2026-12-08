@@ -1,7 +1,6 @@
 -- SETTINGS: player stats, gamepasses, effect toggles and the controls list.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local P = require(Shared.Config.Palette)
@@ -14,6 +13,7 @@ local State = require(script.Parent.Parent.State)
 local Window = require(script.Parent.Window)
 local Card = require(script.Parent.Card)
 local StoreWindow = require(script.Parent.StoreWindow)
+local KeyHint = require(script.Parent.KeyHint)
 
 local SettingsWindow = {}
 
@@ -89,10 +89,6 @@ function renderers.effects(window)
 	end
 end
 
-local function keyName(keyCode)
-	return UserInputService:GetStringForKeyCode(keyCode) ~= "" and UserInputService:GetStringForKeyCode(keyCode) or keyCode.Name
-end
-
 function renderers.controls(window)
 	local picker = {}
 	for _, option in LAYOUTS do
@@ -108,7 +104,7 @@ function renderers.controls(window)
 		order += 1
 	end
 	for _, action in Controls.actions do
-		local line = if layout == "touch" then { "CTRL_BUTTON" } else { text = keyName(action.keys[if layout == "console" then 2 else 1]) }
+		local line = if layout == "touch" then { "CTRL_BUTTON" } else { text = KeyHint.label(action.keys[if layout == "console" then 2 else 1]) }
 		Card.new(window.body, { title = { action.nameKey }, lines = { line }, order = order })
 		order += 1
 	end

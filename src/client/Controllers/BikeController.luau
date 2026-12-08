@@ -1,4 +1,6 @@
 -- Bike mode: pedal, brake, steer and bunnyhop on the ground; spin in the air; land or crash.
+-- Landing tail first (spun round in the air) rides away backwards: the controls, camera and speed
+-- follow the way the bike goes and only the bike faces the other way, until the next landing.
 -- Ground riding sets the chassis velocity directly (arcade feel); air time is real physics.
 -- Speed soft cap (Logic/SpeedCurve): ride.speed is the virtual speed (what the HUD shows; pedalling,
 -- slopes, drag and top speed work in it as before) and the bike really moves at toActual of it.
@@ -27,7 +29,6 @@ local CRASH_MIN_SPEED = 70
 local TRUE_SPEED_RESPONSE = 12 -- how fast the measured speed follows (higher = jumpier)
 
 local ride = nil -- current bike context
-local held = false -- BikeController.setHeld: the bike waits at its start whatever the stick does
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Include
 
@@ -56,6 +57,11 @@ end
 -- each frame. Differs from groundSpeed() when something holds the bike back, e.g. riding into a wall.
 function BikeController.trueSpeed(): number
 	return ride and ride.trueSpeed or 0
+end
+
+-- Riding backwards right now (landed tail first; it lasts until the next landing).
+function BikeController.reversed(): boolean
+	return ride ~= nil and ride.reverse == true
 end
 
 -- Riding speed along the ground (virtual studs/s, Logic/SpeedCurve), 0 off the bike.
@@ -95,7 +101,12 @@ local function land(hit)
 	local look = cf.LookVector - n * cf.LookVector:Dot(n)
 	local planar = velocity - n * velocity:Dot(n)
 	local upright = cf.UpVector:Dot(n) >= math.cos(math.rad(Bike.CrashAngle))
-	local straight = planar.Magnitude < 20 or (look.Magnitude > 0.1 and look.Unit:Dot(planar.Unit) >= math.cos(math.rad(Bike.SideslipAngle)))
+	-- lined up with the way it's going: nose first, or tail first (a backwards landing rides away
+	-- backwards, ride.reverse)
+	local along = if look.Magnitude > 0.1 and planar.Magnitude > 0 then look.Unit:Dot(planar.Unit) else 1
+	local lined = math.cos(math.rad(Bike.SideslipAngle))
+	local reverse = planar.Magnitude >= 20 and along <= -lined
+	local straight = planar.Magnitude < 20 or along >= lined or reverse
 	ride.hop = nil
 	-- how hard it hit: the frame before touching down (contact may already have slowed the bike)
 	-- or a share of the straight-down speed, so slope landings bounce too. Real speeds: slow motion
@@ -103,9 +114,13 @@ local function land(hit)
 	local scale = State.timeScale
 	local before = ride.airVel or velocity
 	local impact = math.max(-velocity:Dot(n), -before:Dot(n), -before.Y * Bike.LandBounce.fall, 0) / scale
-	if upright and straight and not State.run.trickBusy then
-		ride.heading = flat(look)
-		ride.speed = SpeedCurve.toVirtual(math.max(0, velocity:Dot(look.Unit)) / scale)
+	-- a landing harder than the Seat takes is a crash (on the maps; Config/BikeUpgrades seat)
+	local tooHard = State.rules().hardLandings == true and impact > State.stats.landLimit
+	if upright and straight and not State.run.trickBusy and not tooHard then
+		local travel = if reverse then -look.Unit else look.Unit
+		ride.reverse = reverse
+		ride.heading = flat(travel)
+		ride.speed = SpeedCurve.toVirtual(math.max(0, velocity:Dot(travel)) / scale)
 		ride.align.CFrame = CFrame.lookAt(Vector3.zero, look.Unit, n)
 		ride.align.Enabled = true
 		-- sit the bike at ride height (a fast fall would otherwise sink into the deck this frame),
@@ -124,16 +139,21 @@ local function land(hit)
 		State.setPhase("Riding")
 		State.Landed:Fire(impact, hit.Instance, hit.Material)
 	else
+		if tooHard and upright and straight then
+			State.Notify:Fire("NOTE_HARD_LANDING")
+		end
 		State.RequestBail:Fire("crash")
 	end
 end
 
--- With no flip input the nose gently follows the flight path, so a clean jump lands clean.
+-- With no flip input the leading end gently follows the flight path, so a clean jump lands clean:
+-- the nose, or the tail when the bike flies backwards (launched riding backwards, or spun round).
 local function noseFollow(cf, velocity)
 	if velocity.Magnitude < 10 then
 		return 0
 	end
-	return cf.LookVector:Cross(velocity.Unit):Dot(cf.RightVector) * Bike.AirSpin.AutoLevel
+	local lead = if cf.LookVector:Dot(velocity) < 0 then -cf.LookVector else cf.LookVector
+	return lead:Cross(velocity.Unit):Dot(cf.RightVector) * Bike.AirSpin.AutoLevel
 end
 
 -- Pitch with no flip input: after a bunnyhop the front lifts first then the bike levels out
@@ -278,7 +298,8 @@ local function stepGround(dt)
 	local move = Input.move()
 	local falloff = Bike.TurnFalloff / (Bike.TurnFalloff + ride.speed)
 	-- the busted starter bike: sluggish steering, wobble and pull (Logic/StarterHandling)
-	local turn = StarterHandling.steer(ride.handling, -move.X * Bike.TurnRate * falloff, falloff, ride.speed, dt)
+	-- (the Handlebars' steerSpeed turns it faster)
+	local turn = StarterHandling.steer(ride.handling, -move.X * Bike.TurnRate * State.stats.steerSpeed * falloff, falloff, ride.speed, dt)
 	ride.heading = CFrame.fromAxisAngle(UP, turn * dt) * ride.heading
 	local forward = (ride.heading - n * ride.heading:Dot(n)).Unit
 	if checkBlocked(forward, dt) then
@@ -301,7 +322,8 @@ local function stepGround(dt)
 	ride.speed = math.clamp(ride.speed + accel * dt, 0, Bike.MaxSpeed * State.stats.speedMult)
 
 	stepBounce(dt)
-	ride.align.CFrame = CFrame.lookAt(Vector3.zero, forward, n) * stepLean(dt)
+	-- riding backwards (landed tail first): the bike faces back up the way it's going
+	ride.align.CFrame = CFrame.lookAt(Vector3.zero, if ride.reverse then -forward else forward, n) * stepLean(dt)
 	if ride.popQueued then
 		popHop(forward, n)
 		return
@@ -319,7 +341,7 @@ local function stepReady(dt)
 	chassis.AssemblyLinearVelocity = (ride.hold.Position - chassis.Position) * 10
 	chassis.AssemblyAngularVelocity = Vector3.zero
 	ride.align.CFrame = ride.hold.Rotation * stepLean(dt)
-	if not held and (Input.move().Z < -0.3 or ride.charge) then
+	if Input.move().Z < -0.3 or ride.charge then
 		State.setPhase("Riding")
 	end
 end
@@ -360,7 +382,7 @@ local function spinWheels(dt)
 	if not ride then
 		return
 	end
-	local wheelSpin = SpeedCurve.toActual(ride.speed) * State.timeScale / ride.wheelRadius
+	local wheelSpin = SpeedCurve.toActual(ride.speed) * State.timeScale / ride.wheelRadius * (if ride.reverse then -1 else 1)
 	ride.wheelAngle = (ride.wheelAngle + wheelSpin * dt) % (math.pi * 2)
 	local roll = CFrame.Angles(-ride.wheelAngle, 0, 0)
 	ride.joints.FrontSpin.Transform = roll
@@ -401,8 +423,11 @@ function BikeController.attach(bike: Model, isCurrent: () -> boolean): boolean
 			RearSpin = frameRoot:WaitForChild("RearSpin"),
 			Crank = frameRoot:WaitForChild("Crank"),
 		},
-		hold = chassis.CFrame,
-		heading = flat(chassis.CFrame.LookVector),
+		-- where the server placed the bike (BikeService sets Start), so a bike that dropped before
+		-- this ran is pulled back up to its spot on the player's own ramp
+		hold = bike:GetAttribute("Start") or chassis.CFrame,
+		heading = flat(chassis.CFrame.LookVector), -- the way it's going along the ground
+		reverse = false, -- riding backwards: landed tail first, the bike faces back against heading
 		normal = chassis.CFrame.UpVector,
 		groundPart = nil,
 		speed = 0,
@@ -423,16 +448,32 @@ function BikeController.attach(bike: Model, isCurrent: () -> boolean): boolean
 		-- tutorial lends a repaired bike, Logic/TutorialRules)
 		handling = StarterHandling.new(TutorialRules.bikeLevels(State.profile, State.location())),
 	}
-	ride.align.CFrame = chassis.CFrame.Rotation
+	ride.align.CFrame = ride.hold.Rotation
 	ride.align.Enabled = true
 	State.setPhase("Ready")
 	return true
 end
 
--- Keep the bike waiting at its start (Ready) even when the stick is pushed: the tutorial holds it
--- while its menus are up (Controllers/Tutorial).
-function BikeController.setHeld(on: boolean)
-	held = on
+-- Put the bike back at a start spot, stopped and waiting (Ready). The ramp guard
+-- (Controllers/RampGuard) uses it when a rider rides back up past their start.
+function BikeController.resetTo(cframe: CFrame)
+	if not ride then
+		return
+	end
+	local chassis = ride.chassis
+	chassis.CFrame = cframe
+	chassis.AssemblyLinearVelocity = Vector3.zero
+	chassis.AssemblyAngularVelocity = Vector3.zero
+	ride.hold = cframe
+	ride.heading = flat(cframe.LookVector)
+	ride.reverse = false
+	ride.normal = cframe.UpVector
+	ride.speed = 0
+	ride.charge, ride.popQueued, ride.hop = nil, false, nil
+	ride.bounce, ride.bounceSpeed = 0, 0
+	ride.lastPosition = nil
+	ride.align.CFrame = cframe.Rotation
+	State.setPhase("Ready")
 end
 
 -- Stop driving the bike (bail). Returns the old context so the rider can inherit its motion.

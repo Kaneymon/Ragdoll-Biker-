@@ -25,6 +25,18 @@ function InjuryModel.new()
 	return { bones = {}, injuries = {}, injuryOrder = {}, impactMoney = 0, impacts = 0, lucky = {}, luckyMoney = 0, hurt = 0 } -- lucky = list of { id, nameKey, money }
 end
 
+-- How much of a hurt counts after a crash off the bike (Config/Injuries Crash). since = game
+-- seconds since the crash, nil = this ragdoll wasn't a crash (everything counts in full).
+function InjuryModel.crashScale(since: number?): number
+	local crash = Injuries.Crash
+	return if since ~= nil and since < crash.HitWindow then crash.HitScale else 1
+end
+
+-- Whether a bail for this reason is a crash (Config/Injuries Crash.Reasons).
+function InjuryModel.isCrash(reason: string?): boolean
+	return reason ~= nil and Injuries.Crash.Reasons[reason] == true
+end
+
 function InjuryModel.injury(id)
 	return injuryById[id]
 end

@@ -27,19 +27,25 @@ end
 for _, name in { "Input", "BikeController", "TrickController", "RagdollController", "DamageDetector", "WreckDetector", "GearController", "HazardController", "CameraController", "RobuxEffects", "SlowMo", "MapAmbience", "SpaceHazards", "BoosterSpin", "CapeFlutter" } do -- CapeFlutter: workstream 6
 	start(Controllers[name], "start")
 end
+start(Controllers.BailButton, "start") -- Space / A: bail, and with an exploder the bomb button
 start(Controllers.AbilityController, "start") -- workstream 3: ability slots (and the wheelie)
 start(Controllers.SpeedCap, "start") -- impact feel: speed soft cap on gravity
 start(Controllers.ImpactRecorder, "start") -- workstream 2: records the hardest hit for the payout replay
 start(Controllers.Tutorial, "start") -- the new-player tutorial's steps
+-- private ramps: your own lane, putting you back if you climb it, other riders as ghosts
+start(Controllers.OwnRamp, "start")
+start(Controllers.RampGuard, "start")
+start(Controllers.GhostRiders, "start")
 start(Client.Feedback.Feedback, "start")
 
+start(UI.Pointer, "create") -- the tutorial's arrow (before the windows and HUD register buttons on it)
 local windows = {
-	upgrades = start(UI.UpgradesWindow, "create"),
+	maps = start(UI.MapsWindow, "create"),
+	upgrades = start(UI.UpgradesWindow, "create"), -- its Tricks tab is the ability shop (UI/TricksTab)
 	store = start(UI.StoreWindow, "create"),
 	settings = start(UI.SettingsWindow, "create"),
 	garage = start(UI.GarageWindow, "create"),
 }
-windows.abilities = start(UI.AbilitiesWindow, "create") -- workstream 3: the Tricks window
 start(UI.Hud, "create", windows)
 start(UI.PayoutSheet, "create")
 start(UI.OfferPopup, "create", windows)

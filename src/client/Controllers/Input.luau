@@ -115,6 +115,14 @@ function Input.setRules(rules)
 	end
 end
 
+-- Retitle a bound action's on-screen phone button (a Config/Text key). The title goes back to the
+-- action's own nameKey whenever the keys are bound again (Input.setRules).
+function Input.setTitle(name: string, key: string)
+	if bound[name] then
+		ContextActionService:SetTitle(name, Localize.get(key))
+	end
+end
+
 -- Press or let go of a bound action from one of our own on-screen buttons (the HUD ability bar's
 -- slots on phones, UI/AbilityBar), as if its key had been pressed.
 function Input.press(name: string, isDown: boolean)

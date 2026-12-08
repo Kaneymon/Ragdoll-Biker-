@@ -21,12 +21,14 @@ local State = require(script.Parent.Parent.State)
 local Input = require(script.Parent.Parent.Controllers.Input)
 local BikeController = require(script.Parent.Parent.Controllers.BikeController)
 local GearController = require(script.Parent.Parent.Controllers.GearController)
+local BailButton = require(script.Parent.Parent.Controllers.BailButton)
 local RagdollController = require(script.Parent.Parent.Controllers.RagdollController)
 local Session = require(script.Parent.Parent.Controllers.Session)
 local Location = require(Shared.Logic.Location)
 local Ragdoll = require(Shared.Logic.Ragdoll)
 local UiKit = require(script.Parent.UiKit)
 local Window = require(script.Parent.Window)
+local Pointer = require(script.Parent.Pointer)
 local UiAssets = require(Shared.Config.UiAssets)
 local Kit = UiAssets.V3
 
@@ -52,8 +54,11 @@ local function anchored(props, x, y)
 	return props
 end
 
--- Top left: money badge, level badge and the silver star with the level number (menu kit).
+-- Top left: money badge, level badge and the silver star with the level number (menu kit), and the
+-- XP bar under the level badge: money earned toward the next level (Progression.level).
 local BADGE = 1.2 -- badge art scale (art units -> screen pixels)
+local XP_BAR = 18 -- XP bar height (pixels)
+local XP_GAP = 4 -- above and below the XP bar
 local function buildTopLeft(gui)
 	local k = BADGE
 	ui.money = UiKit.image(Kit.money, { Size = UDim2.fromOffset(182 * k, 48 * k), Position = UDim2.fromOffset(12, 12), Parent = gui })
@@ -65,36 +70,48 @@ local function buildTopLeft(gui)
 	local star = UiKit.image(Kit.star, { Size = UDim2.fromOffset(72 * k, 74 * k), Position = UDim2.fromOffset(12 + 118 * k, 12 + 33 * k), Parent = gui })
 	ui.starText = UiKit.label({ text = "1", style = "Heading", font = "Title", color = P.KitLight, outline = P.KitEdge, outlineThickness = 1.5, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(35 * k, 37 * k), Size = UDim2.fromOffset(34 * k, 24 * k), Parent = star })
 	UiKit.fit(ui.starText, 22 * k)
+	local xp
+	xp, ui.setXp = UiKit.bar({ Size = UDim2.fromOffset(116 * k, XP_BAR), Position = UDim2.fromOffset(12 + 4 * k, 12 + 92 * k + XP_GAP), color = P.Sun, Parent = gui })
+	xp.Name = "XpBar"
+	ui.xpText = UiKit.label({ text = "", style = "Small", font = "Title", color = P.KitLight, outline = P.KitEdge, outlineThickness = 1, Size = UDim2.new(1, -8, 1, 0), Position = UDim2.fromOffset(4, 0), ZIndex = 3, Parent = xp })
+	UiKit.fit(ui.xpText, XP_BAR - 3)
 end
 
--- Left: the menu plates. PLAY (lobby) or LOBBY (ramp), then the menus.
+-- Left: the menu plates. PLAY (lobby) or LOBBY (ramp) on top, then the menus. MAPS and UPGRADES
+-- are named for the tutorial's arrow (UI/Pointer: "hud.maps", "hud.upgrades").
 local MENU_SCALE, PLAY_SCALE = 0.85, 0.95
+local MENU_HEIGHT = 600 -- room for PLAY/LOBBY and five plates
 local function buildMenu(gui, windows)
 	ui.menu = Instance.new("Frame")
 	ui.menu.Name = "Menu" -- UI/Minimap moves aside while it shows
 	ui.menu.BackgroundTransparency = 1
-	ui.menu.Size = UDim2.fromOffset(Theme.MenuButton.X, 520)
-	ui.menu.Position = UDim2.fromOffset(4, 12 + 92 * BADGE + 8)
+	ui.menu.Size = UDim2.fromOffset(Theme.MenuButton.X, MENU_HEIGHT)
+	ui.menu.Position = UDim2.fromOffset(4, 12 + 92 * BADGE + XP_BAR + 2 * XP_GAP + 4)
 	ui.menu.Parent = gui
 	UiKit.listLayout(ui.menu, nil, 6, Enum.HorizontalAlignment.Left)
-	-- PLAY in the lobby takes you to your ramp; LOBBY on the ramp takes you back
-	ui.play = UiKit.menuButton({ key = "BTN_PLAY", kind = "green", icon = "play", scale = PLAY_SCALE, LayoutOrder = 0, Parent = ui.menu, onClick = function()
+	-- PLAY in the lobby takes you to your ramp; LOBBY on the ramp takes you back (one shows at a time)
+	ui.play = UiKit.menuButton({ key = "BTN_PLAY", Name = "Play", kind = "green", icon = "play", scale = PLAY_SCALE, LayoutOrder = 0, Parent = ui.menu, onClick = function()
 		Session.travel(Location.RAMP)
 	end })
-	UiKit.menuButton({ key = "BTN_UPGRADES", kind = "hazard", icon = "arrow", scale = MENU_SCALE, LayoutOrder = 1, Parent = ui.menu, onClick = function()
+	ui.lobby = UiKit.menuButton({ key = "BTN_LOBBY", Name = "Lobby", kind = "green", icon = "home", scale = PLAY_SCALE, LayoutOrder = 0, Parent = ui.menu, onClick = function()
+		Session.travel(Location.LOBBY)
+	end })
+	local maps = UiKit.menuButton({ key = "BTN_MAPS", Name = "Maps", kind = "gold", icon = "map", scale = MENU_SCALE, LayoutOrder = 1, Parent = ui.menu, onClick = function()
+		windows.maps:toggle()
+	end })
+	Pointer.register("hud.maps", maps)
+	local upgrades = UiKit.menuButton({ key = "BTN_UPGRADES", Name = "Upgrades", kind = "hazard", icon = "arrow", scale = MENU_SCALE, LayoutOrder = 2, Parent = ui.menu, onClick = function()
 		windows.upgrades:toggle()
 	end })
-	UiKit.menuButton({ key = "SHOP_COSMETICS", kind = "purple", icon = "shirt", scale = MENU_SCALE, LayoutOrder = 2, Parent = ui.menu, onClick = function()
+	Pointer.register("hud.upgrades", upgrades)
+	UiKit.menuButton({ key = "SHOP_COSMETICS", Name = "Cosmetics", kind = "purple", icon = "shirt", scale = MENU_SCALE, LayoutOrder = 3, Parent = ui.menu, onClick = function()
 		windows.garage:toggle()
 	end })
-	UiKit.menuButton({ key = "BTN_STORE", kind = "red", icon = "cash", scale = MENU_SCALE, LayoutOrder = 3, Parent = ui.menu, onClick = function()
+	UiKit.menuButton({ key = "BTN_STORE", Name = "Store", kind = "red", icon = "cash", scale = MENU_SCALE, LayoutOrder = 4, Parent = ui.menu, onClick = function()
 		windows.store:toggle()
 	end })
-	UiKit.menuButton({ key = "BTN_SETTINGS", kind = "blue", icon = "gear", scale = MENU_SCALE, LayoutOrder = 4, Parent = ui.menu, onClick = function()
+	UiKit.menuButton({ key = "BTN_SETTINGS", Name = "Settings", kind = "blue", icon = "gear", scale = MENU_SCALE, LayoutOrder = 5, Parent = ui.menu, onClick = function()
 		windows.settings:toggle()
-	end })
-	ui.lobby = UiKit.menuButton({ key = "BTN_LOBBY", kind = "green", icon = "home", scale = MENU_SCALE, LayoutOrder = 5, Parent = ui.menu, onClick = function()
-		Session.travel(Location.LOBBY)
 	end })
 end
 
@@ -152,9 +169,11 @@ local fuel = 1 -- last booster fuel fraction
 
 local function refreshProfile(profile)
 	ui.moneyText.Text = Format.money(profile.money)
-	local level = Progression.level(profile.totalEarned)
+	local level, left, need = Progression.level(profile.totalEarned)
 	UiKit.setText(ui.levelText, "HUD_LEVEL", level)
 	ui.starText.Text = tostring(level)
+	ui.setXp(left / need)
+	UiKit.setText(ui.xpText, "HUD_XP", Format.number(math.floor(left)), Format.number(math.ceil(need)))
 	hasBooster = Progression.equippedBooster(profile) ~= nil
 	hasExploder = (Progression.equippedExploder(profile)) ~= nil
 	-- one meter: BOOST fuel (orange) when a booster is on, else EXPLOSIVES (red, full while bombs are left)
@@ -262,9 +281,11 @@ local function onNotify(key, ...)
 	end)
 end
 
+-- "LEFT CLICK TO BAIL!", or "... TO BOOM!" when the bail would be a blast (Controllers/BailButton).
 local function bailPromptKey()
 	local device = Input.device()
-	return if device == "touch" then "HUD_BAIL_TOUCH" elseif device == "console" then "HUD_BAIL_PAD" else "HUD_BAIL"
+	local base = if BailButton.booms() then "HUD_BOOM_PROMPT" else "HUD_BAIL"
+	return if device == "touch" then base .. "_TOUCH" elseif device == "console" then base .. "_PAD" else base
 end
 
 local function nearGround(chassis)

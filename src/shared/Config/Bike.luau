@@ -14,9 +14,10 @@ return {
 	TurnFalloff = 120, -- higher = keeps turning at speed
 	AirSpin = { Pitch = 5.0, Yaw = 5.0, Response = 9, AutoLevel = 3 }, -- W/S flip (Pitch), A/D spin round (Yaw, 360s); both x spinSpeed
 	CrashAngle = 55, -- degrees off upright on landing = crash
-	SideslipAngle = 70, -- degrees between bike and travel direction = crash
+	SideslipAngle = 70, -- degrees between bike and travel direction = crash (landing backwards, within
+	-- this of straight back, rides away backwards instead: Controllers/BikeController)
 	LeaveGroundGrace = 0.25,
-	-- Bunnyhop (where Logic/Location allows it, the lobby): hold Hop to crouch, let go to pop.
+	-- Bunnyhop (Space / A, everywhere Logic/Location allows it): hold Hop to crouch, let go to pop.
 	-- Pop speed goes from Min (a tap) to Max (held for ChargeTime) plus PedalShare x the Pedals
 	-- jumpHeight; Max is about a second of air, enough for a tailwhip or a quick flip.
 	-- Crouch = studs the bike sinks at full charge, NoseUp/NoseTime = the front-wheel-first lift,
@@ -62,13 +63,18 @@ return {
 	Rest = { Speed = 4, Time = 1.2, MaxTime = 30, FallBelowMap = 150 },
 	-- Ragdoll body surface (Baby Oil lowers the friction, Arm Bands raise the bounce).
 	RagdollPhysics = { Density = 0.9, Friction = 1.2, Elasticity = 0.15, FrictionWeight = 5, ElasticityWeight = 1 },
-	-- Upgradable stats and their starting values (see BikeUpgrades.luau).
+	-- Bike stats and their starting values (see BikeUpgrades.luau).
+	-- steerSpeed (Handlebars), spinSpeed (Frame), jumpHeight (Suspension), cycleSpeed (Chain) and
+	-- landLimit (Seat) are upgraded; trickSpeed, trickBonus and bailForce are fixed (Robux
+	-- power-ups still multiply them, Logic/Progression).
 	Base = {
+		steerSpeed = 1,
 		trickSpeed = 1,
 		spinSpeed = 1,
 		jumpHeight = 35,
 		cycleSpeed = 70,
 		trickBonus = 0,
 		bailForce = 30,
+		landLimit = 90,
 	},
 }

@@ -215,7 +215,7 @@ end
 -- An icon: the menu kit's glyphs (arrow, cash, gear, cart, shirt, play, home) or the older pack's
 -- (coin, star, lock, cross, ...).
 function UiKit.icon(name, props)
-	local icon = UiKit.image(Kit.icons[name] or Assets.Icons[name], {})
+	local icon = UiKit.image(Kit.icons[name] or Assets.Icons[name] or "", {}) -- "" = not uploaded yet
 	icon.ScaleType = Enum.ScaleType.Fit
 	return apply(icon, props)
 end
@@ -373,7 +373,7 @@ end
 -- Art (305 x 106 units): label from x 52, centred at y 48; icon centred at (275, 50).
 function UiKit.menuButton(props)
 	local k = props.scale or 1
-	local button = UiKit.image(Kit.menu[props.kind or "blue"], { Size = UDim2.fromOffset(Theme.MenuButton.X * k, Theme.MenuButton.Y * k) }, "ImageButton")
+	local button = UiKit.image(Kit.menu[props.kind or "blue"] or Kit.menu.blue, { Size = UDim2.fromOffset(Theme.MenuButton.X * k, Theme.MenuButton.Y * k) }, "ImageButton")
 	local label = UiKit.label({
 		key = props.key, style = "Title", font = "Title", color = P.KitLight, outline = true,
 		Name = "Label", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromOffset(50 * k, 48 * k), Size = UDim2.fromOffset(196 * k, 48 * k), TextXAlignment = Enum.TextXAlignment.Left, Parent = button,

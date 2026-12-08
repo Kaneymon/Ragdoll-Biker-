@@ -1,4 +1,5 @@
--- Boosters (hold for a short push, limited fuel) and exploders (one big blast per run).
+-- Boosters (hold for a short push, limited fuel) and exploders (a few blasts per run, fired with the
+-- bail button: Controllers/BailButton).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -66,17 +67,27 @@ local function step(dt)
 	State.BoostChanged:Fire(true, fuel / stats.fuel)
 end
 
-local function explode()
+-- Whether a bomb would go off right now (an exploder on, bombs left, riding or ragdolling where
+-- gear works).
+function GearController.canExplode(): boolean
 	local force = State.profile and Progression.equippedExploder(State.profile)
-	local part = corePart()
-	if not force or bombsLeft <= 0 or not part or not BOOST_PHASES[State.phase] or not State.rules().gear then
-		return
+	return force ~= nil and bombsLeft > 0 and corePart() ~= nil and BOOST_PHASES[State.phase] == true and State.rules().gear == true
+end
+
+-- Fires the next bomb: off the bike it is the bail (Controllers/Blast), in the ragdoll it throws
+-- the body again. Returns whether one went off.
+function GearController.explode(): boolean
+	if not GearController.canExplode() then
+		return false
 	end
+	local force = Progression.equippedExploder(State.profile)
+	local part = corePart()
 	bombsLeft -= 1
 	Net.event("BombUsed"):FireServer()
 	local travel = part.AssemblyLinearVelocity
 	local direction = (Vector3.yAxis * EXPLODE_UP + (if travel.Magnitude > 1 then travel.Unit else Vector3.zero)).Unit
 	Blast.launch(part.Position, force, direction)
+	return true
 end
 
 -- Bombs left this run (0 when no exploder is equipped).
@@ -90,11 +101,6 @@ function GearController.start()
 	State.ProfileChanged:Connect(function()
 		if State.phase == "Ready" or State.phase == "Loading" then
 			refill()
-		end
-	end)
-	Input.Began:Connect(function(name)
-		if name == "Explode" then
-			explode()
 		end
 	end)
 end

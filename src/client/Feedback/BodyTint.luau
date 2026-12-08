@@ -1,11 +1,12 @@
--- Body-part damage tint (Config/ImpactFx BodyTint): each hurt body part takes on a colour from light
--- red to a deep, almost black red as its damage this run grows (the sum of its bones' damage,
--- Logic/InjuryModel, grouped by body part as Config/Bones does for R6 and R15). Every hit flashes the
--- part and fades it into its new colour over Flash seconds of game time, so slow motion stretches
--- it; sliding contact only fades. The tint is a Highlight per body part (fill only, no outline,
--- hidden behind anything in front of it), so it shows over Shirts, Pants and T-shirts on every rig;
--- layered clothing and accessories are their own meshes and stay untinted on top of it. It goes
--- away with the character (respawn) and is cleared on every new run.
+-- Body-part hit flash (Config/ImpactFx BodyTint): every hit flashes the hurt body part red. The red
+-- fades in over FadeIn, holds for Hold, then fades out over FadeOut (real seconds, slow motion or
+-- not), and the limb is back to normal. How deep the red is grows with the part's damage
+-- this run (the sum of its bones' damage, Logic/InjuryModel, grouped by body part as Config/Bones
+-- does for R6 and R15). A hit during a flash fades in again from wherever it is. Sliding contact
+-- doesn't flash. The flash is a Highlight per body part (fill only, no outline, hidden behind
+-- anything in front of it), so it shows over Shirts, Pants and T-shirts on every rig; layered
+-- clothing and accessories are their own meshes and stay untinted on top of it. It goes away with
+-- the character (respawn) and is cleared on every new run.
 -- Uses at most one Highlight per body part (15 on R15); Roblox draws at most 31 at a time.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -19,7 +20,7 @@ local State = require(script.Parent.Parent.State)
 local BodyTint = {}
 
 local B = ImpactFx.BodyTint
-local tints = {} -- body part -> { highlight, fromColor, fromAlpha, toColor, toAlpha, t }
+local tints = {} -- body part -> { highlight, color, alpha, fromAlpha, t } (t = seconds into the flash)
 local thumpAt = 0
 
 -- The part's damage this run: the sum of its bones' damage mph.
@@ -75,38 +76,56 @@ end
 
 local function onImpact(part, _speed, _result, kind)
 	local character = State.character
-	if not injuryFx() or not part or not character or not part:IsDescendantOf(character) or not Bones.byPart[part.Name] then
+	if kind == "contact" or not injuryFx() or not part or not character or not part:IsDescendantOf(character) or not Bones.byPart[part.Name] then
 		return
 	end
 	local tint = tints[part]
 	if not tint or not tint.highlight.Parent then
-		tint = { highlight = newHighlight(part), toColor = B.Colors[1], toAlpha = 1 }
+		tint = { highlight = newHighlight(part) }
 		tints[part] = tint
 	end
 	local s = shade(damageOf(part.Name))
-	local flash = kind ~= "contact"
-	-- start from the flash, or (sliding) from wherever the tint is right now
-	tint.fromColor = if flash then B.FlashColor else tint.highlight.FillColor
-	tint.fromAlpha = if flash then B.FlashTransparency else tint.highlight.FillTransparency
-	tint.toColor = colorAt(s)
-	tint.toAlpha = B.Transparency[1] + (B.Transparency[2] - B.Transparency[1]) * s
+	tint.color = colorAt(s)
+	tint.alpha = B.Transparency[1] + (B.Transparency[2] - B.Transparency[1]) * s
+	tint.fromAlpha = tint.highlight.FillTransparency -- a hit mid-flash fades in from where it is
 	tint.t = 0
+	tint.highlight.FillColor = tint.color
+	tint.highlight.Enabled = true
 	local now = os.clock()
-	if flash and now - thumpAt >= B.ThumpGap then
+	if now - thumpAt >= B.ThumpGap then
 		thumpAt = now
 		Sfx.play("TintThump")
 	end
+end
+
+-- Fill transparency t seconds into a flash: fade in, hold, fade out (1 = invisible). nil = done.
+local function flashAlpha(tint, t: number): number?
+	if t < B.FadeIn then
+		return tint.fromAlpha + (tint.alpha - tint.fromAlpha) * (t / B.FadeIn)
+	end
+	t -= B.FadeIn
+	if t < B.Hold then
+		return tint.alpha
+	end
+	t -= B.Hold
+	if t < B.FadeOut then
+		return tint.alpha + (1 - tint.alpha) * (t / B.FadeOut)
+	end
+	return nil
 end
 
 local function step(dt)
 	for part, tint in tints do
 		if not tint.highlight.Parent then
 			tints[part] = nil
-		elseif tint.t and tint.t < 1 then
-			tint.t = math.min(1, tint.t + dt * State.timeScale / B.Flash)
-			local k = 1 - (1 - tint.t) ^ 2 -- fast out of the flash, settling into the colour
-			tint.highlight.FillColor = tint.fromColor:Lerp(tint.toColor, k)
-			tint.highlight.FillTransparency = tint.fromAlpha + (tint.toAlpha - tint.fromAlpha) * k
+		elseif tint.t then
+			tint.t += dt
+			local alpha = flashAlpha(tint, tint.t)
+			tint.highlight.FillTransparency = alpha or 1
+			if not alpha then
+				tint.t = nil -- done: the limb is back to normal until the next hit
+				tint.highlight.Enabled = false -- off Roblox's count of 31 Highlights drawn at once
+			end
 		end
 	end
 end

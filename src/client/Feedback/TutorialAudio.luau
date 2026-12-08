@@ -8,7 +8,7 @@ local State = require(script.Parent.Parent.State)
 
 local TutorialAudio = {}
 
-local PROMPTS = { spin = true, land = true, bail = true, upgrade = true }
+local PROMPTS = { spin = true, land = true, bail = true, upgrade = true, maps = true }
 local FAILS = { missed = true, crashed = true }
 
 function TutorialAudio.start()
@@ -17,7 +17,7 @@ function TutorialAudio.start()
 			Sfx.play("TutorialPrompt")
 		elseif FAILS[step] then
 			Sfx.play("TutorialFail")
-		elseif step == "maps" then
+		elseif step == "go" then
 			Sfx.play("TutorialDone")
 		end
 	end)

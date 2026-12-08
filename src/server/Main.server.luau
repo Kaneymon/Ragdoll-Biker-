@@ -2,7 +2,7 @@
 local Services = script.Parent.Services
 
 local ORDER = {
-	"WorldService", "DataService", "ShopService", "MonetizationService", "LocationService", "LaneService", "BikeService", "RunTracker",
+	"WorldService", "DataService", "ShopService", "MonetizationService", "LocationService", "BikeService", "RunTracker",
 	"ObbyService", "AfkService", "LeaderboardService",
 	"BikerItemsService", -- workstream 6: biker items (after DataService and ShopService)
 	"ServerBuffService", "MinimapService", -- workstream 8: server buffs, live minimap

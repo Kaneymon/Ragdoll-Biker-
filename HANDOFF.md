@@ -48,7 +48,7 @@ Lobby (ride, hop, shop) --PLAY--> top of your Ramp --W--> ride down, launch off 
    ^                                                          |
    |                                                tricks in the air (multiplier)
    |                                                          |
-   +-- respawn on ramp <-- CASH OUT <-- INSURANCE PAYOUT <-- bail (Space) -> ragdoll, hits, injuries, rest
+   +-- respawn on ramp <-- CASH OUT <-- INSURANCE PAYOUT <-- bail (left click) -> ragdoll, hits, injuries, rest
 ```
 
 Run phases (client `State.phase`, mirrored on the player attribute `RunPhase`):
@@ -56,24 +56,35 @@ Run phases (client `State.phase`, mirrored on the player attribute `RunPhase`):
 The server keeps its own run per life in `RunTracker`: `Riding -> Ragdoll -> Payout -> Done`.
 
 1. **Ride.** W pedals, S brakes, A/D steer. Ground riding sets the chassis velocity directly (arcade feel);
-   air time is real physics. Ramp level decides how far up the mega ramp you start.
+   air time is real physics. Start Height (Ramp tab) decides how far up your own mega ramp lane you start; riding
+   back up the ramp past that point puts you back at your start (`Controllers/RampGuard`, `Ramp.guardDistance`).
 2. **Launch.** Kickers (and any part with the `Launch` attribute) throw the bike. Pop scales with entry speed
-   (`Bike.LaunchPopPerSpeed`) and the Pedals upgrade (`jumpHeight`).
+   (`Bike.LaunchPopPerSpeed`) and the Suspension repair (id `pedals`, `jumpHeight`).
 3. **Tricks.** Flips are detected from the bike's real rotation; tailwhip and barspin are button moves; grabs
    tick the multiplier while held. Variety bonuses reward switching tricks (§1.5).
-4. **Bail.** Space throws the rider off (Seat upgrade = `bailForce`). Exploders can blast you off or further.
+4. **Bail.** Left click (R1 on a gamepad) throws the rider off; a click on a button on screen never does. With an
+   exploder equipped the same click is the bomb: the first press is a bail boosted by a blast, and each press after
+   that (ragdolled) sets off another bomb (`Controllers/BailButton`). Space only ever jumps.
    Stopping for `Bike.AutoBailIdle` seconds on the ramps bails you automatically. Crashing (bad landing angle or
-   sideslip) also bails.
-5. **Ragdoll.** The body is limp and steerable a little (Helmet = air control, Kneepads = slide). Hits, sliding and
-   blasts hurt bones. Grabs can still be posed for 25% of their score.
+   sideslip) also bails, and so does landing harder than the Seat repair takes (`landLimit`; never at Seat 5).
+   Landing tail first (spun round in the air, within `Bike.SideslipAngle` of straight back) is not a crash: the
+   bike rides away backwards until the next landing, with the controls and camera following the way it moves
+   (`BikeController.reversed()`).
+5. **Ragdoll.** The body is limp and steerable a little (Cardboard Wings = air control, Baby Oil = slide). Hits,
+   sliding and blasts hurt bones. The ragdoll set's tricks (Tuck Flip, Superman, Starfish, Jesus Flip) are held
+   while flying limp and score their own bonus (`Config/Abilities`). With Cardboard Wings worn the body glides: in
+   the air its fall is held at `BikerItems.Glide.MaxFall` (90 studs/s, 10 less per level past 1) and half the fall
+   speed taken off pushes it forward, up to 300 studs/s across the ground (`RagdollController` `wingGlide`).
    **[stack]** Big crashes add drama (`Config/ImpactFx`; concussion and slow-mo unlock at player level 8):
    - **FOV overshoot:** the camera FOV is a spring that kicks wider on a sudden speed gain and narrower on a hit,
      much harder at very high speed (`Fov.Dramatic`, FOV kept within 20–120).
    - **Speed lines** from the screen edges once you're within 35% of your recorded top speed.
    - **Slow motion:** once per run, when the ragdoll beats your top speed, it looks 0.5 s down the flight path;
      if that ends in a hard hit, time slows to 0.25x until the hit and 3 s after (never over 6 s).
-   - **Concussion:** a dead stop on the head within 5% of your hardest hit ever: bright, black-and-white, swaying
+   - **Concussion:** a dead stop on the head within 25% of your hardest hit ever (`RecordShare` 0.75, was 5%): bright, black-and-white, swaying
      view with blur and a ringing tone (full 5 s, fades over 7 s). **x3 earnings** for the run, once per run.
+   - **Limb hit flash:** a hit (not sliding contact) flashes that limb red: in over 0.1 s, held 0.1 s, out over
+     0.1 s (real time), darker red the more that limb is hurt (`ImpactFx.BodyTint`, `Feedback/BodyTint`).
    - **Limb pops:** a hit within 10% of your top speed has a 2.5% chance (server roll) to pop that arm or leg off.
      **x1.5 earnings per limb.** A popped limb stops taking damage.
 6. **Payout.** When the body rests (or after `Bike.Rest.MaxTime`), the server builds the payout sheet. CASH OUT adds
@@ -88,7 +99,7 @@ Players are always in one of two locations (player attribute `Location`, rules i
 | Rule | Lobby | Ramp |
 |---|---|---|
 | tricks (trick buttons in the air) | yes | yes |
-| hop (Space = bunnyhop) | yes | no (Space = bail) |
+| hop (Space = bunnyhop) | yes | yes |
 | bail on purpose / auto-bail when stopped | no | yes |
 | gear (boost, explode) | no | yes |
 | payout | no (crash and stop = back to lobby middle) | yes |
@@ -96,6 +107,13 @@ Players are always in one of two locations (player attribute `Location`, rules i
 
 On the ramps riders are in the `Riders` collision group (pass through each other) until they pass their map's
 kicker, then `Slope` (collide with each other, never with ramp riders).
+
+**Private ramps.** Every rider's mega ramp lane sits on the map's centre line, and each client builds only its own
+(`Controllers/OwnRamp`, `Workspace.World.OwnLane`, from `Logic/MapGeometry.lane` and the profile's lane upgrades).
+Other riders still on their ramp float in the air and look like force-field ghosts (`Controllers/GhostRiders`,
+`Palette.Ghost`) until they cross their kicker's lip. The server pins network ownership to the rider at the bail so
+the floating ragdoll doesn't hand off. Home Street (location `Tutorial`) is the street hill new players start on
+(§1.7).
 
 ### 1.4 The Lobby
 
@@ -133,7 +151,15 @@ Config: `Config/Tricks`. The multiplier starts at 1 and each trick adds its bonu
 - A full flip needs 88% of 360° (`FullTurnTolerance`).
 - **Variety:** a move or grab is worth 1.3x when it differs from the previous trick; a flip is worth 1.75x when it
   differs from the previous flip. Grab ticks repeat the same id, so only the first tick gets variety.
-- Grab tick = 0.25 s ÷ trick speed. Grabs while ragdolling count 25%.
+- Grab tick = 0.25 s ÷ trick speed.
+- **Tricks unlock by player level** (`Config/Abilities` `level`, no price). Wheelie and Tuck Flip are free; then
+  Tailwhip 2, Barspin 3, Rag Superman 4, Superman 5, Starfish 6, Can-Can 7, Lazy Boy 9, Jesus Flip 10. Each set's
+  tricks score more the later they unlock. A trick unlocked by a level-up goes into the first empty slot of its set
+  at the cash out, with a "NEW TRICK" note. Abilities bought before this change stay owned.
+- **Trick levels** (`Tricks.Levels`, `Logic/TrickLevels`): every use of an ability trick (a move finished, a grab or
+  wheelie held, however long) counts at the cash out (`profile.trickUses`). 5 / 15 / 40 / 100 / 250 uses make it
+  level 1–5, and each level adds 20% to its score (level 5 = x2). Flips have no level. The TRICKS tab shows each
+  trick's level, uses and score boost. Not used at the daily event (fair play).
 - **Ragdoll air poses [stack]:** while flying limp, R / F / G strikes a random pose (Superman, Jesus Cross, Starfish,
   Ball Tuck; never the same twice running), held while the button is down, scoring like grabs at 25%. While posed the
   stick turns the body on its own axes: W forward roll, S back roll, A/D spin. A tap turns exactly one full turn
@@ -150,6 +176,10 @@ Config: `Config/Injuries`, `Config/Bones`. Logic: `Logic/InjuryModel` (pure and 
   Boots multiply it).
 - Damage is **cumulative mph per bone**. Hits under 20 mph don't hurt; one hit counts for at most 1000 mph.
   Difficulty curve: up to 500 mph a hit counts ×1.25, above that each extra mph counts ×0.6.
+- **Crashes hurt less than bails** (`Injuries.Crash`, `InjuryModel.crashScale`): after crashing off the bike (bad
+  landing, too hard for the Seat, sideslip, riding into something, a wheelie loop-out) hits and sliding in the first
+  0.3 s (game time) count at 25% of their speed (75% less damage); everything after that counts in full. Blasts
+  always count in full; sounds, shake and slow-mo still use the real hit. Bails you choose count in full.
 - **Bone statuses** by cumulative mph: contusion 30, fracture 120, break 300, multi-break 700, shattered 1800,
   dust 5000 (darkest red).
 - **Easy then hard:** the first 100 hurt bones are easy; after that each hit's bone damage is scaled by
@@ -177,20 +207,30 @@ Config: `Economy`, `Ramp`, `BikeUpgrades`, `BikerUpgrades`, `Boosters`, `Explode
 Logic: `Logic/Progression` (the server and the menus use the same maths, so prices always agree).
 
 - **Level** comes from `totalEarned`: level 2 needs $150, each next level ×1.5.
-- **Ramp start height:** 30 levels, from 10% to 99% of the selected map's ramp length. Cost `120 × 1.45^level`.
-- **Bike upgrades** (to level 50, cost `baseCost × growth^level`): Handles (trick speed), Frame (spin speed),
-  Pedals (jump height off ramps), Sprocket (cycle speed), Wheels (trick bonus), Seat (bail force).
-- **Biker upgrades** (to level 50): Helmet (air control while ragdolled), Kneepads (slide), Body Armour (bounce),
-  Boots (bones per hit). Level ~20 Helmet / Kneepads feels like the original ragdoll control.
-- **Boosters** (hold Shift, limited fuel, upgrade to 10): Desk Fan $1k, Propeller $10k, Fireworks $60k,
+- **Every levelled upgrade goes to level 5** (start height, Steepness, Wideness, bike repairs, boosters,
+  exploders). Level 5 is roughly what the old level 10–12 did, not the old top level, and costs grow faster per
+  level to match. `Progression.capLevels` caps old saves on load (the levels above 5 aren't refunded).
+- **Ramp tab:** Start Height (`Config/Ramp`), plus the lane upgrades Steepness and Wideness and the Flat / High
+  launchers (`Config/Lanes`, `UI/RampLaneCards`).
+- **Bike repairs** (cost `baseCost × growth^level`, `Config/BikeUpgrades`): Wheels (less wobble), Handlebars
+  (`handles`: faster steering, less steering wobble), Frame (faster flips), Suspension (`pedals`: higher jumps),
+  Chain (`sprocket`: faster pedalling), Seat (softer landings: `landLimit`, from 260 up to never crashing at 5; a clean landing on Hill and Park measures
+  about 145 from the lowest start and about 450 from the top). The
+  starter bike's faults (`Config/StarterHandling`) fade as the matching repairs level up.
+- **Biker items** (`Config/BikerItems`, Biker tab): Arm Bands (bounce) $12k, Baby Oil (slide) $20k, Cardboard Wings
+  (air control and glide) $40k, Aura Farmer Cape (trick multiplier) $150k. Each is bought once (level 1) and only
+  one can be worn at a time (wearing one takes the other off; old saves keep the first worn). Items level up to 5
+  from bones broken while worn (`profile.items.bones`, counted at the cash out): 25 / 75 / 200 / 500 bones for
+  levels 2–5 (`LevelBones`). No money upgrades any more.
+- **Boosters** (hold Shift, limited fuel, upgrade to 5): Desk Fan $1k, Propeller $10k, Fireworks $60k,
   Tiny Jet $400k, Turbine $3M, Rocket $25M. Modelled on the bike (turbine and jet are deliberately big).
-- **Exploders** (X, one blast per bomb, upgrade to 10): Grenade $7.5k, Landmine $50k, RPG $400k, Nuke $2.5M.
+- **Exploders** (the bail key, one blast per bomb, upgrade to 5): Grenade $7.5k, Landmine $50k, RPG $400k, Nuke $2.5M.
   Up to 3 bombs per run; extra bombs cost 1x, 5x, 25x. Bombs hang on a belt round the rider's hips.
 - **Maps** (each ramp is 2x the last, each landing slope 3x):
 
 | Map | Price | Level | Money | Ramp length | Landing length | Ground |
 |---|---|---|---|---|---|---|
-| Hill & Park | free | 1 | x1 | 680 | 1,700 | parts, grass; [stack] terrain hills and valleys round it, stream and ponds |
+| Hill & Park | whatever money you have (FREE at $0) | 1 | x1 | 680 | 1,700 | parts, grass; [stack] terrain hills and valleys round it, stream and ponds |
 | Skate Park | $75k | 12 | x2 | 1,360 | 5,100 (with 4 roll-in dips) | concrete; [stack] half-pipe walls the whole way down |
 | Streets | $2.5M | 20 | x4 | 2,720 | 15,300 | road, pavements, houses |
 | Mountain | $25M | 30 | x8 | 5,440 | 45,900 | Roblox terrain; [stack] a deep ravine |
@@ -198,6 +238,14 @@ Logic: `Logic/Progression` (the server and the menus use the same maths, so pric
 
   Maps sit side by side 2000 studs apart on X (Mountain at −2000), each inside a sealed force-field box, so every map
   can see the others (envy and curiosity).
+- **Home Street** (`Config/Maps home`, location `Tutorial`, built by `World/TutorialBuilder`) is the first map: a
+  short street hill with a skate park kicker. Every player owns it; it's first in the MAPS window and pays x0.5 after
+  the tutorial's fixed starter cash. New saves own no mega ramp map, and PLAY takes them to Home Street until they do.
+- **Tutorial** (`Config/Tutorial`): the first Home Street run teaches ride, spin, land and bail and pays $250. Then a
+  bouncing arrow (`UI/Pointer`) points at UPGRADES, the Bike tab and a repair to buy; then at MAPS and Hill & Park
+  (costs what's left); then at its RIDE HERE. Nothing opens by itself, and they can ride Home Street again in
+  between. Reaching a mega ramp map finishes it; Skip gives Hill & Park and goes there. The steps come from the save
+  (`tutorialPaid`, anything bought, maps owned), so leaving and coming back resumes them.
 - **[stack] Space Station hazards** (each player's own, `Controllers/SpaceHazards`): asteroids drifting through the
   tube, cargo ships flying up and down it, and red laser wheels round the pipe junctions (turned by the server clock
   so everyone sees the same angles). Lasers split asteroids and blow up ships; touching any of them throws and hurts
@@ -232,11 +280,12 @@ Controls (read-only list per device). Rebinding and per-device layout changers a
 | Pedal / brake / steer | W / S / A D | left stick | stick |
 | Front / back flip (air) | W / S | left stick | stick |
 | Side flip (air); 360 in the stack | A / D | left stick | stick |
-| Bunnyhop (lobby) / Bail (ramps) | Space | A | button |
+| Bunnyhop (everywhere) | Space | A | button |
+| Bail, then Boom with an exploder (ramps) | Left click | R1 | button |
 | Boost | Left Shift | R2 | button |
-| Explode | X | Y | button |
-| Tailwhip / Barspin | Q / E | L1 / R1 | buttons |
-| Superman / Lazy Boy / Can-Can (on bike); random air pose (ragdolled, stack) | R / F / G | X / B / DPad Up | buttons |
+| Ability slots 1 / 2 / 3 (tricks, `Config/Abilities`) | Q / R / F | X / B / L1 | ability bar slots |
+| Swap a slot's ability | 1 / 2 / 3 | DPad Left / Up / Right | ability bar arrow tabs |
+| Slow-mo pass (air) | T | DPad Down | button |
 | Roll / spin a posed ragdoll (stack) | W S / A D | left stick | stick |
 | Look around | hold right mouse | – | – |
 
@@ -252,7 +301,7 @@ Controls (read-only list per device). Rebinding and per-device layout changers a
 | Bike | Textured BMX mesh, 10% bigger, steering about the head tube | live | `World/BikeBuilder`, `tools/bike_template.luau` |
 | Bike | Paint jobs tint the paintable BMX; trails | live | `Config/Cosmetics` |
 | Bike | Wrecked bike tumbles with hinged wheels after a bail | live | `Logic/BikeWreck` |
-| Bike | Bunnyhop and tricks in the lobby | live | `Bike.Hop`, `Logic/Location` |
+| Bike | Bunnyhop (lobby and maps) and tricks | live | `Bike.Hop`, `Logic/Location` |
 | Rider | Procedural poses for R6 and R15, hands on grips, feet on pedals | live | `Logic/RiderPose`, `Config/Poses` |
 | Rider | Seat fitted to avatar leg length | live | `Poses.PedalReach` |
 | Ragdoll | Limp ragdoll for both rig styles, steerable glide | live | `Logic/Ragdoll`, `Controllers/RagdollController` |
@@ -281,6 +330,14 @@ Controls (read-only list per device). Rebinding and per-device layout changers a
 | Robux | Store catalogue, passes, power-ups, 2x payout (free in test mode only) | live, not wired to Marketplace | `MonetizationService` |
 | Audio | 34 sound hooks with uploaded ids | live (greatly extended in the stack) | `Config/Sounds`, `Services/Sfx` |
 | VFX | Placeholder particle presets | live (to be replaced) | `Config/VfxPresets`, `Services/Vfx` |
+| Ramps | Private centred lanes, ghost riders, climb-back guard | this PR | `Controllers/OwnRamp`, `GhostRiders`, `RampGuard` |
+| Gear | Bail and bombs on one key | this PR | `Controllers/BailButton` |
+| Bike | Six repairs out of 5, hard landings crash until Seat 5 | this PR | `Config/BikeUpgrades`, `Config/StarterHandling` |
+| UI | MAPS plate and window, Tricks as an Upgrades tab | this PR | `UI/MapsWindow`, `UI/TricksTab`, `UI/Hud` |
+| Tricks | Unlock by level, trick levels from uses | this PR | `Config/Abilities`, `Logic/TrickLevels`, `RunTracker` |
+| Biker | Items bought once, levelled by bones, one worn; wings glide | this PR | `Config/BikerItems`, `ShopService`, `RagdollController` |
+| UI | XP bar under the level badge (money toward the next level) | this PR | `UI/Hud` |
+| Tutorial | Home Street as a map, arrow-led menu steps | this PR | `UI/Pointer`, `UI/TutorialPrompts`, `Controllers/Tutorial`, `Services/TutorialService` |
 
 ---
 
@@ -410,7 +467,14 @@ Things that have already cost time. Read before touching the area.
 - **Rebuilding a map wipes hand edits.** `WorldService` only builds maps that are missing, but any deliberate rebuild
   replaces `Workspace.World.<map>` entirely.
 - **Uploading from Studio needs an approved folder.** Studio's Assistant Settings → MCP Permissions → approved upload
-  directories must include the folder holding the files.
+  directories must include the folder holding the files. The MCP's `upload_image` refuses other URLs (GitHub raw
+  links are "not trusted"), so a cloud session needs a folder on the owner's PC to upload from.
+- **The tutorial finds buttons by name.** `UI/Pointer` names: HUD plates `hud.maps` / `hud.upgrades`, window tabs
+  `<window>.tab.<id>` (`Window.new{ pointer = ... }`), card buttons via Card's `pointer` field
+  (`upgrades.bike.<id>`, `upgrades.bike.buy`, `maps.<id>.buy`, `maps.<id>.ride`). Moving a button is fine; renaming
+  or removing one means updating `UI/TutorialPrompts` `target()`.
+- **`studio_patch.py` doesn't delete.** A file removed or renamed in git stays in Studio until you destroy it by hand
+  (this PR: `Client.UI.AbilitiesWindow`, `Server.Services.LaneService`, `Server.World.LaneBuilder`).
 - **Asset moderation.** New sound and image uploads can stay silent / blank until Roblox finishes reviewing them
   (they usually still play for the owner in Studio).
 - **Audio uploads are capped per month**, so short clips are packed into sound sheets (one upload each) and played with
@@ -503,8 +567,10 @@ Things that have already cost time. Read before touching the area.
 - **Landing bounce** reads velocity from the frame *before* touchdown and a share of the fall speed, otherwise slope
   landings don't bounce and fast falls sink into the deck.
 - **Fast hits bounce away within one frame.** Hit detection reach grows with part speed. The per-run hurt cap is 400.
-- **Shared keys.** Space is Hop in the lobby and Bail on ramps; E is barspin in the air and the shop prompt on the
-  ground (`airOnly`). Bind per location rule, not globally.
+- **Keys by place.** Space only ever jumps (Hop, everywhere); left click is Bail on the maps and is unbound in the
+  lobby, so clicks there go to the world as usual. A click on an on-screen button stays with the button (Roblox hands
+  GUI clicks to the GUI before `ContextActionService`). Keys that double up (`airOnly`, e.g. T) are taken only in
+  the air. Bind per location rule, not globally.
 - **Menus vs riding.** Starting to ride closes menus; any menu opening closes the offer popup (`Window.Opened`); arriving
   in the lobby closes everything (`Window.AllClosed`). "Press W to ride" sits on its own layer above menus.
 - **Loadout changes respawn the rider** on the ramp while still Riding (fresh bike with the new gear).
@@ -639,7 +705,7 @@ Model attributes: WheelRadius, FrontOnBars, Wrecked (after BikeWreck.loosen)
 | Module | Job | Key functions |
 |---|---|---|
 | `Progression` | all upgrade and economy maths | `upgradeCost(def, level)`, `statValue(set, def, level)`, `stats(profile, now)` (bike + biker + Robux effects), `effects(profile, now)`, `gravity`, `rampCost(level)`, `gearCost(kind, def, level)`, `boosterStats`, `exploderForce`, `charges`, `chargeCost`, `equippedBooster/Exploder`, `cosmetic(kind, id)`, `equippedCosmetic`, `storeItem(id)`, `powerupLeft`, `level(totalEarned) → level, into, need`, `map(id)`, `testMode(profile)` |
-| `InjuryModel` | hits → bone damage → statuses, injuries, money (pure) | `new()`, `applyImpact(report, partName, speedChange, bonesPerHit, endless)`, `rollLucky(rawMph, record, spentEnough, rng)`, `applyLucky`, `summary(report, multiplier, mapMult)`, `mph`, `rawMph`, `severity`, `boneStatus`, `money` |
+| `InjuryModel` | hits → bone damage → statuses, injuries, money (pure) | `new()`, `applyImpact(report, partName, speedChange, bonesPerHit, endless)`, `rollLucky(rawMph, record, spentEnough, rng)`, `applyLucky`, `summary(report, multiplier, mapMult)`, `mph`, `rawMph`, `severity`, `boneStatus`, `money`, `crashScale(since)`, `isCrash(reason)` |
 | `TrickScore` | trick lookup and multiplier maths | `def(id)`, `newCombo()`, `award(combo, id, trickBonus, ragdoll)`, `multiplier(trickIds, trickBonus, ragdollIds)` |
 | `MapGeometry` | ramp, kicker, landing (with dips), spawns (pure) | `def(id)`, `get(def)`, `landPoint(g, along)`, `landNormalAt`, `landSegments`, `startDistance(def, rampLevel)`, `spawnCFrame(def, rampLevel, hover, side)`, `floorY(def)` |
 | `Location` | where a player is and the rules there | `of(player)`, `rules(location)`, `LOBBY`, `RAMP`, `ATTRIBUTE` |
@@ -660,7 +726,9 @@ from the template on load, so add fields there):
 ```
 money, totalEarned, rampLevel
 bike   = { handles, frame, pedals, sprocket, wheels, seat }        -- levels
-biker  = { helmet, kneepads, bodyarmour, boots }
+items  = { owned = {id -> level}, equipped = {id -> true} (one), bones = {id -> bones broken worn} }
+abilities = { owned = {id -> true} (bought before level unlocks), bike = {3 ids}, ragdoll = {3 ids} }
+trickUses = {id -> uses}                                         -- trick levels
 boosters  = { owned = {id -> level}, equipped = id | "" }
 exploders = { owned = {id -> level}, charges = {id -> bombs}, equipped }
 maps   = { owned = {id -> true}, selected = id }
@@ -677,7 +745,7 @@ stats = { totalRuns, totalDistance, totalBones, totalEarned, highestSpeed, furth
 (`{id, mult, count}` for concussion and limb pops).
 
 **Stats** (`Progression.stats`): bike stats (`trickSpeed, spinSpeed, jumpHeight, cycleSpeed, trickBonus, bailForce`),
-biker stats (`airControl, slide, bounce, bonesPerHit`), Robux effects (`payoutMult, endlessBones, gravityControl,
+biker stats (`airControl, slide, bounce, trickMult, bonesPerHit`, `glide` = the Cardboard Wings level while worn), Robux effects (`payoutMult, endlessBones, gravityControl,
 gravity, speedMult, trickSpeedMult, endlessBoost, freeShopping`).
 
 ### 6.7 Client (`src/client`)
@@ -714,6 +782,11 @@ Signals: `PhaseChanged(phase, prev)`, `ProfileChanged(profile)`, `StatsChanged(s
 | `MapAmbience` **[stack]** | per-map sky, lighting and gravity on this client | `start()` |
 | `SpaceHazards` **[stack]** | Space Station asteroids, ships, lasers (client-side) | `start()` |
 | `BoosterSpin` **[stack]** | booster rotor animation (`BoosterRotor` / `BoosterGlow` tags) | `start()` |
+| `OwnRamp` | builds this player's own lane where they ride (`Workspace.World.OwnLane`) | `ensure()`, `current() → lane, def, rampLevel` |
+| `RampGuard` | puts a rider back at their start if they ride up their ramp | `start()` |
+| `GhostRiders` | other riders on their ramps look like force-field ghosts | `start()` |
+| `BailButton` | the Bail key: bail, boosted by a bomb with an exploder, then more bombs | `press()`, `booms()` |
+| `Tutorial` | the tutorial's steps (`State.TutorialStep`) | `step()`, `finish()` (Skip) |
 
 [stack] also adds `BikeController.trueSpeed()` (real distance moved per frame, slow-mo taken out; used by the HUD),
 `groundSpeed()`, `pedalling()`, `RagdollController.inAir()`, `CameraController.speed()` and `setWave(weight)`.
@@ -723,8 +796,15 @@ Signals: `PhaseChanged(phase, prev)`, `ProfileChanged(profile)`, `StatsChanged(s
 
 **UI** (`src/client/UI`): `UiKit` (building blocks), `Window` (modal with tabs; `Window.new`, `:open`, `:openTab`,
 `:close`, `:toggle`, `Window.closeAll`, signals `Opened` / `AllClosed`), `Card` (menu row), `Shop` (`buy`, `equip`,
-`priceButton`), `Hud`, `PayoutSheet`, `Skeleton`, `OfferPopup`, `UpgradesWindow`, `StoreWindow`, `GarageWindow`,
-`SettingsWindow`, `GravitySlider`, `ShopPrompts`.
+`priceButton`), `Hud`, `PayoutSheet`, `Skeleton`, `OfferPopup`, `UpgradesWindow` (tabs Ramp, Bike, Biker,
+Boosters, Exploders, Tricks), `MapsWindow`, `TricksTab` (the Tricks tab's renderer), `Pointer` (the tutorial's
+arrow: `register(name, button)`, `alias`, `point(name?)`, `create()`), `TutorialPrompts`, `StoreWindow`,
+`GarageWindow`, `SettingsWindow`, `GravitySlider`, `ShopPrompts`, `Minimap` (the run's progress, drawn bottom to top:
+start at the bottom, landing at the top). `Card` button specs take `pointer = name`. The Ramp, Bike and Biker tabs
+use `UpgradeRow.new(parent, spec)` instead of `Card` (picture tile, name, what it does, extra lines, 5 level pips,
+stat now > next, flag buttons, which also take `pointer`); `UpgradeThumb.new(kind, id)` draws a Ramp or Bike row's
+picture (a ViewportFrame of the player's own bike parts, or a little model; `Config/UpgradeThumbs`) and
+`UpgradeStats` gives the stat line from each upgrade's `statKey`.
 In PR #10, `UiKit` adds the kit pieces: `image`, `sliced`, `panel`, `plate`, `row`, `ribbon`, `tab` /
 `setTabActive`, `button` (flag), `menuButton`, `closeButton`, `caption`, `fit`.
 
@@ -744,7 +824,8 @@ In PR #10, `UiKit` adds the kit pieces: `image`, `sliced`, `panel`, `plate`, `ro
 | File | Holds |
 |---|---|
 | `Bike` | handling, hop, landing bounce, stand pose, wreck physics, glide (ragdoll control), rest, base stats |
-| `BikeUpgrades`, `BikerUpgrades` | upgrade lists (stat, per level, max, cost curve) |
+| `BikeUpgrades`, `BikerUpgrades` | upgrade lists (stat, per level, max, cost curve, `statKey` for the row's stat text) |
+| `UpgradeThumbs` | Ramp and Bike upgrade rows' colours and pictures (bike part names, or shapes for a little model) |
 | `Boosters`, `Exploders` | gear lists, prices, upgrade curves, bomb charges |
 | `Ramp`, `Economy` | ramp start levels; levels, payout cap, autosave, DataStore name, 2x price, test mode access |
 | `Maps`, `MegaRamp`, `MeshProps`, `Decals`, `Environment`, `Hazards` | map geometry and dressing |
@@ -848,6 +929,11 @@ As of 2026-12-01. Move items to §2 when they ship.
 - Nobody has done a full ride through the Space Station (level 40 lock).
 - Grinding isn't implemented (rails and boxes are just obstacles).
 - The big turbine booster can block the chase camera's view of the rider (asked, not decided).
+- The gold MAPS plate (`assets/ui/v3/menu_gold.png`) and map icon (`icon_map.png`) aren't uploaded yet: the MAPS
+  plate shows blue with no icon until their ids go in `Config/UiAssets` (`V3.menu.gold`, `V3.icons.map`).
+  `tools/make_map_art.py` redraws them.
+- Hard landings: Seat `landLimit` values are set from measured clean landings but not from long play; ghosts haven't
+  been checked with two players.
 
 **In progress**
 - Busted starter BMX: modelled and textured in Blender (`bmx_bike/starter/`); still to upload, add to
@@ -870,3 +956,6 @@ As of 2026-12-01. Move items to §2 when they ship.
 |---|---|---|
 | 2026-12-01 | First version: design, features, style, pitfalls, workflow, API, assets, backlog | handoff thread |
 | 2026-12-05 | Added the PR #13–#17 stack (impact effects, recorded SFX, ragdoll poses, 360s, map rebuilds, per-map lighting, space tube, booster animation), the starter bike, new pitfalls, API entries and asset ids; window z-fight marked fixed in #11 | handoff thread |
+| 2026-12-07 | Private centred ramps with ghost riders and a climb-back guard; bail and bombs on one key; six bike repairs out of 5 and every upgrade capped at 5; MAPS plate and window; Tricks moved into Upgrades; Home Street and the arrow-led tutorial; Hill & Park costs what's left; Ramp and Bike upgrades in the Biker row look (picture, level pips, stat now > next), bike repairs always say what they do; minimap runs bottom to top | ramp and tutorial thread |
+| 2026-12-08 | Seat about three times stronger (260 at level 0, clean landings no longer crash); landing tail first rides away backwards; limb hit flash fades in, holds and fades out over 0.3 s instead of staying red; Space is jump only (now on the maps too) and left click / R1 bails and booms; the crash hit itself does 75% less damage; bailed-out flips (Tuck Flip, Jesus Flip) score 6x | ramp and tutorial thread |
+| 2026-12-08 | Tricks unlock by player level (no price) and score more the later they unlock; trick levels from uses (+20% score a level); biker items bought once, levelled by bones broken while worn, one worn at a time; Cardboard Wings glide; XP bar under the level badge; concussions about 5x as often (within 25% of the record hit) | ramp and tutorial thread |

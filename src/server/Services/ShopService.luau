@@ -125,29 +125,35 @@ local function buyCosmetic(kind)
 	end
 end
 
--- Biker items (workstream 6): bought once at level 1 and worn straight away, then upgraded.
+-- Puts on one biker item and takes the rest off (only one is worn at a time); nil takes it off.
+local function wearOnly(items, id)
+	table.clear(items.equipped)
+	if id ~= nil then
+		items.equipped[id] = true
+	end
+end
+
+-- Biker items (workstream 6): bought once (level 1) and worn straight away. They level up from bones
+-- broken while worn (Services/RunTracker, Progression.itemBonesLevel), not with money.
 local function buyItem(profile, id)
 	local def = Progression.item(id)
 	if not def then
 		return "NOTE_ERROR"
 	end
 	local items = profile.items
-	local level = items.owned[id]
-	return charge(profile, Progression.itemCost(def, level), function()
-		items.owned[id] = if level == nil then 1 else level + 1
-		if level == nil then
-			items.equipped[id] = true
-		end
+	return charge(profile, Progression.itemCost(def, items.owned[id]), function()
+		items.owned[id] = 1
+		wearOnly(items, id)
 	end)
 end
 
--- Biker items can all be worn at once, so Equip puts this one on or takes it off.
+-- Only one biker item is worn at a time: Equip swaps to this one, or takes it off if it's worn.
 local function wearItem(player, profile, id)
-	if profile.items.owned[id] == nil then
+	local items = profile.items
+	if items.owned[id] == nil then
 		return false
 	end
-	local equipped = profile.items.equipped
-	equipped[id] = if equipped[id] then nil else true
+	wearOnly(items, if items.equipped[id] then nil else id)
 	DataService.push(player)
 	ShopService.ItemsChanged:Fire(player)
 	return true
@@ -176,7 +182,8 @@ local purchases = {
 		end)
 	end,
 
-	-- Ramp lane upgrades (workstream 5, Config/Lanes): LaneService rebuilds the lane on LoadoutChanged.
+	-- Ramp lane upgrades (workstream 5, Config/Lanes): the owner's client rebuilds its lane from the
+	-- new profile (Controllers/OwnRamp) and LoadoutChanged respawns them on it.
 	lane = function(profile, id)
 		local def = id and Lanes.upgrade(id)
 		if not def then
@@ -213,26 +220,11 @@ local purchases = {
 		if Progression.level(profile.totalEarned) < def.level and not testing(buyer, profile) then
 			return "NOTE_NEED_LEVEL"
 		end
-		return charge(profile, def.price, function()
+		return charge(profile, Progression.mapPrice(def, profile), function()
 			profile.maps.owned[id] = true
 		end)
 	end,
 
-	-- Abilities (workstream 3, Config/Abilities): unlocked once at a level gate, then put in a slot
-	-- (the first empty one of its set straight away).
-	ability = function(profile, id)
-		local def = Abilities.def(id)
-		if not def or Abilities.owns(profile, id) then
-			return "NOTE_ERROR"
-		end
-		if not Abilities.levelReached(profile, def) and not testing(buyer, profile) then
-			return "NOTE_NEED_LEVEL"
-		end
-		return charge(profile, def.price, function()
-			profile.abilities.owned[id] = true
-			Abilities.autoEquip(profile, def)
-		end)
-	end,
 }
 
 local function onPurchase(player, kind, id)

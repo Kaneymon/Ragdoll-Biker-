@@ -3,10 +3,11 @@
 --  * move tricks (tailwhip, barspin), counted when the spin finishes,
 --  * grabs (superman, lazy boy, can-can), counted every tick while held,
 --  * ragdoll poses (tuck flip, superman, starfish, Jesus flip): held while flying limp, scored like
---    a grab for a share of the score. While posed the stick turns the body instead of pushing it,
+--    a grab. While posed the stick turns the body instead of pushing it,
 --    and flips keep flipping on their own (Controllers/RagdollController).
 -- Moves, grabs and poses are abilities: Controllers/AbilityController starts them from the ability
 -- slots (begin) and lets go of them (release). The wheelie scores through award (Controllers/Wheelie).
+-- Abilities score more at higher trick levels (Logic/TrickLevels; not at the daily event).
 -- Landing or bailing mid-move or mid-grab loses that move. Also picks the rider's pose.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,6 +16,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Tricks = require(Shared.Config.Tricks)
 local TrickScore = require(Shared.Logic.TrickScore)
+local TrickLevels = require(Shared.Logic.TrickLevels)
 local RiderPose = require(Shared.Logic.RiderPose)
 local Ragdoll = require(Shared.Logic.Ragdoll)
 local Poses = require(Shared.Config.Poses)
@@ -49,6 +51,11 @@ local function count(list, id)
 	return n
 end
 
+-- Trick levels count everywhere but the daily event (fair play, like its fixed stats).
+local function trickLevels()
+	return if State.rules().scoreOnly then {} else TrickLevels.of(State.profile)
+end
+
 -- Score a trick (a flip, a finished move, a grab tick). Tricks with maxPerRun stop scoring once
 -- they've hit it (Logic/TrickScore caps them the same way). Returns true when it scored.
 local function award(def, ragdoll)
@@ -58,8 +65,9 @@ local function award(def, ragdoll)
 		return false
 	end
 	table.insert(list, def.id)
-	local bonus = TrickScore.award(run.combo, def.id, State.stats.trickBonus, ragdoll, TrickScore.bonusMult(State.stats))
-	run.multiplier = TrickScore.multiplier(run.tricks, State.stats.trickBonus, run.ragdollTricks, TrickScore.bonusMult(State.stats))
+	local levels = trickLevels()
+	local bonus = TrickScore.award(run.combo, def.id, State.stats.trickBonus, TrickScore.bonusMult(State.stats), levels[def.id])
+	run.multiplier = TrickScore.multiplier(run.tricks, State.stats.trickBonus, run.ragdollTricks, TrickScore.bonusMult(State.stats), levels)
 	Players.LocalPlayer:SetAttribute("RunTricks", #run.tricks + #run.ragdollTricks)
 	State.Trick:Fire(def, bonus, run.multiplier)
 	return true

@@ -10,6 +10,7 @@ local Location = require(Shared.Logic.Location)
 local State = require(script.Parent.Parent.State)
 local BikeController = require(script.Parent.BikeController)
 local Input = require(script.Parent.Input)
+local OwnRamp = require(script.Parent.OwnRamp)
 
 local Session = {}
 
@@ -35,6 +36,7 @@ local function onCharacter(character)
 	State.character = character
 	State.resetRun()
 	Input.setRules(State.rules())
+	OwnRamp.ensure() -- the lane under the start spot is there before the bike is driven
 	local function isCurrent()
 		return State.character == character and character.Parent ~= nil
 	end

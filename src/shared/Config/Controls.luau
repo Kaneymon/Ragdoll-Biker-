@@ -1,15 +1,17 @@
 -- Input actions. Pedal/brake/steer and flip direction come from the move stick
 -- (WASD, gamepad thumbstick, touch thumbstick) so they work on every device.
 -- touch = show an on-screen button on phones. rule = the Logic/Location rule that turns the action
--- on (Hop and Bail share a button: Hop in the lobby, Bail on the ramps). airOnly = the key is only
--- taken in the air, so on the ground it still reaches shop prompts (E).
--- keys[1] = the PC key and keys[2] = the gamepad button shown in Settings > Controls.
+-- on. Space / A only ever jumps (Hop); left click / R1 bails on the ramps, and with an exploder Bail
+-- is also the bomb button: the bail is a blast and each press after it fires the next bomb
+-- (Controllers/BailButton). A click on a button on screen is the button's, never a bail.
+-- airOnly = the key is only taken in the air, so on the ground it still reaches shop prompts (E).
+-- keys[1] = the PC key (or mouse button) and keys[2] = the gamepad button shown in Settings >
+-- Controls and in the key hints (UI/KeyHint).
 return {
 	actions = {
 		{ name = "Hop", keys = { Enum.KeyCode.Space, Enum.KeyCode.ButtonA }, touch = true, nameKey = "ACT_HOP", rule = "hop" },
-		{ name = "Bail", keys = { Enum.KeyCode.Space, Enum.KeyCode.ButtonA }, touch = true, nameKey = "ACT_BAIL", rule = "bail" },
+		{ name = "Bail", keys = { Enum.UserInputType.MouseButton1, Enum.KeyCode.ButtonR1 }, touch = true, nameKey = "ACT_BAIL", rule = "bail" },
 		{ name = "Boost", keys = { Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonR2 }, touch = true, nameKey = "ACT_BOOST", rule = "gear" },
-		{ name = "Explode", keys = { Enum.KeyCode.X, Enum.KeyCode.ButtonY }, touch = true, nameKey = "ACT_EXPLODE", rule = "gear" },
 		-- Abilities (workstream 3): the three ability slots (Config/Abilities, Controllers/AbilityController).
 		-- ability = the slot the key uses; swap = the slot the key cycles through your abilities.
 		-- No touch buttons: on phones the HUD ability bar's slots and arrow tabs are the buttons
