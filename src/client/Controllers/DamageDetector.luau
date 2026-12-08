@@ -3,9 +3,9 @@
 --  * contact: sliding/rolling along a surface hurts a share of your speed (Injuries.Contact),
 --  * blasts: an exploder hurts as much as the speed it gives you.
 -- Each hurt is scored locally (live HUD) and sent to the server in small batches (real payout).
--- After a crash off the bike (not a bail you chose) hits and sliding count for less for a few
--- seconds (Config/Injuries Crash, Logic/InjuryModel.crashScale); the sounds, shake and slow motion
--- still go by the real hit.
+-- The crash hit itself (just after a crash off the bike, not a bail you chose) counts for less
+-- (Config/Injuries Crash, Logic/InjuryModel.crashScale); the sounds, shake and slow motion still go
+-- by the real hit.
 -- Hits also send the part's speed just before and after (concussions and limb pops, server side).
 -- Under slow motion (State.timeScale) every speed is turned back into the real speed first.
 -- Speeds sent and scored are virtual (Logic/SpeedCurve): past the speed knee they count as the HUD

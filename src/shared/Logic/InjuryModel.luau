@@ -29,10 +29,7 @@ end
 -- seconds since the crash, nil = this ragdoll wasn't a crash (everything counts in full).
 function InjuryModel.crashScale(since: number?): number
 	local crash = Injuries.Crash
-	if since == nil or since >= crash.For then
-		return 1
-	end
-	return if since < crash.HitWindow then crash.HitScale else crash.AfterScale
+	return if since ~= nil and since < crash.HitWindow then crash.HitScale else 1
 end
 
 -- Whether a bail for this reason is a crash (Config/Injuries Crash.Reasons).
