@@ -28,6 +28,12 @@ return {
 	PedalGearRatio = 2.2, -- wheel turns per pedal turn (pedals only spin while pedalling)
 	PedalMaxSpin = 14, -- radians/sec cap so pedals stay readable at high speed
 	AutoBailIdle = 3, -- seconds stopped on the bike before auto-bail (where bailing is allowed)
+	-- Every bail (jumping off, crashing, looping out, idling) pops the body at least BasePop studs/s
+	-- up on top of the bike's own vertical speed, even past the speed knee where the bailForce push
+	-- is capped (Controllers/RagdollController). For NoCollide seconds (of game time, so longer in
+	-- slow motion) the body and the empty bike pass through each other, so the bike can't cushion
+	-- the fall or drag the body along with it.
+	Bail = { BasePop = 35, NoCollide = 0.2 },
 	-- Landing bounce: the suspension springs back up after a landing, as a damped spring on the
 	-- ride height. Impact = the speed into the ground (the frame before touching down) or `fall`
 	-- x the straight-down speed, whichever is bigger (a slope landing barely hits the slope's
