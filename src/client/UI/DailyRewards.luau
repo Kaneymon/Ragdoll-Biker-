@@ -6,14 +6,17 @@
 --   The window (click the box): REWARDS, a grid of the rewards, each its icon as a black silhouette
 --   with a white countdown over it until it's ready ("Ready!", in colour, click to claim), then
 --   "Claimed!". Under the grid: "Get FREE rewards for playing!" and how many are claimed.
---   The reward popup: claiming pops the reward's icon up over spinning rays, with what you got
---   and an OK button.
+--   The reward popup: claiming blurs the world and reveals the icon in a 360 sunbeam glow, with what you got
+--   and an OK button (also A / Cross on a gamepad, Enter on a keyboard).
 -- Icons are the GUI kit's (UiKit.icon names in Config/DailyRewards; the clock is
 -- assets/ui/v3/icon_clock.png, drawn by tools/ui_icon_clock.py in the kit's style).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local ContextActionService = game:GetService("ContextActionService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local P = require(Shared.Config.Palette)
@@ -27,6 +30,7 @@ local Kit = require(Shared.Config.UiAssets).V3
 local State = require(script.Parent.Parent.State)
 local UiKit = require(script.Parent.UiKit)
 local Window = require(script.Parent.Window)
+local Input = require(script.Parent.Parent.Controllers.Input)
 
 local DailyRewardsUi = {}
 
@@ -39,7 +43,19 @@ local TILE = 142 -- grid cell height (the icon, its timer over it)
 local ICON = 130
 local GAP = 12 -- between cells
 local SILHOUETTE = Color3.fromRGB(24, 26, 32)
-local POPUP_ORDER = 26 -- over the windows (10), the payout sheet (20) and the toasts (25)
+local POPUP_ORDER = 35 -- over everything: windows (10), payout (20), toasts (25), the "press W" prompt (30)
+-- The reward reveal: a 360 sunbeam glow that pops in (flash, glow, beams), then the icon.
+local REVEAL = {
+	blur = 18, -- BlurEffect size on the world behind
+	glow = 560, beams = 660, -- sizes (pixels, before the screen's UI scale)
+	beamSpin = 14, -- degrees a second (the second, fainter layer turns the other way)
+	popIn = TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+	fade = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+	flash = TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+	iconDelay = 0.15, -- the icon pops in just after the light
+}
+local OK_ACTION = "RewardPopupOk"
+local OK_KEYS = { Enum.KeyCode.ButtonA, Enum.KeyCode.Return, Enum.KeyCode.KeypadEnter } -- Xbox A = PlayStation Cross
 local LOBBY_PHASES = { Ready = true, Riding = true, Air = true } -- where the menu shows (UI/Hud)
 
 local player = Players.LocalPlayer
@@ -78,6 +94,13 @@ local function shown(): boolean
 end
 
 -- Popup ------------------------------------------------------------------------------------------
+-- Scales a GuiObject in with a UIScale tween from `from`.
+local function popScale(guiObject, from, info)
+	local scale = guiObject:FindFirstChildOfClass("UIScale") or Instance.new("UIScale", guiObject)
+	scale.Scale = from
+	TweenService:Create(scale, info, { Scale = 1 }):Play()
+end
+
 local function buildPopup()
 	local gui = UiKit.screen("RewardPopup", POPUP_ORDER)
 	gui.ScreenInsets = Enum.ScreenInsets.None -- the dim covers the whole screen, top bar included
@@ -85,7 +108,7 @@ local function buildPopup()
 	dim.Text = ""
 	dim.AutoButtonColor = false
 	dim.BackgroundColor3 = Color3.new(0, 0, 0)
-	dim.BackgroundTransparency = 0.25 -- dark enough that the window behind doesn't fight the reward
+	dim.BackgroundTransparency = 0.3 -- (the world behind is blurred too; this quiets the HUD, which blur skips)
 	dim.Size = UDim2.fromScale(1, 1)
 	dim.Visible = false
 	dim.Parent = gui
@@ -95,46 +118,114 @@ local function buildPopup()
 	holder.Position = UDim2.fromScale(0.5, 0.5)
 	holder.Size = UDim2.fromOffset(700, 700)
 	holder.Parent = dim
-	-- spinning sunburst behind the icon, turning slowly
-	local rays = UiKit.image(Kit.rays, { Size = UDim2.fromOffset(620, 620), Position = UDim2.fromScale(0.5, 0.4), AnchorPoint = Vector2.new(0.5, 0.5), ImageColor3 = P.Sun, Parent = holder })
-	local title = UiKit.caption({ key = "DR_POPUP_TITLE", style = "Huge", color = P.Sun, Size = UDim2.new(1, 0, 0, 76), Position = UDim2.fromScale(0.5, 0), AnchorPoint = Vector2.new(0.5, 0), ZIndex = 2, Parent = holder })
+	local centre = UDim2.fromScale(0.5, 0.4)
+	local function layer(asset, size, color, z)
+		return UiKit.image(asset, { Size = UDim2.fromOffset(size, size), Position = centre, AnchorPoint = Vector2.new(0.5, 0.5), ImageColor3 = color, ZIndex = z, Parent = holder })
+	end
+	-- 360 sunbeam glow: a warm halo, two layers of beams turning opposite ways, a white flash
+	local glow = layer(Kit.glow, REVEAL.glow, P.Sun, 1)
+	local beams = layer(Kit.rays, REVEAL.beams, P.Sun, 2)
+	local beams2 = layer(Kit.rays, REVEAL.beams * 0.8, Color3.fromRGB(255, 245, 200), 2)
+	beams2.Rotation = 360 / 32 -- between the first layer's beams
+	local flash = layer(Kit.glow, REVEAL.glow * 0.7, Color3.new(1, 1, 1), 3)
+	local title = UiKit.caption({ key = "DR_POPUP_TITLE", style = "Huge", color = P.Sun, Size = UDim2.new(1, 0, 0, 76), Position = UDim2.fromScale(0.5, 0), AnchorPoint = Vector2.new(0.5, 0), ZIndex = 5, Parent = holder })
 	UiKit.fit(title, 68)
-	local what = UiKit.caption({ text = "", style = "Title", color = P.KitLight, Size = UDim2.new(1, 0, 0, 60), Position = UDim2.new(0.5, 0, 0, 480), AnchorPoint = Vector2.new(0.5, 0), ZIndex = 2, Parent = holder })
+	local what = UiKit.caption({ text = "", style = "Title", color = P.KitLight, Size = UDim2.new(1, 0, 0, 60), Position = UDim2.new(0.5, 0, 0, 480), AnchorPoint = Vector2.new(0.5, 0), ZIndex = 5, Parent = holder })
 	UiKit.fit(what, 52)
 	local slot = Instance.new("Frame")
 	slot.BackgroundTransparency = 1
 	slot.AnchorPoint = Vector2.new(0.5, 0.5)
-	slot.Position = UDim2.fromScale(0.5, 0.4)
+	slot.Position = centre
 	slot.Size = UDim2.fromOffset(250, 250)
-	slot.ZIndex = 2
+	slot.ZIndex = 4
 	slot.Parent = holder
-	local spin = nil
+
+	local blur, spin, reopen = nil, nil, false
+	local ok -- the OK button
 	local function hide()
+		if not dim.Visible then
+			return
+		end
 		dim.Visible = false
+		ContextActionService:UnbindAction(OK_ACTION)
 		if spin then
 			spin:Disconnect()
 			spin = nil
 		end
+		if blur then
+			local fading = blur
+			blur = nil
+			local tween = TweenService:Create(fading, REVEAL.fade, { Size = 0 })
+			tween.Completed:Connect(function()
+				fading:Destroy()
+			end)
+			tween:Play()
+		end
+		if reopen and shown() then
+			window:open() -- back to the rewards, now showing it claimed
+		end
 	end
-	UiKit.button({ key = "DR_OK", color = P.Money, style = "Title", Size = UDim2.fromOffset(260, 84), Position = UDim2.new(0.5, 0, 0, 560), AnchorPoint = Vector2.new(0.5, 0), ZIndex = 2, Parent = holder, onClick = hide })
+	ok = UiKit.button({ key = "DR_OK", color = P.Money, style = "Title", Size = UDim2.fromOffset(260, 84), Position = UDim2.new(0.5, 0, 0, 560), AnchorPoint = Vector2.new(0.5, 0), ZIndex = 5, Parent = holder, onClick = hide })
+	-- the pad's A / Cross glyph on the OK button's left end, shown when playing on a gamepad
+	local glyph = UiKit.image("", { Name = "PadGlyph", Size = UDim2.fromOffset(46, 46), Position = UDim2.new(0, -12, 0.5, 0), AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 6, Visible = false, Parent = ok })
+	local function showGlyph()
+		local okImage, image = pcall(UserInputService.GetImageForKeyCode, UserInputService, Enum.KeyCode.ButtonA)
+		glyph.Image = if okImage and type(image) == "string" then image else ""
+		glyph.Visible = Input.device() == "console" and glyph.Image ~= ""
+	end
+
 	popup = {
 		show = function(def, text)
 			UiKit.clear(slot)
-			rewardIcon(def, { Size = UDim2.fromScale(1, 1), Parent = slot }, false)
+			rewardIcon(def, { Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = slot }, false)
 			what.Text = text
+			-- the window steps aside (UI isn't blurred, so it would fight the reveal); back after OK
+			reopen = window.root.Visible
+			if reopen then
+				window:close()
+			end
 			dim.Visible = true
-			UiKit.pop(holder)
-			-- the icon bursts in from small with a twist, then the rays keep turning until OK
-			local scale = slot:FindFirstChildOfClass("UIScale") or Instance.new("UIScale", slot)
-			scale.Scale = 0.1
-			slot.Rotation = -25
-			TweenService:Create(scale, TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-			TweenService:Create(slot, TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Rotation = 0 }):Play()
+			showGlyph()
+			-- blur the world behind
+			if not blur then
+				blur = Instance.new("BlurEffect")
+				blur.Name = "RewardPopupBlur"
+				blur.Size = 0
+				blur.Parent = Lighting
+			end
+			TweenService:Create(blur, REVEAL.fade, { Size = REVEAL.blur }):Play()
+			-- the reveal: flash and glow burst out, the beams swell in, then the icon pops with a twist
+			flash.ImageTransparency = 0
+			popScale(flash, 0.2, REVEAL.flash)
+			TweenService:Create(flash, REVEAL.flash, { ImageTransparency = 1 }):Play()
+			popScale(glow, 0, REVEAL.popIn)
+			for _, layerImage in { beams, beams2 } do
+				layerImage.ImageTransparency = 1
+				popScale(layerImage, 0.3, REVEAL.popIn)
+				TweenService:Create(layerImage, REVEAL.fade, { ImageTransparency = if layerImage == beams then 0 else 0.45 }):Play()
+			end
+			slot.Visible = false
+			task.delay(REVEAL.iconDelay, function()
+				slot.Visible = true
+				slot.Rotation = -25
+				popScale(slot, 0.1, REVEAL.popIn)
+				TweenService:Create(slot, REVEAL.popIn, { Rotation = 0 }):Play()
+			end)
+			popScale(holder, 0.85, REVEAL.popIn)
 			if not spin then
 				spin = RunService.RenderStepped:Connect(function(dt)
-					rays.Rotation = (rays.Rotation + 25 * dt) % 360
+					beams.Rotation = (beams.Rotation + REVEAL.beamSpin * dt) % 360
+					beams2.Rotation = (beams2.Rotation - REVEAL.beamSpin * 0.6 * dt) % 360
 				end)
 			end
+			-- A / Cross / Enter closes it; sinks the press so the bike doesn't hop
+			ContextActionService:BindActionAtPriority(OK_ACTION, function(_, inputState)
+				if inputState == Enum.UserInputState.Begin then
+					pcall(Sfx.play, "Click")
+					hide()
+				end
+				return Enum.ContextActionResult.Sink
+			end, false, Enum.ContextActionPriority.High.Value + 100, table.unpack(OK_KEYS))
 			pcall(Sfx.play, "Purchase")
 		end,
 	}
