@@ -8,8 +8,8 @@
 --   "Claimed!". Under the grid: "Get FREE rewards for playing!" and how many are claimed.
 --   The reward popup: claiming pops the reward's icon up over spinning rays, with what you got
 --   and an OK button.
--- Icons are the GUI kit's (UiKit.icon names in Config/DailyRewards); "clock" is drawn from frames
--- (the kit has no clock picture yet).
+-- Icons are the GUI kit's (UiKit.icon names in Config/DailyRewards; the clock is
+-- assets/ui/v3/icon_clock.png, drawn by tools/ui_icon_clock.py in the kit's style).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -42,69 +42,15 @@ local POPUP_ORDER = 26 -- over the windows (10), the payout sheet (20) and the t
 local LOBBY_PHASES = { Ready = true, Riding = true, Air = true } -- where the menu shows (UI/Hud)
 
 local player = Players.LocalPlayer
-local box, boxTimer, badge, badgeText, boxHands
+local box, boxTimer, badge, badgeText
 local window
-local tiles = {} -- id -> { icon (the icon or clock frame), label, button, name }
+local tiles = {} -- id -> { icon, label, silhouette, cell, def }
 local footerCount, footerResets
 local popup
 local pending = false
 
--- Clock --------------------------------------------------------------------------------------
--- A round face with a rim, four ticks and two hands. Returns the frame and its hands { hour, minute }.
-local function clock(props, face, ink)
-	local frame = UiKit.shape({ BackgroundColor3 = face, corner = UDim.new(0.5, 0), strokeColor = ink, strokeThickness = 4 })
-	for k, v in props do
-		frame[k] = v
-	end
-	local aspect = Instance.new("UIAspectRatioConstraint")
-	aspect.Parent = frame
-	for i = 0, 3 do
-		local tick = Instance.new("Frame")
-		tick.BorderSizePixel = 0
-		tick.BackgroundColor3 = ink
-		tick.AnchorPoint = Vector2.new(0.5, 0.5)
-		local angle = math.rad(i * 90)
-		tick.Position = UDim2.fromScale(0.5 + math.sin(angle) * 0.36, 0.5 - math.cos(angle) * 0.36)
-		tick.Size = if i % 2 == 0 then UDim2.fromScale(0.07, 0.16) else UDim2.fromScale(0.16, 0.07)
-		UiKit.corner(tick, UDim.new(0.5, 0))
-		tick.Parent = frame
-	end
-	local function hand(length, width)
-		local pivot = Instance.new("Frame")
-		pivot.BackgroundTransparency = 1
-		pivot.AnchorPoint = Vector2.new(0.5, 0.5)
-		pivot.Position = UDim2.fromScale(0.5, 0.5)
-		pivot.Size = UDim2.fromScale(1, 1)
-		pivot.Parent = frame
-		local bar = Instance.new("Frame")
-		bar.BorderSizePixel = 0
-		bar.BackgroundColor3 = ink
-		bar.AnchorPoint = Vector2.new(0.5, 1)
-		bar.Position = UDim2.fromScale(0.5, 0.53)
-		bar.Size = UDim2.fromScale(width, length)
-		UiKit.corner(bar, UDim.new(0.5, 0))
-		bar.Parent = pivot
-		return pivot
-	end
-	local hands = { hour = hand(0.24, 0.09), minute = hand(0.34, 0.07) }
-	hands.hour.Rotation, hands.minute.Rotation = 300, 0
-	local dot = Instance.new("Frame")
-	dot.BorderSizePixel = 0
-	dot.BackgroundColor3 = ink
-	dot.AnchorPoint = Vector2.new(0.5, 0.5)
-	dot.Position = UDim2.fromScale(0.5, 0.5)
-	dot.Size = UDim2.fromScale(0.14, 0.14)
-	UiKit.corner(dot, UDim.new(0.5, 0))
-	dot.Parent = frame
-	return frame, hands
-end
-
--- A reward's picture: the kit icon, or the drawn clock. silhouette = all black.
+-- A reward's picture: the kit icon. silhouette = all black (the icon tinted dark).
 local function rewardIcon(def, props, silhouette)
-	if def.icon == "clock" then
-		local frame = clock(props, if silhouette then SILHOUETTE else P.KitLight, if silhouette then SILHOUETTE else P.KitEdge)
-		return frame
-	end
 	local icon = UiKit.icon(def.icon, props)
 	icon.ImageColor3 = if silhouette then SILHOUETTE else Color3.new(1, 1, 1)
 	return icon
@@ -303,9 +249,7 @@ local function refresh()
 			end
 			tile.label.Text = if state == "ready" then Localize.get("DR_READY") elseif state == "claimed" then Localize.get("DR_CLAIMED") else DailyRewards.clock(left)
 			tile.label.TextColor3 = if state == "claimed" then P.Money else Color3.new(1, 1, 1)
-			if tile.icon:IsA("ImageLabel") then
-				tile.icon.ImageTransparency = if state == "claimed" then 0.45 else 0
-			end
+			tile.icon.ImageTransparency = if state == "claimed" then 0.45 else 0
 		end
 	end
 	local resetsIn = DailyRewards.dayEnd(now) - now
@@ -317,18 +261,12 @@ local function refresh()
 		footerCount.Text = Localize.get("DR_COUNT", done, total)
 		footerResets.Text = Localize.get("DR_RESETS", DailyRewards.clock(resetsIn))
 	end
-	-- the box's clock ticks round with the real time
-	local t = os.time() % 43200
-	boxHands.minute.Rotation = (t % 3600) / 3600 * 360
-	boxHands.hour.Rotation = t / 43200 * 360
 end
 
 local function buildBox()
 	local gui = UiKit.screen("DailyRewards", 2)
 	box = UiKit.sliced(Kit.plate, 0.5, { Name = "DailyRewardsBox", Size = UDim2.fromOffset(BOX.X, BOX.Y), Position = UDim2.new(1, -16, 0.5, 0), AnchorPoint = Vector2.new(1, 0.5), Visible = false, Parent = gui }, "ImageButton") -- the kit's dark plate, as a button
-	local face
-	face, boxHands = clock({ Size = UDim2.fromOffset(70, 70), Position = UDim2.new(0.5, 0, 0, 12), AnchorPoint = Vector2.new(0.5, 0) }, P.KitLight, P.KitEdge)
-	face.Parent = box
+	UiKit.icon("clock", { Size = UDim2.fromOffset(72, 72), Position = UDim2.new(0.5, 0, 0, 10), AnchorPoint = Vector2.new(0.5, 0), Parent = box })
 	boxTimer = UiKit.label({ text = "", style = "Body", font = "Title", color = P.KitLight, outline = P.KitEdge, outlineThickness = 1.5, Size = UDim2.new(1, -16, 0, 30), Position = UDim2.new(0.5, 0, 0, 88), AnchorPoint = Vector2.new(0.5, 0), Parent = box })
 	UiKit.fit(boxTimer, 24)
 	badge = UiKit.shape({ BackgroundColor3 = Color3.fromRGB(230, 40, 45), corner = UDim.new(0.5, 0), strokeColor = Color3.new(1, 1, 1), strokeThickness = 3, Size = UDim2.fromOffset(BADGE, BADGE), Position = UDim2.new(1, 8, 0, -8), AnchorPoint = Vector2.new(1, 0), ZIndex = 4, Visible = false, Parent = box })

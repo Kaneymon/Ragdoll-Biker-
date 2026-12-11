@@ -88,6 +88,7 @@ return {
 			shirt = "rbxassetid://97855837494510",
 			play = "rbxassetid://135085522149298",
 			home = "rbxassetid://96540227532182",
+			clock = "rbxassetid://91991965803406", -- assets/ui/v3/icon_clock.png (tools/ui_icon_clock.py)
 			-- map = assets/ui/v3/icon_map.png: not uploaded yet (no icon until it is)
 		},
 	},

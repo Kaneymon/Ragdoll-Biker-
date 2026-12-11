@@ -10,7 +10,7 @@
 --     ownedMoney if it's already unlocked
 --   kind "cosmetic": the first of cosmetics (Config/Cosmetics, reward = true entries) not owned yet,
 --     put on straight away; ownedMoney once all are owned
---   nameKey: the tile's name (Config/Text), icon: a UiKit.icon name, or "clock" (drawn, UI/DailyRewards)
+--   nameKey: the tile's name (Config/Text), icon: a UiKit.icon name (Config/UiAssets), shown as a silhouette until ready
 return {
 	list = {
 		{ id = "cash", minutes = 5, kind = "money", amount = 5500, nameKey = "DR_CASH", icon = "cash" },
