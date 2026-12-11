@@ -105,8 +105,7 @@ local function onClaim(player, id)
 		daily.claimed[def.id] = true
 		note = table.pack(grant(profile, def, now()))
 	end)
-	Net.event("Notify"):FireClient(player, table.unpack(note, 1, note.n))
-	return true
+	return true, table.unpack(note, 1, note.n) -- the client's reward popup shows it (UI/DailyRewards)
 end
 
 local function onLoaded(player)

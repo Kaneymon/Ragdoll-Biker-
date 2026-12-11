@@ -10,13 +10,13 @@
 --     ownedMoney if it's already unlocked
 --   kind "cosmetic": the first of cosmetics (Config/Cosmetics, reward = true entries) not owned yet,
 --     put on straight away; ownedMoney once all are owned
---   nameKey: the tile's text (Config/Text), icon: UiKit.icon name ("" = the text only)
+--   nameKey: the tile's name (Config/Text), icon: a UiKit.icon name, or "clock" (drawn, UI/DailyRewards)
 return {
 	list = {
 		{ id = "cash", minutes = 5, kind = "money", amount = 5500, nameKey = "DR_CASH", icon = "cash" },
-		{ id = "bullet_time", minutes = 15, kind = "buff", buff = "reward_bullet_time", seconds = 5 * 60, nameKey = "DR_BULLET_TIME", icon = "play" },
-		{ id = "barspin", minutes = 30, kind = "trick", trick = "barspin", ownedMoney = 15000, nameKey = "DR_BARSPIN", icon = "arrow" },
-		{ id = "double_money", minutes = 60, kind = "buff", buff = "reward_2x_money", untilDayEnd = true, nameKey = "DR_DOUBLE_MONEY", icon = "cash" },
+		{ id = "bullet_time", minutes = 15, kind = "buff", buff = "reward_bullet_time", seconds = 5 * 60, nameKey = "DR_BULLET_TIME", icon = "clock" },
+		{ id = "barspin", minutes = 30, kind = "trick", trick = "barspin", ownedMoney = 15000, nameKey = "DR_BARSPIN", icon = "star" },
+		{ id = "double_money", minutes = 60, kind = "buff", buff = "reward_2x_money", untilDayEnd = true, nameKey = "DR_DOUBLE_MONEY", icon = "coin" },
 		{ id = "cosmetic", minutes = 120, kind = "cosmetic", ownedMoney = 50000, nameKey = "DR_COSMETIC", icon = "shirt",
 			cosmetics = { { kind = "trails", id = "reward_dedication" }, { kind = "paints", id = "reward_grinder" } } },
 	},
