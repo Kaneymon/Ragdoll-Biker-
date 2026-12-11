@@ -233,8 +233,8 @@ local function onPurchase(player, kind, id)
 	if not (profile and handler) or (id ~= nil and type(id) ~= "string") then
 		return false, "NOTE_ERROR"
 	end
-	-- a repair that changes which bike model is used (busted starter -> repaired) respawns it like gear
-	local look = if kind == "bike" then StarterHandling.template(profile.bike) else nil
+	-- a repair that fixes a busted part of the starter bike respawns it like gear, so the part shows fixed
+	local look = if kind == "bike" then StarterHandling.lookKey(profile.bike) else nil
 	buyer = player
 	local ok, err = pcall(handler, profile, id)
 	buyer = nil
@@ -243,7 +243,7 @@ local function onPurchase(player, kind, id)
 		return false, err
 	end
 	DataService.push(player)
-	if LOADOUT_KINDS[kind] or (look and look ~= StarterHandling.template(profile.bike)) then
+	if LOADOUT_KINDS[kind] or (look and look ~= StarterHandling.lookKey(profile.bike)) then
 		ShopService.LoadoutChanged:Fire(player)
 	end
 	if kind == "items" then
