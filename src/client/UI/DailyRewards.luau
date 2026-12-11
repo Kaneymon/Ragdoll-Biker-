@@ -35,7 +35,7 @@ local TICK = 0.25
 local BOX = Vector2.new(124, 132) -- the HUD box
 local BADGE = 38
 local COLUMNS = 3
-local TILE = 176 -- grid cell height (icon + name)
+local TILE = 142 -- grid cell height (the icon, its timer over it)
 local ICON = 130
 local GAP = 12 -- between cells
 local SILHOUETTE = Color3.fromRGB(24, 26, 32)
@@ -200,8 +200,6 @@ local function render(win)
 		local icon = rewardIcon(def, { Size = UDim2.fromOffset(ICON, ICON), Position = UDim2.new(0.5, 0, 0, 4), AnchorPoint = Vector2.new(0.5, 0), Parent = cell }, not ready)
 		local label = UiKit.label({ text = "", style = "Heading", font = "Title", color = Color3.new(1, 1, 1), outline = P.KitEdge, outlineThickness = 3, Size = UDim2.fromOffset(ICON + 30, 48), Position = UDim2.new(0.5, 0, 0, 4 + ICON / 2), AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 3, Parent = cell })
 		UiKit.fit(label, 38)
-		local name = UiKit.label({ key = def.nameKey, style = "Small", font = "Title", color = P.KitText, Size = UDim2.new(1, 0, 0, 30), Position = UDim2.new(0.5, 0, 0, ICON + 10), AnchorPoint = Vector2.new(0.5, 0), Parent = cell })
-		UiKit.fit(name, 24)
 		cell.MouseButton1Click:Connect(function()
 			local p, c = progress()
 			if not p then
