@@ -18,8 +18,8 @@ local UiKit = require(script.Parent.UiKit)
 local DailyRewardsUi = {}
 
 local A = DailyConfig.attributes
-local WIDTH, ROW, GAP, HEADER = 280, 58, 6, 64
-local BUTTON_W = 108
+local WIDTH, ROW, GAP, HEADER = 310, 58, 6, 64
+local BUTTON_W = 88 -- (fits "1:59:59"; the rest of the row is the reward name)
 local TICK = 0.25
 -- where the menu shows (UI/Hud): ready to ride anywhere, or riding round the lobby
 local LOBBY_PHASES = { Ready = true, Riding = true, Air = true }
