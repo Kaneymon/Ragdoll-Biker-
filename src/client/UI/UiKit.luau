@@ -212,7 +212,7 @@ function UiKit.shape(props)
 	return apply(frame, props)
 end
 
--- An icon: the menu kit's glyphs (arrow, cash, gear, cart, shirt, play, home) or the older pack's
+-- An icon: the menu kit's glyphs (arrow, cash, gear, cart, shirt, play, home, clock) or the older pack's
 -- (coin, star, lock, cross, ...).
 function UiKit.icon(name, props)
 	local icon = UiKit.image(Kit.icons[name] or Assets.Icons[name] or "", {}) -- "" = not uploaded yet
