@@ -80,6 +80,7 @@ return {
 		money = "rbxassetid://139781428503766",
 		level = "rbxassetid://138096066611225",
 		star = "rbxassetid://125338060851137",
+		rays = "rbxassetid://97554193021157", -- white sunburst, tinted (assets/ui/v3/rays.png, tools/ui_rays.py)
 		icons = {
 			arrow = "rbxassetid://96050157648589",
 			cash = "rbxassetid://97941456268189",
