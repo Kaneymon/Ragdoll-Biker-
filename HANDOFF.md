@@ -73,7 +73,7 @@ The server keeps its own run per life in `RunTracker`: `Riding -> Ragdoll -> Pay
 5. **Ragdoll.** The body is limp and steerable a little (Cardboard Wings = air control, Baby Oil = slide). Hits,
    sliding and blasts hurt bones. The ragdoll set's tricks (Tuck Flip, Superman, Starfish, Jesus Flip) are held
    while flying limp and score their own bonus (`Config/Abilities`). With Cardboard Wings worn the body glides: in
-   the air its fall is held at `BikerItems.Glide.MaxFall` (90 studs/s, 10 less per level past 1) and half the fall
+   the air its fall is held at `BikerItems.Glide.MaxFall` (50 studs/s at level 1, the old level 5's glide; 5 less per level past 1) and half the fall
    speed taken off pushes it forward, up to 300 studs/s across the ground (`RagdollController` `wingGlide`).
    **[stack]** Big crashes add drama (`Config/ImpactFx`; concussion and slow-mo unlock at player level 8):
    - **FOV overshoot:** the camera FOV is a spring that kicks wider on a sudden speed gain and narrower on a hit,
@@ -153,7 +153,8 @@ Config: `Config/Tricks`. The multiplier starts at 1 and each trick adds its bonu
   differs from the previous flip. Grab ticks repeat the same id, so only the first tick gets variety.
 - Grab tick = 0.25 s ÷ trick speed.
 - **Tricks unlock by player level** (`Config/Abilities` `level`, no price). Wheelie and Tuck Flip are free; then
-  Tailwhip 2, Barspin 3, Rag Superman 4, Superman 5, Starfish 6, Can-Can 7, Lazy Boy 9, Jesus Flip 10. Each set's
+  each set unlocks one every 4 levels: bike Tailwhip 4, Barspin 8, Superman 12, Can-Can 16, Lazy Boy 20; ragdoll
+  Rag Superman 4, Starfish 8, Jesus Flip 12. Each set's
   tricks score more the later they unlock. A trick unlocked by a level-up goes into the first empty slot of its set
   at the cash out, with a "NEW TRICK" note. Abilities bought before this change stay owned.
 - **Trick levels** (`Tricks.Levels`, `Logic/TrickLevels`): every use of an ability trick (a move finished, a grab or
@@ -220,7 +221,7 @@ Logic: `Logic/Progression` (the server and the menus use the same maths, so pric
 - **Biker items** (`Config/BikerItems`, Biker tab): Arm Bands (bounce) $12k, Baby Oil (slide) $20k, Cardboard Wings
   (air control and glide) $40k, Aura Farmer Cape (trick multiplier) $150k. Each is bought once (level 1) and only
   one can be worn at a time (wearing one takes the other off; old saves keep the first worn). Items level up to 5
-  from bones broken while worn (`profile.items.bones`, counted at the cash out): 25 / 75 / 200 / 500 bones for
+  from bones broken while worn (`profile.items.bones`, counted at the cash out): 250 / 750 / 2,000 / 5,000 bones for
   levels 2–5 (`LevelBones`). No money upgrades any more.
 - **Boosters** (hold Shift, limited fuel, upgrade to 5): Desk Fan $1k, Propeller $10k, Fireworks $60k,
   Tiny Jet $400k, Turbine $3M, Rocket $25M. Modelled on the bike (turbine and jet are deliberately big).

@@ -54,19 +54,20 @@ return {
 		LoopOutPop = 10, -- studs/s up
 	},
 
+	-- Each set unlocks a new trick every 4 player levels (4, 8, 12, ...).
 	list = {
 		-- On the bike
 		{ id = "wheelie", set = "bike", nameKey = "TRICK_WHEELIE", descKey = "ABL_WHEELIE_DESC", level = 1, free = true, icon = "", -- TODO icon
 			kind = "grab", balance = true, pose = "Wheelie", bonus = 0.02, tick = 0.5, maxPerRun = 60 },
-		{ id = "tailwhip", set = "bike", nameKey = "TRICK_TAILWHIP", descKey = "ABL_TAILWHIP_DESC", level = 2, icon = "", -- TODO icon
+		{ id = "tailwhip", set = "bike", nameKey = "TRICK_TAILWHIP", descKey = "ABL_TAILWHIP_DESC", level = 4, icon = "", -- TODO icon
 			kind = "move", joint = "Whip", duration = 0.7, bonus = 0.1, pose = "Whip" },
-		{ id = "barspin", set = "bike", nameKey = "TRICK_BARSPIN", descKey = "ABL_BARSPIN_DESC", level = 3, icon = "", -- TODO icon
+		{ id = "barspin", set = "bike", nameKey = "TRICK_BARSPIN", descKey = "ABL_BARSPIN_DESC", level = 8, icon = "", -- TODO icon
 			kind = "move", joint = "Bars", duration = 0.5, bonus = 0.12, pose = "Barspin" },
-		{ id = "superman", set = "bike", nameKey = "TRICK_SUPERMAN", descKey = "ABL_SUPERMAN_DESC", level = 5, icon = "", -- TODO icon
+		{ id = "superman", set = "bike", nameKey = "TRICK_SUPERMAN", descKey = "ABL_SUPERMAN_DESC", level = 12, icon = "", -- TODO icon
 			kind = "grab", pose = "Superman", bonus = 0.07 },
-		{ id = "cancan", set = "bike", nameKey = "TRICK_CANCAN", descKey = "ABL_CANCAN_DESC", level = 7, icon = "", -- TODO icon
+		{ id = "cancan", set = "bike", nameKey = "TRICK_CANCAN", descKey = "ABL_CANCAN_DESC", level = 16, icon = "", -- TODO icon
 			kind = "grab", pose = "CanCan", bonus = 0.08 },
-		{ id = "lazyboy", set = "bike", nameKey = "TRICK_LAZYBOY", descKey = "ABL_LAZYBOY_DESC", level = 9, icon = "", -- TODO icon
+		{ id = "lazyboy", set = "bike", nameKey = "TRICK_LAZYBOY", descKey = "ABL_LAZYBOY_DESC", level = 20, icon = "", -- TODO icon
 			kind = "grab", pose = "Lazyboy", bonus = 0.1 },
 
 		-- Flying limp after a bail
@@ -74,9 +75,9 @@ return {
 			kind = "grab", pose = "BallTuck", bonus = 0.06, spin = 2, flip = 1 },
 		{ id = "rag_superman", set = "ragdoll", nameKey = "TRICK_SUPERMAN", descKey = "ABL_RAG_SUPERMAN_DESC", level = 4, icon = "", -- TODO icon
 			kind = "grab", pose = "RagSuperman", bonus = 0.07 },
-		{ id = "starfish", set = "ragdoll", nameKey = "TRICK_STARFISH", descKey = "ABL_STARFISH_DESC", level = 6, icon = "", -- TODO icon
+		{ id = "starfish", set = "ragdoll", nameKey = "TRICK_STARFISH", descKey = "ABL_STARFISH_DESC", level = 8, icon = "", -- TODO icon
 			kind = "grab", pose = "Starfish", bonus = 0.08 },
-		{ id = "jesus_flip", set = "ragdoll", nameKey = "TRICK_JESUS_FLIP", descKey = "ABL_JESUS_FLIP_DESC", level = 10, icon = "", -- TODO icon
+		{ id = "jesus_flip", set = "ragdoll", nameKey = "TRICK_JESUS_FLIP", descKey = "ABL_JESUS_FLIP_DESC", level = 12, icon = "", -- TODO icon
 			kind = "grab", pose = "JesusCross", bonus = 0.09, flip = -1 },
 	},
 }

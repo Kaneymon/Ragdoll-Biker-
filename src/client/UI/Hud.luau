@@ -43,6 +43,9 @@ local BAIL_LOOKAHEAD = 0.9
 local FADE = TweenInfo.new(0.4)
 local IN_RUN = { Riding = true, Air = true, Ragdoll = true }
 local PROMPT_ORDER = 30 -- the "press W to ride" prompt draws above menus and popups
+local TOAST_ORDER = 25 -- toasts draw above the windows and the payout sheet, under the prompt
+local TOAST_TOP = UDim2.new(0.5, 0, 0, 8) -- top centre, above the windows and the payout clipboard
+local TOAST_IN_RUN = UDim2.new(0.5, 0, 0, 160) -- mid-run: under the multiplier and trick captions
 local LOBBY_MENU_PHASES = { Ready = true, Riding = true, Air = true } -- menu stays up riding round the lobby
 
 local ui = {}
@@ -121,7 +124,9 @@ local function buildCentre(gui)
 	ui.start = UiKit.caption(anchored({ key = "HUD_START", style = "Title", Size = UDim2.fromOffset(820, 76), Position = UDim2.new(0.5, 0, 1, -20), Parent = UiKit.screen("StartPrompt", PROMPT_ORDER) }, 0.5, 1))
 	ui.start.TextSize = 60 -- the kit's big caption
 	ui.bail, ui.bailText = UiKit.ribbon(anchored({ key = "HUD_BAIL", Size = UDim2.fromOffset(640, 120), Position = UDim2.fromScale(0.5, 0.55), Visible = false, Parent = gui }, 0.5, 0.5))
-	ui.toast = UiKit.row(anchored({ Size = UDim2.fromOffset(540, 64), Position = UDim2.new(0.5, 0, 0, 160), Visible = false, Parent = gui }, 0.5, 0))
+	-- toasts (level up, new trick, ...) get their own layer over the windows and the payout sheet
+	-- (UI/Window 10, UI/PayoutSheet 20), under the "press W" prompt (PROMPT_ORDER)
+	ui.toast = UiKit.row(anchored({ Size = UDim2.fromOffset(540, 64), Position = TOAST_TOP, Visible = false, Parent = UiKit.screen("Toasts", TOAST_ORDER) }, 0.5, 0))
 	ui.toastText = UiKit.label({ text = "", style = "Heading", color = P.KitText, Size = UDim2.new(1, -UiKit.ROW_TEXT_X * 0.5 - 12, 1, -10), Position = UDim2.fromOffset(UiKit.ROW_TEXT_X * 0.5, 3), Parent = ui.toast })
 	UiKit.fit(ui.toastText, Theme.TextSize.Heading)
 end
@@ -272,6 +277,7 @@ local function onNotify(key, ...)
 	toastId += 1
 	local id = toastId
 	ui.toastText.Text = Localize.get(key, ...)
+	ui.toast.Position = if ui.mult.Visible then TOAST_IN_RUN else TOAST_TOP
 	ui.toast.Visible = true
 	UiKit.pop(ui.toast)
 	task.delay(TOAST_TIME, function()
