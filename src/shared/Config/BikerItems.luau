@@ -3,7 +3,7 @@
 -- It levels up, up to MaxLevel, from bones broken while it's worn (profile.items.bones = id ->
 -- bones, counted at the cash out, Services/RunTracker): LevelBones[n] bones makes it level n + 1.
 -- Its stat only counts while it's worn.
---   stat value = Base[stat] + perLevel * level
+--   stat value = Base[stat] + perLevel * level, or with first set: first + perLevel * (level - 1)
 -- format = how the menu shows the stat: "percent" (0.45 -> 45%) or "mult" (x1.6).
 -- color = the row's strip colour; thumb = the menu picture (render: assets/models/biker_items/thumbs,
 -- "" = the shirt icon until it's uploaded). Looks on the body: Config/BikerItemModels.
@@ -12,12 +12,13 @@ local P = require(script.Parent.Palette)
 return {
 	MaxLevel = 5,
 	-- Bones broken while worn to reach level 2, 3, 4 and 5 (one entry per level past 1).
-	LevelBones = { 25, 75, 200, 500 },
+	LevelBones = { 500, 1500, 4000, 10000 }, -- 20x the original 25 / 75 / 200 / 500
 	-- Cardboard Wings glide (the item with glide = true, Controllers/RagdollController): flying limp,
 	-- the fall is held at MaxFall studs/s (less FallPerLevel for each level past 1), Brake = how fast
 	-- a faster fall eases down to it (per second), and Forward = the share of the fall speed taken
 	-- off that pushes the body forward (until it's going MaxForward studs/s across the ground).
-	Glide = { MaxFall = 90, FallPerLevel = 10, Brake = 4, Forward = 0.5, MaxForward = 300 },
+	-- Level 1 is as strong as the old level 5 (fall held at 50), and each level after adds half the old step.
+	Glide = { MaxFall = 50, FallPerLevel = 5, Brake = 4, Forward = 0.5, MaxForward = 300 },
 	-- Stats with nothing worn.
 	Base = {
 		airControl = 0.15, -- ragdoll steering in the air (1 = full at any speed, see Bike.Glide)
@@ -39,7 +40,8 @@ return {
 		},
 		{
 			id = "wings", nameKey = "ITEM_WINGS", descKey = "ITEM_WINGS_DESC",
-			stat = "airControl", perLevel = 0.3, price = 40000, format = "percent", glide = true,
+			-- first = the stat at level 1 (the old level 5: 0.15 + 0.3 x 5), then perLevel for each level after
+			stat = "airControl", first = 1.65, perLevel = 0.15, price = 40000, format = "percent", glide = true,
 			color = P.Wood, thumb = "", -- TODO id: thumbs/CardboardWings_Thumb.png
 		},
 		{

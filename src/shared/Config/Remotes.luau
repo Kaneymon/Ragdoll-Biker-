@@ -33,6 +33,7 @@ return {
 		"EventJoin", -- answer the call to join: () -> ok, noteKey
 		"EventDebugStart", -- test mode only: start an event now: () -> ok, noteKey
 		-- Tutorial (Services/TutorialService)
+		"ClaimDailyReward", -- (rewardId) -> ok, noteKey: claim a playtime reward (Services/DailyRewardService)
 		"TutorialFinish", -- GO on the last step (or Skip): () -> ok; marks it done and rides to the first map
 	},
 }

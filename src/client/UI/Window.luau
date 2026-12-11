@@ -25,12 +25,13 @@ local function screen()
 	return gui
 end
 
--- options: titleKey, tabs = { { id, key } }, render(window, tabId),
+-- options: titleKey, tabs = { { id, key } }, render(window, tabId), size = a UDim2 in place of
+--   Theme.WindowSize (a window sized to its content),
 --   pointer = name prefix for the tutorial's arrow (UI/Pointer): tabs register as "<pointer>.tab.<id>"
 -- Menu kit: cream octagon panel, red ribbon title, X burst, hex tabs, a list of rows.
 function Window.new(options)
 	local self = setmetatable({ options = options, tab = options.tabs and options.tabs[1].id, tabButtons = {} }, Window)
-	local root = UiKit.panel({ Name = options.titleKey, Size = Theme.WindowSize, Position = UDim2.fromScale(0.5, 0.53), AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, Parent = screen() })
+	local root = UiKit.panel({ Name = options.titleKey, Size = options.size or Theme.WindowSize, Position = UDim2.fromScale(0.5, 0.53), AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, Parent = screen() })
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Theme.WindowMax
 	limit.Parent = root
