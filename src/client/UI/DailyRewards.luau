@@ -80,6 +80,7 @@ end
 -- Popup ------------------------------------------------------------------------------------------
 local function buildPopup()
 	local gui = UiKit.screen("RewardPopup", POPUP_ORDER)
+	gui.ScreenInsets = Enum.ScreenInsets.None -- the dim covers the whole screen, top bar included
 	local dim = Instance.new("TextButton") -- swallows clicks behind it
 	dim.Text = ""
 	dim.AutoButtonColor = false
