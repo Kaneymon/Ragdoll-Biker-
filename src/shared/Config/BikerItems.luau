@@ -12,7 +12,7 @@ local P = require(script.Parent.Palette)
 return {
 	MaxLevel = 5,
 	-- Bones broken while worn to reach level 2, 3, 4 and 5 (one entry per level past 1).
-	LevelBones = { 250, 750, 2000, 5000 }, -- 10x the original 25 / 75 / 200 / 500
+	LevelBones = { 500, 1500, 4000, 10000 }, -- 20x the original 25 / 75 / 200 / 500
 	-- Cardboard Wings glide (the item with glide = true, Controllers/RagdollController): flying limp,
 	-- the fall is held at MaxFall studs/s (less FallPerLevel for each level past 1), Brake = how fast
 	-- a faster fall eases down to it (per second), and Forward = the share of the fall speed taken

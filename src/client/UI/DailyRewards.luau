@@ -1,7 +1,7 @@
 -- Playtime rewards panel (Config/DailyRewards, Services/DailyRewardService): a column on the right
 -- side of the screen with one row per reward. Each row counts down the playtime still needed today,
 -- then shows a CLAIM button, then CLAIMED. "Resets in" counts down to midnight UTC, when it all
--- starts over. Shown wherever the left-hand menu shows (not on runs, not on Home Street).
+-- starts over. Shown wherever the left-hand menu shows (not mid-run, not at the daily event).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -88,7 +88,7 @@ local function shown(): boolean
 		return false
 	end
 	local location = State.location()
-	if location == Location.TUTORIAL or location == Location.EVENT then
+	if location == Location.EVENT then
 		return false
 	end
 	return State.phase == "Ready" or (location == Location.LOBBY and LOBBY_PHASES[State.phase] == true)

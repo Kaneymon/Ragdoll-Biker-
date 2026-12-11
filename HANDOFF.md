@@ -221,7 +221,7 @@ Logic: `Logic/Progression` (the server and the menus use the same maths, so pric
 - **Biker items** (`Config/BikerItems`, Biker tab): Arm Bands (bounce) $12k, Baby Oil (slide) $20k, Cardboard Wings
   (air control and glide) $40k, Aura Farmer Cape (trick multiplier) $150k. Each is bought once (level 1) and only
   one can be worn at a time (wearing one takes the other off; old saves keep the first worn). Items level up to 5
-  from bones broken while worn (`profile.items.bones`, counted at the cash out): 250 / 750 / 2,000 / 5,000 bones for
+  from bones broken while worn (`profile.items.bones`, counted at the cash out): 500 / 1,500 / 4,000 / 10,000 bones for
   levels 2–5 (`LevelBones`). No money upgrades any more.
 - **Boosters** (hold Shift, limited fuel, upgrade to 5): Desk Fan $1k, Propeller $10k, Fireworks $60k,
   Tiny Jet $400k, Turbine $3M, Rocket $25M. Modelled on the bike (turbine and jet are deliberately big).
