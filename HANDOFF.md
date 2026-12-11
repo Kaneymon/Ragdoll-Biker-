@@ -255,10 +255,11 @@ Logic: `Logic/Progression` (the server and the menus use the same maths, so pric
   Chrome, Candy, Gold, Neon) and 5 trails (Smoke, Fire, Ocean, Toxic, Rainbow).
 - **Playtime rewards** (`Config/DailyRewards`, `Services/DailyRewardService`, `UI/DailyRewards`): a clock box on the
   right (wherever the menu shows) with the most relevant timer and a red badge counting rewards ready; it opens the
-  REWARDS window (a grid of silhouette icons with white timers, "Ready!" in colour to claim, then a reward popup with
-  an OK button). Rewards for minutes played today: 5 min $5,500, 15 min Bullet Time for 5 min,
+  REWARDS window (sized to its content: a 3x2 grid of gift boxes, `tools/ui_gift.py`, white
+  outlined timers like "9m 53s", "Ready!" to claim; then a reward popup: blurred world, 360 sunbeam glow, the gift
+  pops in, OK or A / Cross / Enter). Rewards for minutes played today: 5 min $5,500, 15 min Bullet Time for 5 min,
   30 min the Barspin trick early (or $15k), 60 min 2x Money until midnight UTC, 2 hr a reward cosmetic (Dedication
-  trail, then Grinder paint, then $50k). Resets at midnight UTC.
+  trail, then Grinder paint, then $50k), 3 hr $25,000. Resets at midnight UTC.
   Playtime is saved in `profile.daily` every 30 s; the client reads `DailyStart` / `DailyDay` Player attributes.
 - **Bullet Time** (`Store` reward power-up `reward_bullet_time`, `Controllers/SlowMo` kind `bullet`, tuning
   `ImpactFx.BulletTime`): while it runs, the world goes 2x slower whenever you're in the air or flying limp, but

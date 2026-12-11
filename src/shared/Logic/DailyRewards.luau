@@ -56,6 +56,16 @@ function DailyRewards.state(def, claimed, played: number): (string, number)
 	return "waiting", left
 end
 
+-- "9m 53s", or "1h 29m" for an hour or more (the REWARDS window's gift timers).
+function DailyRewards.short(seconds: number): string
+	seconds = math.max(0, math.ceil(seconds))
+	local h, m, s = seconds // 3600, seconds % 3600 // 60, seconds % 60
+	if h > 0 then
+		return string.format("%dh %dm", h, m)
+	end
+	return string.format("%dm %ds", m, s)
+end
+
 -- "4:59" / "1:05:00" for a countdown in seconds.
 function DailyRewards.clock(seconds: number): string
 	seconds = math.max(0, math.ceil(seconds))

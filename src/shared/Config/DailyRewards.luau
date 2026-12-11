@@ -10,15 +10,17 @@
 --     ownedMoney if it's already unlocked
 --   kind "cosmetic": the first of cosmetics (Config/Cosmetics, reward = true entries) not owned yet,
 --     put on straight away; ownedMoney once all are owned
---   nameKey: the tile's name (Config/Text), icon: a UiKit.icon name (Config/UiAssets), shown as a silhouette until ready
+--   nameKey: the reward's name (Config/Text), gift: the gift box it shows as in the REWARDS window and the
+--     reward popup (red, green or purple: Config/UiAssets V3.gifts)
 return {
 	list = {
-		{ id = "cash", minutes = 5, kind = "money", amount = 5500, nameKey = "DR_CASH", icon = "cash" },
-		{ id = "bullet_time", minutes = 15, kind = "buff", buff = "reward_bullet_time", seconds = 5 * 60, nameKey = "DR_BULLET_TIME", icon = "clock" },
-		{ id = "barspin", minutes = 30, kind = "trick", trick = "barspin", ownedMoney = 15000, nameKey = "DR_BARSPIN", icon = "star" },
-		{ id = "double_money", minutes = 60, kind = "buff", buff = "reward_2x_money", untilDayEnd = true, nameKey = "DR_DOUBLE_MONEY", icon = "coin" },
-		{ id = "cosmetic", minutes = 120, kind = "cosmetic", ownedMoney = 50000, nameKey = "DR_COSMETIC", icon = "shirt",
+		{ id = "cash", minutes = 5, kind = "money", amount = 5500, nameKey = "DR_CASH", gift = "red" },
+		{ id = "bullet_time", minutes = 15, kind = "buff", buff = "reward_bullet_time", seconds = 5 * 60, nameKey = "DR_BULLET_TIME", gift = "red" },
+		{ id = "barspin", minutes = 30, kind = "trick", trick = "barspin", ownedMoney = 15000, nameKey = "DR_BARSPIN", gift = "red" },
+		{ id = "double_money", minutes = 60, kind = "buff", buff = "reward_2x_money", untilDayEnd = true, nameKey = "DR_DOUBLE_MONEY", gift = "green" },
+		{ id = "cosmetic", minutes = 120, kind = "cosmetic", ownedMoney = 50000, nameKey = "DR_COSMETIC", gift = "green",
 			cosmetics = { { kind = "trails", id = "reward_dedication" }, { kind = "paints", id = "reward_grinder" } } },
+		{ id = "cash_big", minutes = 180, kind = "money", amount = 25000, nameKey = "DR_CASH_BIG", gift = "purple" },
 	},
 	saveEvery = 30, -- seconds between writing the playtime into the profile (it's saved when you leave)
 	-- Replicated on the Player: the server time today's playtime started counting from (played =

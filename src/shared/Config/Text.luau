@@ -484,6 +484,7 @@ local Text = {
 	DR_BARSPIN = "Barspin trick",
 	DR_DOUBLE_MONEY = "2x Money today",
 	DR_COSMETIC = "Mystery cosmetic",
+	DR_CASH_BIG = "$25,000",
 	DR_CLAIMED = "Claimed!",
 	NOTE_DAILY_MONEY = "{1}!",
 	NOTE_DAILY_BUFF = "{1}!",
