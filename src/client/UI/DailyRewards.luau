@@ -17,6 +17,7 @@ local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
 local ContextActionService = game:GetService("ContextActionService")
 local UserInputService = game:GetService("UserInputService")
+local ContentProvider = game:GetService("ContentProvider")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local P = require(Shared.Config.Palette)
@@ -173,6 +174,16 @@ local function buildPopup()
 		glyph.Image = if okImage and type(image) == "string" then image else ""
 		glyph.Visible = Input.device() == "console" and glyph.Image ~= ""
 	end
+
+	-- load the reveal's images (glow, beams, OK flag, reward icons) now: loaded on first show, the
+	-- flash and beams would arrive after the animation they belong to
+	task.spawn(function()
+		local preload = { gui }
+		for _, reward in DailyRewards.list() do
+			table.insert(preload, UiKit.icon(reward.icon, {}).Image)
+		end
+		pcall(ContentProvider.PreloadAsync, ContentProvider, preload)
+	end)
 
 	popup = {
 		show = function(def, text)
