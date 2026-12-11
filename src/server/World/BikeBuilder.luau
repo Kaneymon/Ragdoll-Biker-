@@ -1,5 +1,7 @@
 -- Builds the BMX: the textured mesh bike (ServerStorage.Assets.Bike, made by tools/bike_template.luau)
--- in the equipped paint job, or the cartoon bike from simple shapes when that template is missing,
+-- in the equipped paint job, with the starter bike's unrepaired parts taken from the busted model
+-- (ServerStorage.Assets.BikeStarter, tools/bike_starter_template.luau; Config/StarterHandling), or
+-- the cartoon bike from simple shapes when that template is missing,
 -- plus the equipped booster (World/GearBuilder) and trail (Config/Cosmetics).
 -- Rig (all in chassis space, -Z = forward):
 --   Chassis (invisible physics root)
@@ -15,6 +17,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Shared = ReplicatedStorage.Shared
 local P = require(Shared.Config.Palette)
 local Bike = require(Shared.Config.Bike)
+local Starter = require(Shared.Config.StarterHandling)
 local Poses = require(Shared.Config.Poses)
 local Build = require(script.Parent.Build)
 local GearBuilder = require(script.Parent.GearBuilder)
@@ -240,15 +243,19 @@ local function paintMesh(part, paintMaps, paint)
 	end
 end
 
--- The textured BMX: template parts placed in chassis space, rigged on its attachments.
-local function buildMesh(model, chassis, template, gear)
+-- The textured BMX: template parts placed in chassis space, rigged on its attachments. Parts in
+-- gear.busted come from the busted model (same names and pivots) and keep its rusty look.
+local function buildMesh(model, chassis, template, gear, busted)
 	local parts = {}
-	for _, source in template:GetChildren() do
-		if source:IsA("BasePart") then
-			local part = source:Clone()
+	for _, clean in template:GetChildren() do
+		if clean:IsA("BasePart") then
+			local wreck = busted and gear.busted and gear.busted[clean.Name] and busted:FindFirstChild(clean.Name)
+			local part = (wreck or clean):Clone()
 			part.Anchored, part.Massless = false, true
 			part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
-			paintMesh(part, template:FindFirstChild("PaintMaps"), gear.paint)
+			if not wreck then
+				paintMesh(part, template:FindFirstChild("PaintMaps"), gear.paint)
+			end
 			part.Parent = model
 			parts[part.Name] = part
 		end
@@ -274,7 +281,9 @@ local function buildMesh(model, chassis, template, gear)
 	local crankRoot = pivotPart("CrankRoot", axle, model)
 	weldAll(crankRoot, { parts.Crank, parts.PedalLeft, parts.PedalRight })
 	for _, side in { "Left", "Right" } do -- where the rider's feet sit (they follow the cranks)
-		attachAt(side .. "Pedal", crankRoot, parts.Crank[side .. "Pedal"].WorldPosition)
+		-- a bent busted pedal carries its own Foot point; a straight one sits on the crank's
+		local foot = parts["Pedal" .. side]:FindFirstChild("Foot") or parts.Crank[side .. "Pedal"]
+		attachAt(side .. "Pedal", crankRoot, foot.WorldPosition)
 	end
 	motor("Crank", frameRoot, crankRoot, axle)
 
@@ -289,8 +298,9 @@ local function buildMesh(model, chassis, template, gear)
 	model:SetAttribute("WheelRadius", template:GetAttribute("WheelRadius") or Bike.WheelRadius)
 end
 
--- gear = { paint = paint def, trail = trail def?, booster = booster def?, template = name? } (exploder
--- bombs ride on the rider's belt, see GearService; template = ServerStorage.Assets model to use)
+-- gear = { paint = paint def, trail = trail def?, booster = booster def?, busted = { [part] = true }? }
+-- (exploder bombs ride on the rider's belt, see GearService; busted = starter bike parts not repaired
+-- yet, Logic/StarterHandling.busted)
 function BikeBuilder.build(gear)
 	local model = Instance.new("Model")
 	model.Name = "Bike"
@@ -300,11 +310,9 @@ function BikeBuilder.build(gear)
 	model.PrimaryPart = chassis
 
 	local assets = ServerStorage:FindFirstChild("Assets")
-	-- gear.template picks the model by repair state (Logic/StarterHandling: the busted starter BMX
-	-- until it's repaired); a template that isn't in the place yet falls back to the clean "Bike"
-	local template = assets and (gear.template and assets:FindFirstChild(gear.template) or assets:FindFirstChild("Bike"))
+	local template = assets and assets:FindFirstChild("Bike")
 	if template then
-		buildMesh(model, chassis, template, gear)
+		buildMesh(model, chassis, template, gear, assets:FindFirstChild(Starter.BustedTemplate))
 	else
 		buildShapes(model, chassis, gear)
 	end

@@ -72,3 +72,32 @@ the Neon material.
 | Frame (paint) | | 125942590392261 | 74303335086781 | 72415415637944 | 82865522466605 |
 | BarsForks (paint) | | 108587817876970 | 72030300787888 | 138810441772596 | 78473282753191 |
 | Crank (paint) | | 82213964387115 | 123342942358485 | 125429148038626 | 118052383765126 |
+
+## Busted starter bike
+
+Every new player starts on a busted, rusty version of the same BMX: dented, buckled tubes, bent
+bars and fork legs, out-of-true wheels, a crooked seat and bent pedals, with rust, chipped paint
+and grime baked over the clean textures. `BMX_Bike_Starter.fbx` (not in the repo; in the project
+files under `bmx_bike/starter/`) holds the 9 parts with the same names (prefixed `BMX_Starter_`)
+and the same pivots as `BMX_Bike.fbx`. Model asset **105678045318737**.
+
+`tools/bike_starter_template.luau` builds `ServerStorage.Assets.BikeStarter` from it, the same way
+as the clean template. The grips sit on the bent bars, and the pedals carry a `Foot` attachment
+where the bent pedal is.
+
+Each bike repair (Config/BikeUpgrades) fixes its own parts (Config/StarterHandling `Parts`). Until a
+repair has done its fixing (`FixLevels` levels), World/BikeBuilder takes its parts from
+BikeStarter and doesn't paint them. After that it uses the clean, painted parts:
+
+| Repair | Parts |
+|---|---|
+| Straighten Bars (`handles`) | BarsForks |
+| Weld Frame (`frame`) | Frame |
+| Fix Pedals (`pedals`) | PedalLeft, PedalRight |
+| Oil Chain (`sprocket`) | Crank, RearCog |
+| True Wheels (`wheels`) | FrontWheel, RearWheel |
+| New Seat (`seat`) | Seat |
+
+The look always follows the rider's own repairs, so the tutorial shows the busted bike too, even
+though it lends repaired handling. A repair bought on the ramp respawns the bike straight away.
+Anywhere else, the fixed parts show from the next spawn.
