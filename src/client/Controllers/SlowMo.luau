@@ -6,6 +6,8 @@
 --                         motion in the air or ragdolling, then a cooldown.
 --   cut    (SlowMoCut)    every hit of the body or the empty bike on the world cuts to half a
 --                         second of slow motion; after one, the next waits for more air time.
+--   bullet (BulletTime)    the bullet time power-up: the world at half speed whenever you're in the
+--                         air or flying limp, tricks and spins only 10% slower (State.trickScale).
 --   tutorial (Config/Tutorial slowMo) the tutorial's kicker jump, from Controllers/Tutorial; ends
 --                         when the bike lands.
 -- Roblox has no time scale, so this slows the rider's own physics (simulated on this client):
@@ -32,10 +34,12 @@ local SlowMo = {}
 local S = ImpactFx.SlowMo
 local CUT = ImpactFx.SlowMoCut
 local BUTTON = ImpactFx.SlowMoButton
+local BULLET = ImpactFx.BulletTime
 local TUTORIAL = require(Shared.Config.Tutorial).slowMo
 -- spec = its tuning, rank = which wins (higher), phases = where it can run, limit = safety stop (s)
 local KINDS = {
 	big = { spec = S, rank = 3, phases = { Ragdoll = true }, limit = S.MaxTime },
+	bullet = { spec = BULLET, rank = 0, phases = { Air = true, Ragdoll = true }, limit = math.huge },
 	button = { spec = BUTTON, rank = 2, phases = { Air = true, Ragdoll = true }, limit = BUTTON.Duration + 0.5 },
 	cut = { spec = CUT, rank = 1, phases = { Ragdoll = true }, limit = CUT.Duration + 0.5 },
 	tutorial = { spec = TUTORIAL, rank = 4, phases = { Air = true }, limit = TUTORIAL.Duration + 0.5 },
@@ -50,6 +54,7 @@ local cutReady = true -- no cut yet this run, or enough air time since the last 
 local cutAir = 0 -- seconds in the air (game time) since the last cut
 local buttonReadyAt = 0 -- os.clock() when the button can be pressed again
 local hasButton = false -- the slow-mo pass is owned and switched on
+local bulletUntil = 0 -- server time the bullet time power-up runs out (0 = none)
 
 -- Everything of this rider that moves on its own: body parts, popped limbs, the wrecked bike, and
 -- the bike while riding in the air (it carries the rider).
@@ -94,6 +99,10 @@ local function setScale(scale)
 		root.AssemblyAngularVelocity *= ratio
 	end
 	State.timeScale = scale
+	-- bullet time slows tricks and spins far less: 1 -> TrickScale while the world goes 1 -> Scale
+	State.trickScale = if event and event.kind == "bullet"
+		then 1 - (1 - scale) * (1 - BULLET.TrickScale) / (1 - BULLET.Scale)
+		else scale
 	State.TimeScaleChanged:Fire(scale, previous)
 end
 
@@ -157,9 +166,17 @@ local function start(kind: string, seconds: number?): boolean
 	return true
 end
 
--- Is it time to speed back up? The big one waits for its hit (or the time limit); the others run
+-- Bullet time should run now: the power-up is on and we're in the air or flying limp.
+local function bulletWanted(): boolean
+	return KINDS.bullet.phases[State.phase] == true and workspace:GetServerTimeNow() < bulletUntil
+end
+
+-- Is it time to speed back up? Bullet time runs until it runs out; the big one waits for its hit (or the time limit); the others run
 -- for their Duration, the last EaseOut of it speeding back up.
 local function ending(now)
+	if event.kind == "bullet" then
+		return not bulletWanted()
+	end
 	if event.kind == "big" then
 		local hitAt = event.hitAt or (if now >= event.hitBy then now else nil)
 		event.hitAt = hitAt
@@ -173,7 +190,9 @@ end
 local function ease(dt)
 	local spec = KINDS[event.kind].spec
 	local done = ending(os.clock())
-	event.target = if done then 1 else spec.Scale
+	-- a stronger slow-down that ends while bullet time is on eases back to bullet time, not full speed
+	local rest = if event.kind ~= "bullet" and bulletWanted() then BULLET.Scale else 1
+	event.target = if done then rest else spec.Scale
 	local current = State.timeScale
 	local scale
 	if event.target < current then
@@ -182,8 +201,14 @@ local function ease(dt)
 		scale = math.min(event.target, current + (1 - spec.Scale) / spec.EaseOut * dt)
 	end
 	setScale(scale)
-	if done and scale >= 1 then
-		finish()
+	if done and scale >= rest then
+		if rest < 1 then
+			finish(true)
+			start("bullet")
+			State.trickScale = BULLET.TrickScale -- (already at bullet time's speed: setScale has nothing to change)
+		else
+			finish()
+		end
 	end
 end
 
@@ -239,10 +264,15 @@ local function heartbeat(dt)
 		end
 	end
 	checkBig()
+	if not event and bulletWanted() then
+		start("bullet")
+	end
 end
 
 local function refreshPass()
 	hasButton = State.profile ~= nil and Progression.effects(State.profile, workspace:GetServerTimeNow()).slowMoButton == true
+	local untilTime = State.profile and State.profile.powerups and State.profile.powerups.reward_bullet_time
+	bulletUntil = if type(untilTime) == "number" then untilTime else 0
 end
 
 function SlowMo.active()

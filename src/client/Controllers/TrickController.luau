@@ -203,12 +203,13 @@ local function currentPose()
 end
 
 local function step(dt)
-	-- moves and grab ticks run in game time, so slow motion doesn't fit in more tricks
+	-- moves and grab ticks run in game time, so slow motion doesn't fit in more tricks (bullet time
+	-- does: State.trickScale slows them far less than the world)
 	if State.phase == "Air" then
 		trackRotation()
-		stepActive(dt * State.timeScale)
+		stepActive(dt * State.trickScale)
 	elseif State.phase == "Ragdoll" then
-		stepActive(dt * State.timeScale)
+		stepActive(dt * State.trickScale)
 	end
 	if State.character and (State.isRiding() or State.phase == "Ready") then
 		RiderPose.blend(State.character, currentPose())

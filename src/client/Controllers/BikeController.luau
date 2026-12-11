@@ -192,8 +192,9 @@ local function stepAir(dt)
 	-- A/D spin the bike round flat (360s); it always levels its lean on its own
 	local yaw = if math.abs(move.X) > 0.1 then -move.X * Bike.AirSpin.Yaw * spin else 0
 	local roll = cf.RightVector.Y * Bike.AirSpin.AutoLevel
-	local target = (cf.RightVector * pitch + cf.LookVector * roll + cf.UpVector * yaw) * scale
-	chassis.AssemblyAngularVelocity = chassis.AssemblyAngularVelocity:Lerp(target, math.min(1, dt * scale * Bike.AirSpin.Response))
+	-- spins turn at State.trickScale (the same as scale, except bullet time slows them far less)
+	local target = (cf.RightVector * pitch + cf.LookVector * roll + cf.UpVector * yaw) * State.trickScale
+	chassis.AssemblyAngularVelocity = chassis.AssemblyAngularVelocity:Lerp(target, math.min(1, dt * State.trickScale * Bike.AirSpin.Response))
 	if BikeController.boostAccel > 0 then
 		local velocity = chassis.AssemblyLinearVelocity
 		local push = cf.LookVector * BikeController.boostAccel * dt * scale * scale

@@ -6,6 +6,7 @@ local ORDER = {
 	"ObbyService", "AfkService", "LeaderboardService",
 	"BikerItemsService", -- workstream 6: biker items (after DataService and ShopService)
 	"ServerBuffService", "MinimapService", -- workstream 8: server buffs, live minimap
+	"DailyRewardService", -- playtime rewards (after DataService)
 	"TutorialService", -- new players start on the tutorial hill (after DataService, LocationService, BikeService)
 }
 

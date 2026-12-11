@@ -133,6 +133,12 @@ return {
 	-- motion wins over it; it wins over cuts.
 	SlowMoButton = { Duration = 3, Scale = 0.3, EaseIn = 0.15, EaseOut = 0.35, Cooldown = 10 },
 
+	-- 8b) Bullet time (the Config/Store reward power-up "reward_bullet_time", a playtime reward,
+	-- Config/DailyRewards): while it runs, every time you're in the air or flying limp the world
+	-- slows to Scale (2x slower), but tricks and spins only slow to TrickScale (10% slower), so you
+	-- fit far more in. Eased in and out over EaseIn / EaseOut. Every other slow motion wins over it.
+	BulletTime = { Scale = 0.5, TrickScale = 0.9, EaseIn = 0.25, EaseOut = 0.3 },
+
 	-- 9) Body-part hit flash (Feedback/BodyTint): every hit flashes the hurt body part red: it fades
 	-- in over FadeIn seconds, holds for Hold, then fades back out over FadeOut (real seconds, even in
 	-- slow motion), leaving the limb as it was. The red deepens with the part's damage this

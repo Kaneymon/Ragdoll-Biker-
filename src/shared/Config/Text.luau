@@ -470,6 +470,28 @@ local Text = {
 	TUT_RIDE_PARK = "RIDE HILL AND PARK!",
 	TUT_SKIP = "Skip tutorial",
 	PAY_TUTORIAL = "STARTER CASH",
+
+	-- Playtime rewards (Config/DailyRewards, UI/DailyRewards, Services/DailyRewardService)
+	DR_TITLE = "PLAYTIME REWARDS",
+	DR_RESETS = "Resets in {1}",
+	DR_CASH = "$5,500",
+	DR_BULLET_TIME = "Bullet Time 5 min",
+	DR_BARSPIN = "Barspin trick",
+	DR_DOUBLE_MONEY = "2x Money today",
+	DR_COSMETIC = "Mystery cosmetic",
+	DR_CLAIM = "CLAIM!",
+	DR_CLAIMED = "CLAIMED",
+	NOTE_DAILY_MONEY = "Playtime reward: {1}!",
+	NOTE_DAILY_BUFF = "Playtime reward: {1}!",
+	NOTE_DAILY_COSMETIC = "Playtime reward: {1}! Wear it from Cosmetics",
+	NOTE_DAILY_CLAIMED = "Already claimed today",
+	NOTE_DAILY_NOT_YET = "Keep playing to unlock this one",
+	PW_BULLET_TIME = "Bullet Time",
+	PW_REWARD_2X_MONEY = "2x Money",
+	BIKE_REWARD_GRINDER = "Grinder",
+	TRAIL_REWARD_DEDICATION = "Dedication",
+	BTN_REWARD_PRIZE = "Playtime prize",
+	GARAGE_REWARD_DESC = "A playtime reward (2 hours in a day)",
 }
 
 -- One name per bone: BONE_<id>

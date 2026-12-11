@@ -253,6 +253,14 @@ Logic: `Logic/Progression` (the server and the menus use the same maths, so pric
   you through `Blast`.
 - **Cosmetics** (in-game money, Cosmetics stall / garage window): 7 paint jobs (Classic free, Midnight, Lime,
   Chrome, Candy, Gold, Neon) and 5 trails (Smoke, Fire, Ocean, Toxic, Rainbow).
+- **Playtime rewards** (`Config/DailyRewards`, `Services/DailyRewardService`, `UI/DailyRewards`): a panel on the
+  right (wherever the menu shows) with rewards for minutes played today: 5 min $5,500, 15 min Bullet Time for 5 min,
+  30 min the Barspin trick early (or $15k), 60 min 2x Money until midnight UTC, 2 hr a reward cosmetic (Dedication
+  trail, then Grinder paint, then $50k). Each row counts down, then shows CLAIM. Resets at midnight UTC.
+  Playtime is saved in `profile.daily` every 30 s; the client reads `DailyStart` / `DailyDay` Player attributes.
+- **Bullet Time** (`Store` reward power-up `reward_bullet_time`, `Controllers/SlowMo` kind `bullet`, tuning
+  `ImpactFx.BulletTime`): while it runs, the world goes 2x slower whenever you're in the air or flying limp, but
+  tricks and spins only 10% slower (`State.trickScale`), so more tricks fit in. Every other slow motion wins over it.
 - **Testing mode** (Settings > Effects, only in Studio, for the place owner, or listed user ids): everything is free
   and level locks are skipped. Robux items are granted free too. **Purchases made in test mode stay on the profile.**
 
