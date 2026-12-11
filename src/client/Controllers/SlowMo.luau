@@ -20,6 +20,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ImpactFx = require(Shared.Config.ImpactFx)
 local Ground = require(Shared.Logic.Ground)
+local Location = require(Shared.Logic.Location)
 local Ragdoll = require(Shared.Logic.Ragdoll)
 local ImpactRules = require(Shared.Logic.ImpactRules)
 local Progression = require(Shared.Logic.Progression)
@@ -166,9 +167,10 @@ local function start(kind: string, seconds: number?): boolean
 	return true
 end
 
--- Bullet time should run now: the power-up is on and we're in the air or flying limp.
+-- Bullet time should run now: the power-up is on and we're in the air or flying limp off the lobby.
 local function bulletWanted(): boolean
 	return KINDS.bullet.phases[State.phase] == true and workspace:GetServerTimeNow() < bulletUntil
+		and State.location() ~= Location.LOBBY -- (not on lobby bunnyhops)
 end
 
 -- Is it time to speed back up? Bullet time runs until it runs out; the big one waits for its hit (or the time limit); the others run
