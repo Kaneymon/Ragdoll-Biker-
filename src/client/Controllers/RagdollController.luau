@@ -48,7 +48,46 @@ local function bailVelocity(ride, extra, reason)
 		end
 		push += Vector3.yAxis * force + look * force * 0.5
 	end
-	return SpeedCurve.capVelocity(velocity, velocity + push) * scale
+	local result = SpeedCurve.capVelocity(velocity, velocity + push)
+	-- every bail has some pop: at least BasePop up on top of the bike's own vertical speed
+	local minUp = velocity.Y + Bike.Bail.BasePop
+	if result.Y < minUp then
+		result = Vector3.new(result.X, minUp, result.Z)
+	end
+	return result * scale
+end
+
+-- For a moment the body and the empty bike don't touch, so the bike can't cushion the impact or
+-- carry the body with it (Config/Bike Bail). Only this client simulates both (Services/BikeService
+-- keepOwned), so local NoCollisionConstraints are enough.
+local function separate(character, bike)
+	if not bike then
+		return
+	end
+	local bodyParts, bikeParts = {}, {}
+	for _, part in character:GetDescendants() do
+		if part:IsA("BasePart") then
+			table.insert(bodyParts, part)
+		end
+	end
+	for _, part in bike:GetDescendants() do
+		if part:IsA("BasePart") and part.CanCollide then
+			table.insert(bikeParts, part)
+		end
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "BailNoCollide"
+	for _, a in bodyParts do
+		for _, b in bikeParts do
+			local c = Instance.new("NoCollisionConstraint")
+			c.Part0, c.Part1 = a, b
+			c.Parent = folder
+		end
+	end
+	folder.Parent = bike
+	task.delay(Bike.Bail.NoCollide / math.max(State.timeScale, 0.05), function()
+		folder:Destroy()
+	end)
 end
 
 function RagdollController.bail(reason: string, extraVelocity: Vector3?)
@@ -63,6 +102,7 @@ function RagdollController.bail(reason: string, extraVelocity: Vector3?)
 	end
 	if ride then -- the empty bike tumbles on its own from here
 		BikeWreck.loosen(ride.bike)
+		separate(character, ride.bike)
 	end
 	RiderPose.release(character)
 	Ragdoll.enable(character, Ragdoll.surface(State.stats))
