@@ -3,13 +3,14 @@
 --   matters most ("Ready!" when a reward can be claimed, else the next reward's countdown, else the
 --   time until everything resets). A red badge in its top-right corner counts the rewards ready to
 --   claim. Shown wherever the left-hand menu shows (not mid-run, not at the daily event).
---   The window (click the box): REWARDS, a grid of the rewards, each its icon as a black silhouette
---   with a white countdown over it until it's ready ("Ready!", in colour, click to claim), then
---   "Claimed!". Under the grid: "Get FREE rewards for playing!" and how many are claimed.
+--   The window (click the box): REWARDS, sized to its content: in the kit frame, a 3x2 grid of gift
+--   boxes, each with a white outlined countdown over it ("9m 53s") until it's
+--   ready ("Ready!", click to claim), then "Claimed!" over a faded gift. Under the grid: "Get FREE
+--   rewards for playing!" and how many are claimed. No reward names: the gift is the surprise.
 --   The reward popup: claiming blurs the world and reveals the icon in a 360 sunbeam glow, with what you got
 --   and an OK button (also A / Cross on a gamepad, Enter on a keyboard).
--- Icons are the GUI kit's (UiKit.icon names in Config/DailyRewards; the clock is
--- assets/ui/v3/icon_clock.png, drawn by tools/ui_icon_clock.py in the kit's style).
+-- The gifts (assets/ui/v3/gift_*.png) are drawn by tools/ui_gift.py; the clock is
+-- assets/ui/v3/icon_clock.png, drawn by tools/ui_icon_clock.py in the kit's style.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -40,10 +41,12 @@ local TICK = 0.25
 local BOX = Vector2.new(124, 132) -- the HUD box
 local BADGE = 38
 local COLUMNS = 3
-local TILE = 142 -- grid cell height (the icon, its timer over it)
-local ICON = 130
-local GAP = 12 -- between cells
-local SILHOUETTE = Color3.fromRGB(24, 26, 32)
+local TILE = 168 -- grid cell height (the gift, its timer over it)
+local ICON = 164 -- gift size
+local GAP = 14 -- between cells
+local WINDOW = UDim2.fromOffset(700, 545) -- sized to the grid and footer
+local TIMER_SIZE = 36 -- the gift timers' text
+local CLAIMED_FADE = 0.45 -- a claimed gift's transparency
 local POPUP_ORDER = 35 -- over everything: windows (10), payout (20), toasts (25), the "press W" prompt (30)
 -- The reward reveal: a 360 sunbeam glow that pops in (flash, glow, beams), then the icon.
 local REVEAL = {
@@ -62,16 +65,14 @@ local LOBBY_PHASES = { Ready = true, Riding = true, Air = true } -- where the me
 local player = Players.LocalPlayer
 local box, boxTimer, badge, badgeText
 local window
-local tiles = {} -- id -> { icon, label, silhouette, cell, def }
-local footerCount, footerResets
+local tiles = {} -- id -> { icon, label, cell, def }
+local footerCount
 local popup
 local pending = false
 
--- A reward's picture: the kit icon. silhouette = all black (the icon tinted dark).
-local function rewardIcon(def, props, silhouette)
-	local icon = UiKit.icon(def.icon, props)
-	icon.ImageColor3 = if silhouette then SILHOUETTE else Color3.new(1, 1, 1)
-	return icon
+-- A reward's picture: its gift box.
+local function giftImage(def, props)
+	return UiKit.image(Kit.gifts[def.gift] or Kit.gifts.red, props)
 end
 
 -- State ----------------------------------------------------------------------------------------
@@ -175,20 +176,45 @@ local function buildPopup()
 		glyph.Visible = Input.device() == "console" and glyph.Image ~= ""
 	end
 
-	-- load the reveal's images (glow, beams, OK flag, reward icons) now: loaded on first show, the
-	-- flash and beams would arrive after the animation they belong to
+	-- Warm the reveal up at start: load its images (glow, beams, OK flag, the gifts), then draw it
+	-- once, tiny and see-through, so they're on the GPU. Shown cold, the glow, beams and OK button
+	-- arrived half a second after the gift.
 	task.spawn(function()
 		local preload = { gui }
-		for _, reward in DailyRewards.list() do
-			table.insert(preload, UiKit.icon(reward.icon, {}).Image)
+		for _, asset in Kit.gifts do
+			table.insert(preload, asset)
 		end
 		pcall(ContentProvider.PreloadAsync, ContentProvider, preload)
+		if dim.Visible then
+			return
+		end
+		local warm = {}
+		for _, gift in Kit.gifts do
+			table.insert(warm, UiKit.image(gift, { Size = UDim2.fromOffset(64, 64), Position = centre, AnchorPoint = Vector2.new(0.5, 0.5), Parent = holder }))
+		end
+		local scale = holder:FindFirstChildOfClass("UIScale") or Instance.new("UIScale", holder)
+		scale.Scale = 0.02
+		dim.BackgroundTransparency = 1
+		dim.Interactable = false
+		dim.Visible = true
+		task.wait(1)
+		for _, image in warm do
+			image:Destroy()
+		end
+		if dim.Interactable == false then -- (not shown for real meanwhile)
+			dim.Visible = false
+			dim.Interactable = true
+			dim.BackgroundTransparency = 0.3
+			scale.Scale = 1
+		end
 	end)
 
 	popup = {
 		show = function(def, text)
 			UiKit.clear(slot)
-			rewardIcon(def, { Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = slot }, false)
+			giftImage(def, { Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = slot })
+			dim.Interactable = true
+			dim.BackgroundTransparency = 0.3
 			what.Text = text
 			-- the window steps aside (UI isn't blurred, so it would fight the reveal); back after OK
 			reopen = window.root.Visible
@@ -268,8 +294,7 @@ end
 local function render(win)
 	table.clear(tiles)
 	local body = win.body
-	-- one centred row of up to COLUMNS cells per line, so a short last row sits in the middle
-	-- (UIGridLayout would push it left)
+	-- one centred row of COLUMNS cells per line (a short last row sits in the middle)
 	local rows = {}
 	local function rowFor(i)
 		local r = (i - 1) // COLUMNS + 1
@@ -285,7 +310,6 @@ local function render(win)
 		end
 		return rows[r]
 	end
-	local _, claimed = progress()
 	for i, def in DailyRewards.list() do
 		local cell = Instance.new("ImageButton")
 		cell.BackgroundTransparency = 1
@@ -294,14 +318,10 @@ local function render(win)
 		cell.Size = UDim2.new(1 / COLUMNS, -GAP, 1, 0)
 		cell.LayoutOrder = i
 		cell.Parent = rowFor(i)
-		local ready = false
-		local played = progress()
-		if played then
-			ready = (DailyRewards.state(def, claimed, played)) ~= "waiting"
-		end
-		local icon = rewardIcon(def, { Size = UDim2.fromOffset(ICON, ICON), Position = UDim2.new(0.5, 0, 0, 4), AnchorPoint = Vector2.new(0.5, 0), Parent = cell }, not ready)
-		local label = UiKit.label({ text = "", style = "Heading", font = "Title", color = Color3.new(1, 1, 1), outline = P.KitEdge, outlineThickness = 3, Size = UDim2.fromOffset(ICON + 30, 48), Position = UDim2.new(0.5, 0, 0, 4 + ICON / 2), AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 3, Parent = cell })
-		UiKit.fit(label, 38)
+		local icon = giftImage(def, { Size = UDim2.fromOffset(ICON, ICON), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), Parent = cell })
+		-- the timer sits on the gift's lower middle, white with a thick black outline
+		local label = UiKit.label({ text = "", style = "Heading", font = "Clip", color = Color3.new(1, 1, 1), outline = Color3.new(0, 0, 0), outlineThickness = 3.5, Size = UDim2.fromOffset(ICON + 30, TIMER_SIZE + 8), Position = UDim2.new(0.5, 0, 0.5, 26), AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 3, Parent = cell })
+		UiKit.fit(label, TIMER_SIZE)
 		cell.MouseButton1Click:Connect(function()
 			local p, c = progress()
 			if not p then
@@ -314,19 +334,17 @@ local function render(win)
 				State.Notify:Fire(if state == "claimed" then "NOTE_DAILY_CLAIMED" else "NOTE_DAILY_NOT_YET")
 			end
 		end)
-		tiles[def.id] = { icon = icon, label = label, silhouette = not ready, cell = cell, def = def }
+		tiles[def.id] = { icon = icon, label = label, cell = cell, def = def }
 	end
 	local footer = Instance.new("Frame")
 	footer.BackgroundTransparency = 1
-	footer.Size = UDim2.new(1, 0, 0, 96)
+	footer.Size = UDim2.new(1, 0, 0, 70)
 	footer.LayoutOrder = 100
 	footer.Parent = body
-	local free = UiKit.label({ key = "DR_FOOTER", style = "Heading", font = "Title", color = P.Sun, outline = P.KitEdge, outlineThickness = 2, Size = UDim2.new(1, 0, 0, 38), Parent = footer })
+	local free = UiKit.label({ key = "DR_FOOTER", style = "Heading", font = "Clip", color = P.Sun, outline = P.KitEdge, outlineThickness = 2.5, Size = UDim2.new(1, 0, 0, 36), Parent = footer })
 	UiKit.fit(free, 32)
-	footerCount = UiKit.label({ text = "", style = "Body", font = "Title", color = P.Money, outline = P.KitEdge, outlineThickness = 1.5, Size = UDim2.new(1, 0, 0, 32), Position = UDim2.fromOffset(0, 40), Parent = footer })
-	UiKit.fit(footerCount, 28)
-	footerResets = UiKit.label({ text = "", style = "Small", font = "Title", color = P.KitText, Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 74), Parent = footer })
-	UiKit.fit(footerResets, 20)
+	footerCount = UiKit.label({ text = "", style = "Body", font = "Clip", color = P.KitTabActive, outline = P.KitEdge, outlineThickness = 2, Size = UDim2.new(1, 0, 0, 26), Position = UDim2.fromOffset(0, 38), Parent = footer })
+	UiKit.fit(footerCount, 22)
 end
 
 -- Every tick: the box's timer and badge, the window's tiles and footer.
@@ -351,14 +369,8 @@ local function refresh()
 		end
 		local tile = tiles[def.id]
 		if tile and tile.cell.Parent then
-			local silhouette = state == "waiting"
-			if silhouette ~= tile.silhouette then
-				window:refresh() -- redraw the icons in colour (or black)
-				return
-			end
-			tile.label.Text = if state == "ready" then Localize.get("DR_READY") elseif state == "claimed" then Localize.get("DR_CLAIMED") else DailyRewards.clock(left)
-			tile.label.TextColor3 = if state == "claimed" then P.Money elseif state == "ready" then P.KitTabActive else Color3.new(1, 1, 1)
-			tile.icon.ImageTransparency = if state == "claimed" then 0.45 else 0
+			tile.label.Text = if state == "ready" then Localize.get("DR_READY") elseif state == "claimed" then Localize.get("DR_CLAIMED") else DailyRewards.short(left)
+			tile.icon.ImageTransparency = if state == "claimed" then CLAIMED_FADE else 0
 		end
 	end
 	local resetsIn = DailyRewards.dayEnd(now) - now
@@ -368,7 +380,6 @@ local function refresh()
 	boxTimer.TextColor3 = if ready > 0 then P.Sun else P.KitLight
 	if footerCount and footerCount.Parent then
 		footerCount.Text = Localize.get("DR_COUNT", done, total)
-		footerResets.Text = Localize.get("DR_RESETS", DailyRewards.clock(resetsIn))
 	end
 end
 
@@ -388,7 +399,7 @@ local function buildBox()
 end
 
 function DailyRewardsUi.create()
-	window = Window.new({ titleKey = "DR_TITLE", render = render })
+	window = Window.new({ titleKey = "DR_TITLE", render = render, size = WINDOW })
 	buildBox()
 	buildPopup()
 	State.ProfileChanged:Connect(function()

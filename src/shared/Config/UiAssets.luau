@@ -82,6 +82,12 @@ return {
 		star = "rbxassetid://125338060851137",
 		rays = "rbxassetid://97554193021157", -- white sunburst, tinted (assets/ui/v3/rays.png, tools/ui_rays.py)
 		glow = "rbxassetid://118910222579410", -- white radial glow, tinted (assets/ui/v3/glow.png, tools/ui_glow.py)
+		-- playtime reward gift boxes (assets/ui/v3/gift_*.png, tools/ui_gift.py)
+		gifts = {
+			red = "rbxassetid://113902401363243",
+			green = "rbxassetid://82182158092357",
+			purple = "rbxassetid://89346487578404",
+		},
 		icons = {
 			arrow = "rbxassetid://96050157648589",
 			cash = "rbxassetid://97941456268189",
