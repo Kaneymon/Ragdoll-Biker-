@@ -35,8 +35,9 @@ local TICK = 0.25
 local BOX = Vector2.new(124, 132) -- the HUD box
 local BADGE = 38
 local COLUMNS = 3
-local TILE = 150 -- grid cell height (icon + name)
-local ICON = 104
+local TILE = 176 -- grid cell height (icon + name)
+local ICON = 130
+local GAP = 12 -- between cells
 local SILHOUETTE = Color3.fromRGB(24, 26, 32)
 local POPUP_ORDER = 26 -- over the windows (10), the payout sheet (20) and the toasts (25)
 local LOBBY_PHASES = { Ready = true, Riding = true, Air = true } -- where the menu shows (UI/Hud)
@@ -83,7 +84,7 @@ local function buildPopup()
 	dim.Text = ""
 	dim.AutoButtonColor = false
 	dim.BackgroundColor3 = Color3.new(0, 0, 0)
-	dim.BackgroundTransparency = 0.45
+	dim.BackgroundTransparency = 0.25 -- dark enough that the window behind doesn't fight the reward
 	dim.Size = UDim2.fromScale(1, 1)
 	dim.Visible = false
 	dim.Parent = gui
@@ -91,20 +92,20 @@ local function buildPopup()
 	holder.BackgroundTransparency = 1
 	holder.AnchorPoint = Vector2.new(0.5, 0.5)
 	holder.Position = UDim2.fromScale(0.5, 0.5)
-	holder.Size = UDim2.fromOffset(520, 520)
+	holder.Size = UDim2.fromOffset(700, 700)
 	holder.Parent = dim
-	-- spinning rays: a big kit star behind the icon, turning slowly
-	local rays = UiKit.icon("star", { Size = UDim2.fromOffset(360, 360), Position = UDim2.fromScale(0.5, 0.36), AnchorPoint = Vector2.new(0.5, 0.5), ImageTransparency = 0.35, Parent = holder })
-	rays.ImageColor3 = P.Sun
-	local title = UiKit.caption({ key = "DR_POPUP_TITLE", style = "Title", color = P.Sun, Size = UDim2.new(1, 0, 0, 56), Position = UDim2.fromScale(0.5, 0), AnchorPoint = Vector2.new(0.5, 0), Parent = holder })
-	UiKit.fit(title, 48)
-	local what = UiKit.caption({ text = "", style = "Heading", color = P.KitLight, Size = UDim2.new(1, 0, 0, 44), Position = UDim2.new(0.5, 0, 0, 350), AnchorPoint = Vector2.new(0.5, 0), Parent = holder })
-	UiKit.fit(what, 34)
+	-- spinning sunburst behind the icon, turning slowly
+	local rays = UiKit.image(Kit.rays, { Size = UDim2.fromOffset(620, 620), Position = UDim2.fromScale(0.5, 0.4), AnchorPoint = Vector2.new(0.5, 0.5), ImageColor3 = P.Sun, Parent = holder })
+	local title = UiKit.caption({ key = "DR_POPUP_TITLE", style = "Huge", color = P.Sun, Size = UDim2.new(1, 0, 0, 76), Position = UDim2.fromScale(0.5, 0), AnchorPoint = Vector2.new(0.5, 0), ZIndex = 2, Parent = holder })
+	UiKit.fit(title, 68)
+	local what = UiKit.caption({ text = "", style = "Title", color = P.KitLight, Size = UDim2.new(1, 0, 0, 60), Position = UDim2.new(0.5, 0, 0, 480), AnchorPoint = Vector2.new(0.5, 0), ZIndex = 2, Parent = holder })
+	UiKit.fit(what, 52)
 	local slot = Instance.new("Frame")
 	slot.BackgroundTransparency = 1
 	slot.AnchorPoint = Vector2.new(0.5, 0.5)
-	slot.Position = UDim2.fromScale(0.5, 0.36)
-	slot.Size = UDim2.fromOffset(170, 170)
+	slot.Position = UDim2.fromScale(0.5, 0.4)
+	slot.Size = UDim2.fromOffset(250, 250)
+	slot.ZIndex = 2
 	slot.Parent = holder
 	local spin = nil
 	local function hide()
@@ -114,7 +115,7 @@ local function buildPopup()
 			spin = nil
 		end
 	end
-	UiKit.button({ key = "DR_OK", color = P.Money, style = "Title", Size = UDim2.fromOffset(220, 70), Position = UDim2.new(0.5, 0, 0, 420), AnchorPoint = Vector2.new(0.5, 0), Parent = holder, onClick = hide })
+	UiKit.button({ key = "DR_OK", color = P.Money, style = "Title", Size = UDim2.fromOffset(260, 84), Position = UDim2.new(0.5, 0, 0, 560), AnchorPoint = Vector2.new(0.5, 0), ZIndex = 2, Parent = holder, onClick = hide })
 	popup = {
 		show = function(def, text)
 			UiKit.clear(slot)
@@ -164,35 +165,42 @@ end
 local function render(win)
 	table.clear(tiles)
 	local body = win.body
-	local grid = Instance.new("Frame")
-	grid.BackgroundTransparency = 1
-	grid.Size = UDim2.new(1, 0, 0, math.ceil(#DailyRewards.list() / COLUMNS) * (TILE + 12))
-	grid.LayoutOrder = 1
-	grid.Parent = body
-	local layout = Instance.new("UIGridLayout")
-	layout.CellSize = UDim2.new(1 / COLUMNS, -12, 0, TILE)
-	layout.CellPadding = UDim2.fromOffset(12, 12)
-	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Parent = grid
+	-- one centred row of up to COLUMNS cells per line, so a short last row sits in the middle
+	-- (UIGridLayout would push it left)
+	local rows = {}
+	local function rowFor(i)
+		local r = (i - 1) // COLUMNS + 1
+		if not rows[r] then
+			local row = Instance.new("Frame")
+			row.BackgroundTransparency = 1
+			row.Size = UDim2.new(1, 0, 0, TILE)
+			row.LayoutOrder = r
+			row.Parent = body
+			local layout = UiKit.listLayout(row, Enum.FillDirection.Horizontal, GAP)
+			layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+			rows[r] = row
+		end
+		return rows[r]
+	end
 	local _, claimed = progress()
 	for i, def in DailyRewards.list() do
 		local cell = Instance.new("ImageButton")
 		cell.BackgroundTransparency = 1
 		cell.Image = ""
 		cell.AutoButtonColor = false
+		cell.Size = UDim2.new(1 / COLUMNS, -GAP, 1, 0)
 		cell.LayoutOrder = i
-		cell.Parent = grid
+		cell.Parent = rowFor(i)
 		local ready = false
 		local played = progress()
 		if played then
 			ready = (DailyRewards.state(def, claimed, played)) ~= "waiting"
 		end
 		local icon = rewardIcon(def, { Size = UDim2.fromOffset(ICON, ICON), Position = UDim2.new(0.5, 0, 0, 4), AnchorPoint = Vector2.new(0.5, 0), Parent = cell }, not ready)
-		local label = UiKit.label({ text = "", style = "Heading", font = "Title", color = Color3.new(1, 1, 1), outline = P.KitEdge, outlineThickness = 2.5, Size = UDim2.fromOffset(ICON + 40, 40), Position = UDim2.new(0.5, 0, 0, 4 + ICON / 2), AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 3, Parent = cell })
-		UiKit.fit(label, 30)
-		local name = UiKit.label({ key = def.nameKey, style = "Small", font = "Title", color = P.KitText, Size = UDim2.new(1, 0, 0, 26), Position = UDim2.new(0.5, 0, 0, ICON + 12), AnchorPoint = Vector2.new(0.5, 0), Parent = cell })
-		UiKit.fit(name, 20)
+		local label = UiKit.label({ text = "", style = "Heading", font = "Title", color = Color3.new(1, 1, 1), outline = P.KitEdge, outlineThickness = 3, Size = UDim2.fromOffset(ICON + 30, 48), Position = UDim2.new(0.5, 0, 0, 4 + ICON / 2), AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 3, Parent = cell })
+		UiKit.fit(label, 38)
+		local name = UiKit.label({ key = def.nameKey, style = "Small", font = "Title", color = P.KitText, Size = UDim2.new(1, 0, 0, 30), Position = UDim2.new(0.5, 0, 0, ICON + 10), AnchorPoint = Vector2.new(0.5, 0), Parent = cell })
+		UiKit.fit(name, 24)
 		cell.MouseButton1Click:Connect(function()
 			local p, c = progress()
 			if not p then
@@ -210,14 +218,14 @@ local function render(win)
 	local footer = Instance.new("Frame")
 	footer.BackgroundTransparency = 1
 	footer.Size = UDim2.new(1, 0, 0, 96)
-	footer.LayoutOrder = 2
+	footer.LayoutOrder = 100
 	footer.Parent = body
 	local free = UiKit.label({ key = "DR_FOOTER", style = "Heading", font = "Title", color = P.Sun, outline = P.KitEdge, outlineThickness = 2, Size = UDim2.new(1, 0, 0, 38), Parent = footer })
 	UiKit.fit(free, 32)
-	footerCount = UiKit.label({ text = "", style = "Body", font = "Title", color = P.Money, outline = P.KitEdge, outlineThickness = 1.5, Size = UDim2.new(1, 0, 0, 28), Position = UDim2.fromOffset(0, 40), Parent = footer })
-	UiKit.fit(footerCount, 24)
-	footerResets = UiKit.label({ text = "", style = "Small", font = "Title", color = P.KitText, Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 70), Parent = footer })
-	UiKit.fit(footerResets, 18)
+	footerCount = UiKit.label({ text = "", style = "Body", font = "Title", color = P.Money, outline = P.KitEdge, outlineThickness = 1.5, Size = UDim2.new(1, 0, 0, 32), Position = UDim2.fromOffset(0, 40), Parent = footer })
+	UiKit.fit(footerCount, 28)
+	footerResets = UiKit.label({ text = "", style = "Small", font = "Title", color = P.KitText, Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 74), Parent = footer })
+	UiKit.fit(footerResets, 20)
 end
 
 -- Every tick: the box's timer and badge, the window's tiles and footer.
@@ -248,7 +256,7 @@ local function refresh()
 				return
 			end
 			tile.label.Text = if state == "ready" then Localize.get("DR_READY") elseif state == "claimed" then Localize.get("DR_CLAIMED") else DailyRewards.clock(left)
-			tile.label.TextColor3 = if state == "claimed" then P.Money else Color3.new(1, 1, 1)
+			tile.label.TextColor3 = if state == "claimed" then P.Money elseif state == "ready" then P.KitTabActive else Color3.new(1, 1, 1)
 			tile.icon.ImageTransparency = if state == "claimed" then 0.45 else 0
 		end
 	end
@@ -267,8 +275,8 @@ local function buildBox()
 	local gui = UiKit.screen("DailyRewards", 2)
 	box = UiKit.sliced(Kit.plate, 0.5, { Name = "DailyRewardsBox", Size = UDim2.fromOffset(BOX.X, BOX.Y), Position = UDim2.new(1, -16, 0.5, 0), AnchorPoint = Vector2.new(1, 0.5), Visible = false, Parent = gui }, "ImageButton") -- the kit's dark plate, as a button
 	UiKit.icon("clock", { Size = UDim2.fromOffset(72, 72), Position = UDim2.new(0.5, 0, 0, 10), AnchorPoint = Vector2.new(0.5, 0), Parent = box })
-	boxTimer = UiKit.label({ text = "", style = "Body", font = "Title", color = P.KitLight, outline = P.KitEdge, outlineThickness = 1.5, Size = UDim2.new(1, -16, 0, 30), Position = UDim2.new(0.5, 0, 0, 88), AnchorPoint = Vector2.new(0.5, 0), Parent = box })
-	UiKit.fit(boxTimer, 24)
+	boxTimer = UiKit.label({ text = "", style = "Heading", font = "Title", color = P.KitLight, outline = P.KitEdge, outlineThickness = 2, Size = UDim2.new(1, -14, 0, 38), Position = UDim2.new(0.5, 0, 0, 84), AnchorPoint = Vector2.new(0.5, 0), Parent = box })
+	UiKit.fit(boxTimer, 32)
 	badge = UiKit.shape({ BackgroundColor3 = Color3.fromRGB(230, 40, 45), corner = UDim.new(0.5, 0), strokeColor = Color3.new(1, 1, 1), strokeThickness = 3, Size = UDim2.fromOffset(BADGE, BADGE), Position = UDim2.new(1, 8, 0, -8), AnchorPoint = Vector2.new(1, 0), ZIndex = 4, Visible = false, Parent = box })
 	badgeText = UiKit.label({ text = "0", style = "Body", font = "Title", color = Color3.new(1, 1, 1), Size = UDim2.fromScale(1, 1), ZIndex = 5, Parent = badge })
 	UiKit.fit(badgeText, 24)
