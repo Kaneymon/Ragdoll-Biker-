@@ -8,8 +8,21 @@ return {
 	StartMultiplier = 1,
 	FullTurnTolerance = 0.88, -- fraction of 360 that counts as a full flip
 	MaxTricksPerRun = 400, -- grab ticks count as entries
-	TrickVariety = 1.3, -- move/grab bonus x this when it differs from the previous trick
-	FlipVariety = 1.75, -- flip bonus x this when it differs from the previous flip
+	-- The combo mult: every trick's bonus is x this. It starts at 1 each combo (a run; in the lobby,
+	-- each jump) and is never shown as a number, only as the colour of the HUD multiplier.
+	Combo = {
+		UniqueMult = 1.2, -- x on the combo mult for a trick not done yet in this combo
+		RepeatMult = 0.5, -- x on the combo mult for doing the same trick again, back to back
+		FreeInARow = { rotation = 3, default = 1 }, -- this many in a row before RepeatMult kicks in
+		Min = 0.05,
+		Max = 10,
+		-- HUD multiplier colour by combo mult (blended in log space between the stops)
+		Colors = {
+			{ mult = 0.25, color = Color3.fromRGB(235, 64, 52) }, -- red: spamming
+			{ mult = 1, color = Color3.fromRGB(92, 214, 92) }, -- green: neutral
+			{ mult = 2.5, color = Color3.fromRGB(255, 196, 40) }, -- gold: a varied line
+		},
+	},
 	GrabTick = 0.25, -- seconds per grab tick (divided by trick speed)
 	GrabUpgradeShare = 0.25, -- share of the Wheels bonus each grab tick gets
 	SpinPose = "Tuck", -- rider pose while flipping

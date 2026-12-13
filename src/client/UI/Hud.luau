@@ -14,6 +14,7 @@ local P = require(Shared.Config.Palette)
 local Theme = require(Shared.Config.Theme)
 local ImpactFx = require(Shared.Config.ImpactFx)
 local Progression = require(Shared.Logic.Progression)
+local TrickScore = require(Shared.Logic.TrickScore)
 local SpeedCurve = require(Shared.Logic.SpeedCurve) -- impact feel: speed soft cap
 local Format = require(Shared.Util.Format)
 local Localize = require(Shared.Services.Localize)
@@ -202,8 +203,14 @@ local function hideLater(label, delay)
 	end)
 end
 
+-- The multiplier's colour shows the combo mult (red: spamming, green: neutral, gold: varied).
+local function tintMult()
+	ui.mult.TextColor3 = TrickScore.comboColor(State.run.combo.mult)
+end
+
 local function onTrick(def, bonus, multiplier)
 	ui.mult.Text = Localize.get("HUD_MULT", Format.mult(multiplier))
+	tintMult()
 	ui.mult.Visible = true
 	UiKit.pop(ui.mult)
 	ui.trick.Text = Localize.get("HUD_TRICK", Localize.get(def.nameKey), Format.mult(bonus))
@@ -341,6 +348,7 @@ function Hud.create(windows)
 	end)
 	State.RunReset:Connect(function()
 		ui.mult.Text = Localize.get("HUD_MULT", 1)
+		tintMult()
 	end)
 	RunService.RenderStepped:Connect(step)
 end

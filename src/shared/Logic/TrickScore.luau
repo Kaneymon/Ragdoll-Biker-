@@ -1,8 +1,10 @@
 -- Trick lookup and multiplier maths (shared so the client HUD and server payout agree).
 -- Tricks are the flips (Config/Tricks) and the abilities (Config/Abilities: moves, grabs, the
 -- wheelie and the ragdoll poses), looked up by id.
--- Variety rules: a move/grab worth more after a different trick, a flip worth more after a
--- different flip. Grab ticks are repeats of the same id, so only the first tick gets variety.
+-- The combo mult (Config/Tricks Combo): every bonus is x the combo mult. A trick not done yet in
+-- this combo raises it (UniqueMult); the same trick again, back to back, lowers it (RepeatMult)
+-- once FreeInARow is used up (flips and spins get a few free). Anything else leaves it as it is.
+-- Grab ticks are repeats of the same id in one hold, so only the first tick of a grab counts.
 -- A trick with maxPerRun scores at most that many times in a run (later entries add nothing).
 local Tricks = require(script.Parent.Parent.Config.Tricks)
 local Abilities = require(script.Parent.Parent.Config.Abilities)
@@ -27,7 +29,46 @@ function TrickScore.bonusMult(stats, serverBuff: number?): number
 end
 
 function TrickScore.newCombo()
-	return { lastTrick = nil, lastFlip = nil }
+	return { lastTrick = nil, inARow = 0, seen = {}, mult = 1 }
+end
+
+-- Move the combo mult for doing `def` next (updates the combo).
+local function stepCombo(combo, def)
+	local C = Tricks.Combo
+	local id = def.id
+	if combo.lastTrick == id then
+		if def.kind == "grab" then
+			return -- the next tick of the same grab (or the same grab again straight after)
+		end
+		combo.inARow += 1
+		local free = C.FreeInARow[def.kind] or C.FreeInARow.default
+		if combo.inARow > free then
+			combo.mult = math.max(combo.mult * C.RepeatMult, C.Min)
+		end
+	else
+		combo.inARow = 1
+		if not combo.seen[id] then
+			combo.seen[id] = true
+			combo.mult = math.min(combo.mult * C.UniqueMult, C.Max)
+		end
+	end
+	combo.lastTrick = id
+end
+
+-- HUD colour for a combo mult: red (spamming) -> green (neutral) -> gold (a varied line).
+function TrickScore.comboColor(mult: number): Color3
+	local stops = Tricks.Combo.Colors
+	if mult <= stops[1].mult then
+		return stops[1].color
+	end
+	for i = 2, #stops do
+		local a, b = stops[i - 1], stops[i]
+		if mult <= b.mult then
+			local t = math.log(mult / a.mult) / math.log(b.mult / a.mult)
+			return a.color:Lerp(b.color, t)
+		end
+	end
+	return stops[#stops].color
 end
 
 -- Bonus for doing `id` next in this combo (updates the combo). ragdoll = posed while limp.
@@ -39,17 +80,8 @@ function TrickScore.award(combo, id, trickBonus, ragdoll, trickMult)
 		return 0
 	end
 	local upgrade = if def.kind == "grab" then trickBonus * Tricks.GrabUpgradeShare else trickBonus
-	local bonus = def.bonus + upgrade
-	if def.kind == "rotation" then
-		if combo.lastFlip and combo.lastFlip ~= id then
-			bonus *= Tricks.FlipVariety
-		end
-		combo.lastFlip = id
-	elseif combo.lastTrick and combo.lastTrick ~= id then
-		bonus *= Tricks.TrickVariety
-	end
-	combo.lastTrick = id
-	bonus *= trickMult or 1
+	stepCombo(combo, def)
+	local bonus = (def.bonus + upgrade) * combo.mult * (trickMult or 1)
 	return if ragdoll then bonus * Tricks.RagdollShare else bonus
 end
 

@@ -60,7 +60,7 @@ The server keeps its own run per life in `RunTracker`: `Riding -> Ragdoll -> Pay
 2. **Launch.** Kickers (and any part with the `Launch` attribute) throw the bike. Pop scales with entry speed
    (`Bike.LaunchPopPerSpeed`) and the Pedals upgrade (`jumpHeight`).
 3. **Tricks.** Flips are detected from the bike's real rotation; tailwhip and barspin are button moves; grabs
-   tick the multiplier while held. Variety bonuses reward switching tricks (§1.5).
+   tick the multiplier while held. The combo mult rewards unique tricks and punishes spamming (§1.5).
 4. **Bail.** Space throws the rider off (Seat upgrade = `bailForce`). Exploders can blast you off or further.
    Stopping for `Bike.AutoBailIdle` seconds on the ramps bails you automatically. Crashing (bad landing angle or
    sideslip) also bails.
@@ -131,8 +131,11 @@ Config: `Config/Tricks`. The multiplier starts at 1 and each trick adds its bonu
 | Can-Can | grab | G / DPad Up | 0.03 per tick |
 
 - A full flip needs 88% of 360° (`FullTurnTolerance`).
-- **Variety:** a move or grab is worth 1.3x when it differs from the previous trick; a flip is worth 1.75x when it
-  differs from the previous flip. Grab ticks repeat the same id, so only the first tick gets variety.
+- **Combo mult** (`Tricks.Combo`, hidden): every trick's bonus is x the combo mult, which starts at 1 each combo
+  (the run; in the lobby, each jump). A trick not done yet in the combo multiplies it by 1.2; the same trick again
+  back to back multiplies it by 0.5, straight away for moves, from the 4th in a row for flips and spins
+  (`FreeInARow`). Anything else (A B A) leaves it alone. Grab ticks repeat the same id, so a grab counts once per
+  hold. Clamped to `Min`/`Max`. The HUD multiplier's text colour shows it: red (≤0.25) → green (1) → gold (≥2.5).
 - Grab tick = 0.25 s ÷ trick speed. Grabs while ragdolling count 25%.
 - **Ragdoll air poses [stack]:** while flying limp, R / F / G strikes a random pose (Superman, Jesus Cross, Starfish,
   Ball Tuck; never the same twice running), held while the button is down, scoring like grabs at 25%. While posed the
