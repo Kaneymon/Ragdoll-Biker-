@@ -59,12 +59,19 @@ function PayoutAnim.play(parts)
 	local started = os.clock()
 	local connection
 
-	-- glides the scroll list down until the line being typed sits at the bottom of its window
+	-- glides the scroll list down until the line being typed sits at the bottom of its window.
+	-- Absolute sizes are in screen pixels, but CanvasPosition is in the GUI's own (unscaled) pixels,
+	-- and the sheet sits under UIScales (UiKit.autoScale, UiKit.pop): k converts between the two,
+	-- measured off the row itself (its height is a plain offset).
 	local function followTyping(dt)
 		local row = follow.Parent
-		local window = scroll.AbsoluteWindowSize.Y
-		local bottom = row.AbsolutePosition.Y + row.AbsoluteSize.Y - scroll.AbsolutePosition.Y + scroll.CanvasPosition.Y
-		local most = math.max(scroll.AbsoluteCanvasSize.Y - window, 0)
+		local k = row.AbsoluteSize.Y / math.max(row.Size.Y.Offset, 1)
+		if k <= 0 then
+			return -- not laid out yet
+		end
+		local window = scroll.AbsoluteWindowSize.Y / k
+		local bottom = (row.AbsolutePosition.Y + row.AbsoluteSize.Y - scroll.AbsolutePosition.Y) / k + scroll.CanvasPosition.Y
+		local most = math.max(scroll.AbsoluteCanvasSize.Y / k - window, 0)
 		local want = math.clamp(bottom - window + S.ScrollMargin, 0, most)
 		local y = scroll.CanvasPosition.Y
 		if want > y then
