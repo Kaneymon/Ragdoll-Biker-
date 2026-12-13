@@ -176,12 +176,13 @@ local function trickPart()
 	return chassis or (character and character.PrimaryPart)
 end
 
--- The reward sound for every trick (Config/BikeAudio TrickReward). rewarded = held tricks (grabs,
--- the wheelie) that already rewarded this hold; combo = tricks rewarded since the last landing.
+-- The reward sound for every trick (Config/BikeAudio TrickReward), and for every fill of a held
+-- grab's bar (UI/GrabBar), climbing in pitch. rewarded = wheelies that already rewarded this hold
+-- (they tick, so they ting once); combo = tricks rewarded since the last landing.
 local rewarded, combo = {}, 0
 
 local function rewardTrick(def)
-	if def.kind == "grab" then
+	if def.balance then
 		if rewarded[def.id] then
 			return
 		end

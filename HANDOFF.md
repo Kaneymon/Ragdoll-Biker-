@@ -61,7 +61,7 @@ The server keeps its own run per life in `RunTracker`: `Riding -> Ragdoll -> Pay
 2. **Launch.** Kickers (and any part with the `Launch` attribute) throw the bike. Pop scales with entry speed
    (`Bike.LaunchPopPerSpeed`) and the Suspension repair (id `pedals`, `jumpHeight`).
 3. **Tricks.** Flips are detected from the bike's real rotation; tailwhip and barspin are button moves; grabs
-   tick the multiplier while held. Variety bonuses reward switching tricks (§1.5).
+   score each time their fill bar fills while held. The combo mult rewards unique tricks and punishes spamming (§1.5).
 4. **Bail.** Left click (R1 on a gamepad) throws the rider off; a click on a button on screen never does. With an
    exploder equipped the same click is the bomb: the first press is a bail boosted by a blast, and each press after
    that (ragdolled) sets off another bomb (`Controllers/BailButton`). Space only ever jumps.
@@ -144,14 +144,22 @@ Config: `Config/Tricks`. The multiplier starts at 1 and each trick adds its bonu
 | Side flip (`mvp`) → **360** [stack] | rotation (roll → yaw: spun round flat) | A / D in the air / stick | 0.12 |
 | Tailwhip | move (`Whip` joint, 0.7 s) | Q / L1 | 0.10 |
 | Barspin | move (`Bars` joint, 0.5 s) | E / R1 | 0.08 |
-| Superman | grab (ticks while held) | R / X | 0.04 per tick |
-| Lazy Boy | grab | F / B | 0.04 per tick |
-| Can-Can | grab | G / DPad Up | 0.03 per tick |
+| Superman | grab (fill bar while held) | R / X | 0.04 per fill |
+| Lazy Boy | grab | F / B | 0.04 per fill |
+| Can-Can | grab | G / DPad Up | 0.03 per fill |
 
 - A full flip needs 88% of 360° (`FullTurnTolerance`).
-- **Variety:** a move or grab is worth 1.3x when it differs from the previous trick; a flip is worth 1.75x when it
-  differs from the previous flip. Grab ticks repeat the same id, so only the first tick gets variety.
-- Grab tick = 0.25 s ÷ trick speed.
+- **Combo mult** (`Tricks.Combo`, hidden): every trick's bonus is x the combo mult, which starts at 1 each combo
+  (the run; in the lobby, each jump). A trick not done yet in the combo multiplies it by 1.2; the same trick again
+  back to back multiplies it by 0.5, straight away for moves, from the 4th in a row for flips and spins
+  (`FreeInARow`). Anything else (A B A) leaves it alone. Grab fills repeat the same id, so a grab counts once per
+  hold. Clamped to `Min`/`Max`. The HUD multiplier's text colour shows it: red (≤0.25) → green (1) → gold (≥2.5).
+- **Grab fill bar** (`Tricks.GrabFill`, `UI/GrabBar`): a held grab or ragdoll pose scores nothing until a bar under
+  the middle of the screen fills (0.5 s ÷ trick speed). Then the bar pops, sparks burst off it and off the rider, the
+  trick scores, and the bar loops. Each loop is worth +25% of the first fill (up to 3x), recolours the bar and pops
+  harder (bigger pop, more and further sparks, a ring, camera shake), topping out at loop 5. Letting go mid-fill
+  scores nothing for that fill. The wheelie keeps its own 0.5 s ticks and balance meter. Ragdoll poses score their
+  own bonus.
 - **Tricks unlock by player level** (`Config/Abilities` `level`, no price). Wheelie and Tuck Flip are free; then
   each set unlocks one every 4 levels: bike Tailwhip 4, Barspin 8, Superman 12, Can-Can 16, Lazy Boy 20; ragdoll
   Rag Superman 4, Starfish 8, Jesus Flip 12. Each set's

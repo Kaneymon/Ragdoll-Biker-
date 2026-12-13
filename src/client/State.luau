@@ -34,8 +34,9 @@ local State = {
 	RunReset = Signal.new(),
 	Launched = Signal.new(), -- (how) left the ground: "hop" (bunnyhop), "kicker" (launch ramp) or "edge" (rolled off)
 	Landed = Signal.new(), -- (impactSpeed, instance, material) what the wheels landed on
-	Trick = Signal.new(), -- (def, bonus, multiplier) a trick scored (grabs score every tick while held)
+	Trick = Signal.new(), -- (def, bonus, multiplier) a trick scored (held grabs score each time their bar fills)
 	TrickStarted = Signal.new(), -- (def, ragdoll) a move or grab began (Controllers/TrickController)
+	GrabFilled = Signal.new(), -- (def, loop, ragdoll) a held grab's fill bar filled and scored (loop 1, 2, ...)
 	PosedTurn = Signal.new(), -- (axis, core) a posed ragdoll starts a full turn, "pitch" (roll) or "yaw" (spin) (Controllers/RagdollController)
 	RequestBail = Signal.new(), -- (reason, extraVelocity?)
 	Bailed = Signal.new(), -- (reason)
@@ -119,6 +120,7 @@ function State.resetRun()
 		multiplier = Tricks.StartMultiplier,
 		maxSpeed = 0,
 		trickBusy = false,
+		grabFill = nil, -- 0..1 while a held grab's fill bar is filling (UI/GrabBar)
 		posed = false, -- a ragdoll pose is held (the stick turns the body, Controllers/RagdollController)
 		posedSpin = 1, -- how much faster it turns in that pose (Config/Abilities spin)
 		posedFlip = 0, -- the pose keeps flipping on its own this way (Config/Abilities flip; 0 = no)
