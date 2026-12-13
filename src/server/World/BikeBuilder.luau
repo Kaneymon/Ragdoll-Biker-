@@ -145,29 +145,44 @@ local function barsParts(model)
 	return parts
 end
 
--- A ribbon behind the rear wheel, as tall as the trail's width.
+-- A ribbon behind the rear wheel, as tall as the trail's width (flat ones lie on the ground, as wide
+-- as the trail). Textured trails (Config/Cosmetics) keep the art's own colours.
+local TEXTURED_TRANSPARENCY = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0),
+	NumberSequenceKeypoint.new(0.6, 0.15),
+	NumberSequenceKeypoint.new(1, 1),
+})
 local function addTrail(def, frameRoot, rear)
 	local ends = {}
 	for i, y in { -0.5, 0.5 } do
 		local attachment = Instance.new("Attachment")
 		attachment.Name = "Trail" .. i
-		attachment.Position = frameRoot.CFrame:PointToObjectSpace(rear + Vector3.new(0, y * def.width, 0.4))
+		local offset = if def.flat then Vector3.new(y * def.width, 0.1 - WHEEL_RADIUS, 0.4) else Vector3.new(0, y * def.width, 0.4)
+		attachment.Position = frameRoot.CFrame:PointToObjectSpace(rear + offset)
 		attachment.Parent = frameRoot
 		ends[i] = attachment
 	end
 	local trail = Instance.new("Trail")
 	trail.Attachment0, trail.Attachment1 = ends[1], ends[2]
 	trail.Lifetime = def.lifetime
-	trail.Transparency = TRAIL_TRANSPARENCY
-	trail.LightEmission = if def.light then 1 else 0
-	trail.FaceCamera = true
-	if def.rainbow then
+	trail.LightEmission = if def.light == true then 1 elseif type(def.light) == "number" then def.light else 0
+	trail.FaceCamera = not def.flat
+	if def.texture then
+		trail.Texture = def.texture
+		trail.TextureMode = Enum.TextureMode[def.mode or "Wrap"]
+		trail.TextureLength = def.length or 8
+		trail.Transparency = TEXTURED_TRANSPARENCY
+		trail.Color = ColorSequence.new(def.tint or Color3.new(1, 1, 1))
+		trail.MinLength = 0.05
+	elseif def.rainbow then
+		trail.Transparency = TRAIL_TRANSPARENCY
 		local keys = {}
 		for i = 0, 6 do
 			table.insert(keys, ColorSequenceKeypoint.new(i / 6, Color3.fromHSV(i / 6, 0.85, 1)))
 		end
 		trail.Color = ColorSequence.new(keys)
 	else
+		trail.Transparency = TRAIL_TRANSPARENCY
 		trail.Color = ColorSequence.new(def.from, def.to)
 	end
 	trail.Parent = frameRoot
