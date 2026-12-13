@@ -3,7 +3,7 @@
 The one document to read before working on Ragdoll Biker. It covers the game design, the look we've settled on, the
 traps we've already hit, what's built, and a map of the code (the API section).
 
-**Last updated:** 2026-12-05 · **Matches:** `mvp` at `b0e5d7e`, open PRs #10 (UI kits) and #11 (low-poly pack),
+**Last updated:** 2026-12-13 · **Matches:** `mvp` at `b0e5d7e`, open PRs #10 (UI kits) and #11 (low-poly pack),
 and the stacked PRs #13 → #14 → #15 → #16 → #17 (impact effects, recorded SFX, map rebuilds, space tube, booster animation)
 
 > **Keeping this up to date**
@@ -379,6 +379,9 @@ On `mvp` today (before #10), the UI uses the older Basic GUI Bundle (9-slice box
   thump scaled by the hit; bone breaks always high-pitched, flat and loud in their own sound group, with a crunch on
   top at high speed; trick swishes and clunks, flip whooshes, spin whooshes for a spinning ragdoll; bike wreck clatter;
   slow-mo whoosh and muffled boom; coins, chime and shimmer on cash out. Roblox's default character sounds are removed.
+- **Trick reward sound:** every trick that scores plays one shared reward sound (`TrickLanded`, our own swish into a
+  D-A pluck from `tools/sfx_synth.py` `trick_landed`), flat, stepping up in pitch with each trick in the same jump.
+  Grabs and the wheelie reward once per hold (`Config/BikeAudio` `TrickReward`, `Feedback/Feedback` `rewardTrick`).
 - **Surfaces [stack]:** every prop says what it's made of (`Surface` attribute, else name keywords, else material,
   else `hard`), registry in `Config/Surfaces`.
 - VFX are placeholder particle presets until custom VFX are made.
@@ -870,3 +873,4 @@ As of 2026-12-01. Move items to §2 when they ship.
 |---|---|---|
 | 2026-12-01 | First version: design, features, style, pitfalls, workflow, API, assets, backlog | handoff thread |
 | 2026-12-05 | Added the PR #13–#17 stack (impact effects, recorded SFX, ragdoll poses, 360s, map rebuilds, per-map lighting, space tube, booster animation), the starter bike, new pitfalls, API entries and asset ids; window z-fight marked fixed in #11 | handoff thread |
+| 2026-12-13 | Trick reward sound (§5 audio): one shared sound for every trick | trick sound thread |

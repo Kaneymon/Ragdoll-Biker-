@@ -6,6 +6,7 @@ sfx_synth.py - sounds made from scratch (no recording) for Ragdoll Biker.
   coins_1..3        a handful of coins dropping onto a pile (cash out)
   magic_receipt     a rising bell arpeggio with sparkles (the payout receipt pops up)
   magic_offer       a shimmer riser into a bright chord (the offer menu pops up)
+  trick_landed      a quick air swish into a bouncy two-note pluck (every trick that scores)
 
 Usage:  python3 sfx_synth.py outdir
         python3 sfx_synth.py muffle in.ogg out.wav [cutoff_hz]   (a recording, low-passed and
@@ -167,6 +168,50 @@ def magic_offer(seed=47):
     return peak(fade_out(filt(reverb(out, rng), "low", 11000)))
 
 
+# --- trick reward ------------------------------------------------------------------------------
+def pluck(t, f, decay):
+    """Rounded mallet / kalimba pluck: a sine with a quick octave and a soft, slightly sharp
+    third partial for the 'tok' at the front, so it reads as a hit and not a bell."""
+    x = np.sin(TAU * f * t)
+    x += 0.45 * np.sin(TAU * 2 * f * t) * np.exp(-t / (decay * 0.35))
+    x += 0.2 * np.sin(TAU * 3.02 * f * t) * np.exp(-t / (decay * 0.15))
+    return fade_out(x * env(t, decay, 0.0015), 0.05)
+
+
+def trick_landed(seed=73):
+    """Short and bouncy so it can repeat in a combo: a breathy swish rising through the air, a
+    soft 'bloop' as it lands, then a D-A pluck going up a fifth with a few glints and a small room.
+    About 0.7 s; the reward is in the first 0.2 s."""
+    rng = np.random.default_rng(seed)
+    out = np.zeros(int(0.75 * SR))
+    # swish: noise through a band that sweeps 1.2 kHz -> 6 kHz, swelling into the hit
+    sw = 0.09
+    t = axis(sw + 0.04)
+    noise = rng.standard_normal(len(t))
+    swish = np.zeros(len(t))
+    centre = 1200 * 5 ** np.clip(t / sw, 0, 1)
+    # cheap time-varying band-pass: blend four fixed bands by how close each is to the sweep
+    for hz in [1200, 2200, 3800, 6000]:
+        w = np.exp(-(np.log(centre / hz) / 0.45) ** 2)
+        swish += w * filt(noise, "band", [hz * 0.7, hz * 1.4])
+    swish *= np.clip(t / sw, 0, 1) ** 1.5 * np.where(t < sw, 1, np.exp(-(t - sw) / 0.012))
+    place(out, 0.22 * swish / max(1e-9, np.abs(swish).max()), 0.0)
+    hit = sw - 0.01
+    # bloop: a sine dropping 620 -> 300 Hz, very short, gives the landing some weight
+    t = axis(0.12)
+    freq = 300 + 320 * np.exp(-t / 0.018)
+    place(out, 0.5 * np.sin(TAU * np.cumsum(freq) / SR) * env(t, 0.035, 0.001), hit)
+    # the reward: D6 then A6 (up a fifth), the second one louder and longer
+    t = axis(0.6)
+    place(out, 0.55 * pluck(t, 1174.7, 0.11), hit)
+    place(out, 0.8 * pluck(t, 1760.0, 0.2), hit + 0.055)
+    place(out, 0.18 * pluck(t, 3520.0, 0.08), hit + 0.06)  # a glassy top on the second note
+    sparkles(rng, out, hit + 0.06, hit + 0.35, 8, 5500, 9500, 0.06)
+    out = reverb(out, rng, 0.5, 0.09, 0.18)
+    out = filt(filt(out, "high", 120), "low", 12000)
+    return peak(fade_out(out, 0.08))
+
+
 def muffle(path, cutoff=420.0):
     """Low-pass a recording hard (24 dB/oct at cutoff Hz), keep a trace of the mids so the hit
     still reads, and add a dark room tail; as if heard underwater or through a wall."""
@@ -191,6 +236,7 @@ SOUNDS = {
     "coins_3": lambda: coins(13, 11, 0.6),
     "magic_receipt": magic_receipt,
     "magic_offer": magic_offer,
+    "trick_landed": trick_landed,
 }
 
 

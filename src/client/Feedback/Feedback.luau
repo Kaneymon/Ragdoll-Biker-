@@ -176,8 +176,25 @@ local function trickPart()
 	return chassis or (character and character.PrimaryPart)
 end
 
+-- The reward sound for every trick (Config/BikeAudio TrickReward). rewarded = held tricks (grabs,
+-- the wheelie) that already rewarded this hold; combo = tricks rewarded since the last landing.
+local rewarded, combo = {}, 0
+
+local function rewardTrick(def)
+	if def.kind == "grab" then
+		if rewarded[def.id] then
+			return
+		end
+		rewarded[def.id] = true
+	end
+	local R = BikeSounds.TrickReward
+	Sfx.play(R.Hook, nil, { pitch = math.min(1 + combo * R.PitchStep, R.MaxPitch) })
+	combo += 1
+end
+
 -- A move or grab began: the tailwhip / barspin whoosh, or a swish into the grab pose.
 local function onTrickStarted(def)
+	rewarded[def.id] = nil
 	local hook = BikeSounds.Tricks[def.kind] and BikeSounds.Tricks[def.kind].start
 	if hook then
 		Sfx.play(hook, trickPart())
@@ -190,6 +207,7 @@ local function onTrick(def)
 	if hook then
 		Sfx.play(hook, trickPart())
 	end
+	rewardTrick(def)
 	local chassis = BikeController.chassis()
 	if chassis then
 		Vfx.burst("Trick", chassis.Position)
@@ -316,6 +334,14 @@ function Feedback.start()
 	State.Impact:Connect(onImpact)
 	State.Trick:Connect(onTrick)
 	State.TrickStarted:Connect(onTrickStarted)
+	State.WheelieStarted:Connect(function()
+		table.clear(rewarded) -- the wheelie has no TrickStarted; each wheelie rewards once
+	end)
+	State.PhaseChanged:Connect(function(phase)
+		if phase ~= "Air" and phase ~= "Ragdoll" then
+			combo = 0 -- landed (or respawned): the next jump starts from the normal pitch
+		end
+	end)
 	State.PosedTurn:Connect(onPosedTurn)
 	State.BikeHit:Connect(onBikeHit)
 	State.LuckyHit:Connect(onLucky)
