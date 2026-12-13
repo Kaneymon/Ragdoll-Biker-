@@ -3,7 +3,7 @@
 The one document to read before working on Ragdoll Biker. It covers the game design, the look we've settled on, the
 traps we've already hit, what's built, and a map of the code (the API section).
 
-**Last updated:** 2026-12-05 · **Matches:** `mvp` at `b0e5d7e`, open PRs #10 (UI kits) and #11 (low-poly pack),
+**Last updated:** 2026-12-13 · **Matches:** `mvp` at `b0e5d7e`, open PRs #10 (UI kits) and #11 (low-poly pack),
 and the stacked PRs #13 → #14 → #15 → #16 → #17 (impact effects, recorded SFX, map rebuilds, space tube, booster animation)
 
 > **Keeping this up to date**
@@ -445,6 +445,9 @@ On `mvp` today (before #10), the UI uses the older Basic GUI Bundle (9-slice box
   thump scaled by the hit; bone breaks always high-pitched, flat and loud in their own sound group, with a crunch on
   top at high speed; trick swishes and clunks, flip whooshes, spin whooshes for a spinning ragdoll; bike wreck clatter;
   slow-mo whoosh and muffled boom; coins, chime and shimmer on cash out. Roblox's default character sounds are removed.
+- **Trick reward sound:** every trick that scores plays one shared reward sound (`TrickLanded`, our own bright
+  metallic 'ting' from `tools/sfx_synth.py` `trick_landed`), flat, the same pitch every time (`PitchStep` can raise it per trick).
+  Grabs and the wheelie reward once per hold (`Config/BikeAudio` `TrickReward`, `Feedback/Feedback` `rewardTrick`).
 - **Surfaces [stack]:** every prop says what it's made of (`Surface` attribute, else name keywords, else material,
   else `hard`), registry in `Config/Surfaces`.
 - VFX are placeholder particle presets until custom VFX are made.
@@ -968,3 +971,4 @@ As of 2026-12-01. Move items to §2 when they ship.
 | 2026-12-07 | Private centred ramps with ghost riders and a climb-back guard; bail and bombs on one key; six bike repairs out of 5 and every upgrade capped at 5; MAPS plate and window; Tricks moved into Upgrades; Home Street and the arrow-led tutorial; Hill & Park costs what's left; Ramp and Bike upgrades in the Biker row look (picture, level pips, stat now > next), bike repairs always say what they do; minimap runs bottom to top | ramp and tutorial thread |
 | 2026-12-08 | Seat about three times stronger (260 at level 0, clean landings no longer crash); landing tail first rides away backwards; limb hit flash fades in, holds and fades out over 0.3 s instead of staying red; Space is jump only (now on the maps too) and left click / R1 bails and booms; the crash hit itself does 75% less damage; bailed-out flips (Tuck Flip, Jesus Flip) score 6x | ramp and tutorial thread |
 | 2026-12-08 | Tricks unlock by player level (no price) and score more the later they unlock; trick levels from uses (+20% score a level); biker items bought once, levelled by bones broken while worn, one worn at a time; Cardboard Wings glide; XP bar under the level badge; concussions about 5x as often (within 25% of the record hit) | ramp and tutorial thread |
+| 2026-12-13 | Trick reward sound (§5 audio): one shared sound for every trick | trick sound thread |

@@ -6,6 +6,7 @@ sfx_synth.py - sounds made from scratch (no recording) for Ragdoll Biker.
   coins_1..3        a handful of coins dropping onto a pile (cash out)
   magic_receipt     a rising bell arpeggio with sparkles (the payout receipt pops up)
   magic_offer       a shimmer riser into a bright chord (the offer menu pops up)
+  trick_landed      a bright metallic 'ting' with a shimmering ring (every trick that scores)
 
 Usage:  python3 sfx_synth.py outdir
         python3 sfx_synth.py muffle in.ogg out.wav [cutoff_hz]   (a recording, low-passed and
@@ -167,6 +168,34 @@ def magic_offer(seed=47):
     return peak(fade_out(filt(reverb(out, rng), "low", 11000)))
 
 
+# --- trick reward ------------------------------------------------------------------------------
+# A small struck piece of metal: partials as ratios of the lowest ring, (ratio, level, decay s).
+TING_RING = [(1.0, 0.5, 0.28), (1.49, 0.35, 0.22), (2.38, 0.3, 0.24), (2.405, 0.28, 0.24), (3.06, 0.2, 0.18)]
+TING_TAP = [(0.74, 0.6, 0.03), (1.21, 0.8, 0.035), (1.33, 0.7, 0.03), (1.86, 0.6, 0.025),
+            (2.05, 0.5, 0.025), (3.4, 0.4, 0.02)]
+
+
+def trick_landed(seed=73, base=2900.0):
+    """A bright metallic 'ting' for every trick that scores: a click, a hiss of noise and a cluster
+    of short, clashing partials for the strike, then a thin ring (two partials a few Hz apart, so
+    it shimmers) that dies away over about a second. Loud only for the first 0.1 s, so it can fire
+    on every trick without piling up."""
+    rng = np.random.default_rng(seed)
+    t = axis(1.3)
+    x = np.zeros(len(t))
+    for ratio, loud, decay in TING_RING + TING_TAP:
+        f = base * ratio * (1 + rng.uniform(-0.003, 0.003))
+        if f < 14000:
+            x += loud * np.sin(TAU * f * t + rng.uniform(0, TAU)) * env(t, decay, 0.0008)
+    # the strike: a bright 'tsh' of noise (2-10 kHz) that smears the attack, plus a hard click
+    tsh = filt(rng.standard_normal(len(t)), "band", [2000, 10000]) * env(t, 0.025, 0.001)
+    click = filt(rng.standard_normal(len(t)), "high", 2500) * env(t, 0.004, 0.0002)
+    x = x / np.abs(x).max() + 0.8 * tsh / max(1e-9, np.abs(tsh).max()) + 0.5 * click / max(1e-9, np.abs(click).max())
+    x = reverb(x, rng, 0.5, 0.1, 0.12)
+    x = filt(filt(x, "high", 900), "low", 13000)
+    return peak(fade_out(x, 0.15))
+
+
 def muffle(path, cutoff=420.0):
     """Low-pass a recording hard (24 dB/oct at cutoff Hz), keep a trace of the mids so the hit
     still reads, and add a dark room tail; as if heard underwater or through a wall."""
@@ -191,6 +220,7 @@ SOUNDS = {
     "coins_3": lambda: coins(13, 11, 0.6),
     "magic_receipt": magic_receipt,
     "magic_offer": magic_offer,
+    "trick_landed": trick_landed,
 }
 
 

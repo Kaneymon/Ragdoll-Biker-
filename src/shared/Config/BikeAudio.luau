@@ -35,6 +35,15 @@ return {
 		move = { start = "TrickSpin", done = "TrickCatch" }, -- tailwhip, barspin: the whoosh, then the catch
 		grab = { start = "TrickGrab" }, -- superman, lazy boy, can-can
 	},
+	-- One reward sound for every trick that scores (hook TrickLanded), on top of the sounds above.
+	-- Grabs and the wheelie score every tick while held, so they reward once per hold. It plays flat
+	-- (not from the bike). PitchStep > 0 raises it with each trick in the same jump (back to 1 on
+	-- landing); 0 keeps every trick the same, like the reference.
+	TrickReward = {
+		Hook = "TrickLanded",
+		PitchStep = 0, -- added per earlier trick in this jump
+		MaxPitch = 1.3,
+	},
 	-- The empty bike after a bail (Controllers/WreckDetector): a hit is a sudden change in its speed
 	-- with the world in that direction. Plays BikeHit plus what it hit (Config/Surfaces).
 	Wreck = {
