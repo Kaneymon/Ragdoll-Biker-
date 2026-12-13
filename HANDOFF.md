@@ -261,10 +261,13 @@ Logic: `Logic/Progression` (the server and the menus use the same maths, so pric
   you through `Blast`.
 - **Cosmetics** (in-game money, Cosmetics stall / garage window): 7 paint jobs (Classic free, Midnight, Lime,
   Chrome, Candy, Gold, Neon) and 5 trails (Smoke, Fire, Ocean, Toxic, Rainbow).
-- **Playtime rewards** (`Config/DailyRewards`, `Services/DailyRewardService`, `UI/DailyRewards`): a panel on the
-  right (wherever the menu shows) with rewards for minutes played today: 5 min $5,500, 15 min Bullet Time for 5 min,
+- **Playtime rewards** (`Config/DailyRewards`, `Services/DailyRewardService`, `UI/DailyRewards`): a clock box on the
+  right (wherever the menu shows) with the most relevant timer and a red badge counting rewards ready; it opens the
+  REWARDS window (sized to its content: a 3x2 grid of gift boxes, `tools/ui_gift.py`, white
+  outlined timers like "9m 53s", "Ready!" to claim; then a reward popup: blurred world, 360 sunbeam glow, the gift
+  pops in, OK or A / Cross / Enter). Rewards for minutes played today: 5 min $5,500, 15 min Bullet Time for 5 min,
   30 min the Barspin trick early (or $15k), 60 min 2x Money until midnight UTC, 2 hr a reward cosmetic (Dedication
-  trail, then Grinder paint, then $50k). Each row counts down, then shows CLAIM. Resets at midnight UTC.
+  trail, then Grinder paint, then $50k), 3 hr $25,000. Resets at midnight UTC.
   Playtime is saved in `profile.daily` every 30 s; the client reads `DailyStart` / `DailyDay` Player attributes.
 - **Bullet Time** (`Store` reward power-up `reward_bullet_time`, `Controllers/SlowMo` kind `bullet`, tuning
   `ImpactFx.BulletTime`): while it runs, the world goes 2x slower whenever you're in the air or flying limp, but
@@ -481,7 +484,17 @@ Things that have already cost time. Read before touching the area.
   which place version a PR was tested against.
 - **Rojo can't be used from the Studio MCP** (Studio can't reach localhost there). Sync scripts with
   `tools/studio_patch.py` (builds Luau snippets from a git diff to paste through `execute_luau`) and check with
-  `tools/checksums.py` that Studio matches the repo.
+  `tools/checksums.py` against `tools/studio_checksums.luau` (run in Studio) that Studio matches the repo.
+- **Merged is not live.** Nothing syncs `mvp` into the place by itself. A PR that says "not run in Studio" is not in
+  the game until someone runs its `studio_patch.py` snippets and saves; on 2026-12-13 #23, #24 and #25 were merged
+  but missing from the place, so the owner heard no trick sound and saw no receipt scroll. Before syncing, find the
+  commit the place actually matches (it can be a PR branch, not `mvp`) and use that as `studio_patch.py`'s base-ref,
+  so you only send what's missing and don't overwrite newer work that's in the place.
+- **Squash-merging a PR built on another PR lands the whole stack.** #26 (trails) was branched off #22, the top of the
+  #18 → #22 stack, so its squash brought all of #18–#22 into `mvp` as one commit, while those PRs still show as open.
+  Commits pushed to a lower PR's branch after the next one branched off (the last 8 playtime rewards commits on #19)
+  were left out until they were picked onto `mvp` separately. Branch new work off `mvp`, or say in the PR that it
+  carries the stack.
 - **Stop the playtest before syncing or saving.** Edits made during play are lost, and some steps (map rebuilds,
   z-fight passes) need edit mode.
 - **Rebuilding a map wipes hand edits.** `WorldService` only builds maps that are missing, but any deliberate rebuild
@@ -889,6 +902,7 @@ In PR #10, `UiKit` adds the kit pieces: `image`, `sliced`, `panel`, `plate`, `ro
 |---|---|---|
 | `studio_patch.py` | Python | Luau snippets that bring Studio scripts from a base commit to the working tree |
 | `checksums.py` | Python | checksum per script, to compare with Studio |
+| `studio_checksums.luau` | Studio (`execute_luau`) | the same checksums read from the place, sorted, to `diff` against `checksums.py` |
 | `bike_template.luau` | Studio (edit mode) | builds `ServerStorage.Assets.Bike` from the BMX model assets |
 | `cars_glb.py` | Python (no Blender) | merges SuperLowPolyCars into one `.glb` |
 | `*_props_blender.py`, `blender_props_lib.py` | Blender | park, skate, wall, ramp, lobby, mountain, grass props |
@@ -925,7 +939,8 @@ Baked maps: `Workspace.World.<mapId>` and `Workspace.World.Lobby`.
 | Concussion ring / muffled slow-mo boom (stack) | 101422431566945 / 106824763869727 | |
 
 Each asset folder under `assets/models/` has a README with its texture ids. Add new ids there and in this table.
-The Studio place was at version 153 after PR #16.
+The Studio place was at version 153 after PR #16, 215 after #26, and 216 after #23, #24 and #25 were synced
+(2026-12-13; all 203 scripts and the `RbxCharacterSounds` override match `mvp`).
 
 ---
 
@@ -980,3 +995,4 @@ As of 2026-12-01. Move items to §2 when they ship.
 | 2026-12-08 | Seat about three times stronger (260 at level 0, clean landings no longer crash); landing tail first rides away backwards; limb hit flash fades in, holds and fades out over 0.3 s instead of staying red; Space is jump only (now on the maps too) and left click / R1 bails and booms; the crash hit itself does 75% less damage; bailed-out flips (Tuck Flip, Jesus Flip) score 6x | ramp and tutorial thread |
 | 2026-12-08 | Tricks unlock by player level (no price) and score more the later they unlock; trick levels from uses (+20% score a level); biker items bought once, levelled by bones broken while worn, one worn at a time; Cardboard Wings glide; XP bar under the level badge; concussions about 5x as often (within 25% of the record hit) | ramp and tutorial thread |
 | 2026-12-13 | Trick reward sound (§5 audio): one shared sound for every trick | trick sound thread |
+| 2026-12-13 | §4.1: "merged is not live" and "squash-merging a stacked PR" pitfalls; `tools/studio_checksums.luau`; place version 216 has #23–#26 and the latest playtime rewards, and so does `mvp` | Studio sync thread |

@@ -80,6 +80,14 @@ return {
 		money = "rbxassetid://139781428503766",
 		level = "rbxassetid://138096066611225",
 		star = "rbxassetid://125338060851137",
+		rays = "rbxassetid://97554193021157", -- white sunburst, tinted (assets/ui/v3/rays.png, tools/ui_rays.py)
+		glow = "rbxassetid://118910222579410", -- white radial glow, tinted (assets/ui/v3/glow.png, tools/ui_glow.py)
+		-- playtime reward gift boxes (assets/ui/v3/gift_*.png, tools/ui_gift.py)
+		gifts = {
+			red = "rbxassetid://113902401363243",
+			green = "rbxassetid://82182158092357",
+			purple = "rbxassetid://89346487578404",
+		},
 		icons = {
 			arrow = "rbxassetid://96050157648589",
 			cash = "rbxassetid://97941456268189",
@@ -88,6 +96,7 @@ return {
 			shirt = "rbxassetid://97855837494510",
 			play = "rbxassetid://135085522149298",
 			home = "rbxassetid://96540227532182",
+			clock = "rbxassetid://91991965803406", -- assets/ui/v3/icon_clock.png (tools/ui_icon_clock.py)
 			-- map = assets/ui/v3/icon_map.png: not uploaded yet (no icon until it is)
 		},
 	},
