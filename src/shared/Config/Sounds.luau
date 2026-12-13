@@ -95,7 +95,8 @@ return {
 	TrickFlip = { ids = ids("115404170242618", "9120718279", "9120716440", "9120714365", "9120718689"), volume = 0.6, pitch = BIKE_PITCH }, -- each full flip: Arena_Whoosh; PSE Whoosh Fast Swish By 1/2/4/5
 	TrickSpin = { ids = ids("9126283592", "9126283272", "9126283906", "9126284094", "9126283275"), volume = 0.7, pitch = { 0.95, 1.25 } }, -- tailwhip / barspin: PSE Wood Swish Ruler Whoosh
 	TrickCatch = { clips = clips("sfx_bike", "bump_1", "bump_2", "bump_3", "bump_4"), volume = 0.6, pitch = BIKE_PITCH }, -- frame or bars caught: recorded bike clunks
-	-- Every trick that scores (Config/BikeAudio TrickReward): a quick swish into a bouncy D-A pluck.
+	-- Every trick that scores (Config/BikeAudio TrickReward): a two-step 'ta-daa' synth chord (D4 root,
+	-- the fourth stepping up to the fifth).
 	-- Our own sound, made by tools/sfx_synth.py (trick_landed); uploaded on its own, not in a sheet.
 	TrickLanded = { ids = ids("118482291426766"), volume = 0.7 },
 	TrickGrab = { ids = ids("9126283592", "9126283272", "9126283906", "9126284094", "9126283275"), volume = 0.5, pitch = { 0.7, 0.85 } }, -- body swish into a grab pose: the same swishes, lower

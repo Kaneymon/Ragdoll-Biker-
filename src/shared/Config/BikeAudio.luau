@@ -40,8 +40,8 @@ return {
 	-- (not from the bike) and steps up in pitch with each trick in the same jump, back to 1 on landing.
 	TrickReward = {
 		Hook = "TrickLanded",
-		PitchStep = 0.04, -- added per earlier trick in this jump
-		MaxPitch = 1.3,
+		PitchStep = 0.09, -- added per earlier trick in this jump (about a semitone and a half)
+		MaxPitch = 1.6,
 	},
 	-- The empty bike after a bail (Controllers/WreckDetector): a hit is a sudden change in its speed
 	-- with the world in that direction. Plays BikeHit plus what it hit (Config/Surfaces).

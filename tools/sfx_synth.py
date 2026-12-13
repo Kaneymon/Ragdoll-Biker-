@@ -6,7 +6,7 @@ sfx_synth.py - sounds made from scratch (no recording) for Ragdoll Biker.
   coins_1..3        a handful of coins dropping onto a pile (cash out)
   magic_receipt     a rising bell arpeggio with sparkles (the payout receipt pops up)
   magic_offer       a shimmer riser into a bright chord (the offer menu pops up)
-  trick_landed      a quick air swish into a bouncy two-note pluck (every trick that scores)
+  trick_landed      a two-step 'ta-daa' synth chord, fourth up to fifth (every trick that scores)
 
 Usage:  python3 sfx_synth.py outdir
         python3 sfx_synth.py muffle in.ogg out.wav [cutoff_hz]   (a recording, low-passed and
@@ -169,47 +169,39 @@ def magic_offer(seed=47):
 
 
 # --- trick reward ------------------------------------------------------------------------------
-def pluck(t, f, decay):
-    """Rounded mallet / kalimba pluck: a sine with a quick octave and a soft, slightly sharp
-    third partial for the 'tok' at the front, so it reads as a hit and not a bell."""
-    x = np.sin(TAU * f * t)
-    x += 0.45 * np.sin(TAU * 2 * f * t) * np.exp(-t / (decay * 0.35))
-    x += 0.2 * np.sin(TAU * 3.02 * f * t) * np.exp(-t / (decay * 0.15))
-    return fade_out(x * env(t, decay, 0.0015), 0.05)
+def organ(t, f, decay, attack=0.012, rng=None):
+    """Soft, round synth voice: a sine with a strong octave and a faint 3rd and 4th harmonic,
+    doubled a few cents sharp for width, with a slow, light vibrato."""
+    vib = 1 + 0.003 * np.sin(TAU * 5.5 * t) * np.clip(t / 0.15, 0, 1)
+    x = np.zeros(len(t))
+    for cents in (0.0, 7.0):
+        ph = TAU * np.cumsum(f * 2 ** (cents / 1200) * vib) / SR
+        x += np.sin(ph) + 0.7 * np.sin(2 * ph) + 0.12 * np.sin(3 * ph) + 0.15 * np.sin(4 * ph)
+    return fade_out(x * env(t, decay, attack), 0.06)
 
 
-def trick_landed(seed=73):
-    """Short and bouncy so it can repeat in a combo: a breathy swish rising through the air, a
-    soft 'bloop' as it lands, then a D-A pluck going up a fifth with a few glints and a small room.
-    About 0.7 s; the reward is in the first 0.2 s."""
+def trick_landed(seed=73, root=293.66):
+    """Two-step 'ta-daa' reward for each trick: a soft synth chord of root, fourth and octave, then
+    0.27 s later the fourth steps up to the fifth over the same root and rings out. Warm and
+    mid-range (root D4) so it sits under the bike sounds and can repeat in a combo; the game
+    raises its pitch for each trick in the same jump (Config/BikeAudio TrickReward)."""
     rng = np.random.default_rng(seed)
-    out = np.zeros(int(0.75 * SR))
-    # swish: noise through a band that sweeps 1.2 kHz -> 6 kHz, swelling into the hit
-    sw = 0.09
-    t = axis(sw + 0.04)
-    noise = rng.standard_normal(len(t))
-    swish = np.zeros(len(t))
-    centre = 1200 * 5 ** np.clip(t / sw, 0, 1)
-    # cheap time-varying band-pass: blend four fixed bands by how close each is to the sweep
-    for hz in [1200, 2200, 3800, 6000]:
-        w = np.exp(-(np.log(centre / hz) / 0.45) ** 2)
-        swish += w * filt(noise, "band", [hz * 0.7, hz * 1.4])
-    swish *= np.clip(t / sw, 0, 1) ** 1.5 * np.where(t < sw, 1, np.exp(-(t - sw) / 0.012))
-    place(out, 0.22 * swish / max(1e-9, np.abs(swish).max()), 0.0)
-    hit = sw - 0.01
-    # bloop: a sine dropping 620 -> 300 Hz, very short, gives the landing some weight
-    t = axis(0.12)
-    freq = 300 + 320 * np.exp(-t / 0.018)
-    place(out, 0.5 * np.sin(TAU * np.cumsum(freq) / SR) * env(t, 0.035, 0.001), hit)
-    # the reward: D6 then A6 (up a fifth), the second one louder and longer
-    t = axis(0.6)
-    place(out, 0.55 * pluck(t, 1174.7, 0.11), hit)
-    place(out, 0.8 * pluck(t, 1760.0, 0.2), hit + 0.055)
-    place(out, 0.18 * pluck(t, 3520.0, 0.08), hit + 0.06)  # a glassy top on the second note
-    sparkles(rng, out, hit + 0.06, hit + 0.35, 8, 5500, 9500, 0.06)
-    out = reverb(out, rng, 0.5, 0.09, 0.18)
-    out = filt(filt(out, "high", 120), "low", 12000)
-    return peak(fade_out(out, 0.08))
+    out = np.zeros(int(0.95 * SR))
+    t = axis(0.45)
+    place(out, 0.9 * organ(t, root, 0.22), 0.0)
+    place(out, 0.75 * organ(t, root * 4 / 3, 0.16), 0.0)
+    step = 0.27
+    t = axis(0.75)
+    place(out, 0.95 * organ(t, root, 0.3, 0.02), step)
+    place(out, 0.8 * organ(t, root * 3 / 2, 0.26, 0.02), step)
+    # a light tick on each step so it reads on small speakers, and a faint shimmer on the second
+    for at, loud in [(0.0, 0.12), (step, 0.15)]:
+        tk = axis(0.03)
+        place(out, loud * filt(rng.standard_normal(len(tk)), "band", [2500, 6000]) * env(tk, 0.006, 0.0005), at)
+    sparkles(rng, out, step, step + 0.4, 6, 3000, 5000, 0.04)
+    out = reverb(out, rng, 0.6, 0.12, 0.2)
+    out = filt(filt(out, "high", 120), "low", 9000)
+    return peak(fade_out(out, 0.1))
 
 
 def muffle(path, cutoff=420.0):
