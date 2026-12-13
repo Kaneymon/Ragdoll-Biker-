@@ -8,6 +8,7 @@ local Theme = require(Shared.Config.Theme)
 local Sfx = require(Shared.Services.Sfx)
 local Signal = require(Shared.Util.Signal)
 local UiKit = require(script.Parent.UiKit)
+local Pointer = require(script.Parent.Pointer)
 
 local Window = { Opened = Signal.new(), AllClosed = Signal.new() }
 Window.__index = Window
@@ -24,7 +25,8 @@ local function screen()
 	return gui
 end
 
--- options: titleKey, tabs = { { id, key } }, render(window, tabId)
+-- options: titleKey, tabs = { { id, key } }, render(window, tabId),
+--   pointer = name prefix for the tutorial's arrow (UI/Pointer): tabs register as "<pointer>.tab.<id>"
 -- Menu kit: cream octagon panel, red ribbon title, X burst, hex tabs, a list of rows.
 function Window.new(options)
 	local self = setmetatable({ options = options, tab = options.tabs and options.tabs[1].id, tabButtons = {} }, Window)
@@ -59,6 +61,9 @@ function Window.new(options)
 			local cap = Instance.new("UISizeConstraint")
 			cap.MaxSize = Vector2.new(width, TAB_HEIGHT)
 			cap.Parent = self.tabButtons[tab.id]
+			if options.pointer then
+				Pointer.register(options.pointer .. ".tab." .. tab.id, self.tabButtons[tab.id])
+			end
 		end
 		top += TAB_HEIGHT + 18
 	end

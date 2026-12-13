@@ -29,7 +29,8 @@ return {
 	-- (Config/BikeUpgrades) is set to `upgradeLevel` and every biker item (Config/BikerItems) is worn
 	-- at `itemLevel`; ramp lanes are plain; Robux passes and power-ups are off; no boosters or bombs
 	-- (Logic/Location Event rules).
-	fair = { upgradeLevel = 25, itemLevel = 2, rampLevel = 15, gravity = 1 },
+	-- (rampLevel can be a fraction: 2.5 of Config/Ramp's 5 levels starts halfway up the range)
+	fair = { upgradeLevel = 3, itemLevel = 2, rampLevel = 2.5, gravity = 1 },
 
 	-- Prizes (Services/EventService). Each of the top 3 gets the first prize on its list they
 	-- don't own yet (Config/Cosmetics event entries), or `ownedMoney` (a Progression.levelReward

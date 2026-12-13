@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local P = require(Shared.Config.Palette)
 local UiKit = require(script.Parent.UiKit)
+local Pointer = require(script.Parent.Pointer)
 
 local Card = {}
 
@@ -53,7 +54,8 @@ end
 --   desc = { key, args } or { redacted = { bar widths } }: a description under the title, drawn at
 --     DESC_SCALE of the title's size (upgrade and gear cards),
 --   thumb = a GuiObject (e.g. UI/GearThumb) placed in a square to the left of the text,
---   buttons = { { key, args, color, onClick, disabled } }, color = strip colour, order = LayoutOrder
+--   buttons = { { key, args, color, onClick, disabled, pointer } }, color = strip colour, order = LayoutOrder
+--     (pointer = the name the tutorial's arrow knows the button by, UI/Pointer)
 -- }
 function Card.new(parent, spec)
 	local buttonCount = spec.buttons and #spec.buttons or 0
@@ -107,6 +109,9 @@ function Card.new(parent, spec)
 		for i, b in spec.buttons do
 			local button = UiKit.button({ key = b[1], args = b[2], color = b.color, style = "Heading", Size = UDim2.new(1, 0, 0, flagHeight), LayoutOrder = i, Parent = stack, onClick = b.onClick })
 			button:SetAttribute("Disabled", b.disabled == true)
+			if b.pointer then
+				Pointer.register(b.pointer, button)
+			end
 		end
 	end
 	return card

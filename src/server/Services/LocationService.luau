@@ -1,7 +1,9 @@
 -- Where each player is (Logic/Location): everyone starts riding round the Lobby, PLAY takes them to
 -- their map's ramp and the LOBBY button brings them back. Moving somewhere respawns the character
--- there, on a bike (BikeService). Only Services/EventService sends players to the Event arena, and
--- only Services/TutorialService to (and out of) the tutorial hill.
+-- there, on a bike (BikeService). Only Services/EventService sends players to the Event arena.
+-- Home Street (Location TUTORIAL, the tutorial's street hill) is a place too: new players start
+-- there (Services/TutorialService), and the Maps window's RIDE HERE goes back. Someone who owns no
+-- mega ramp map yet (a new player) is sent to Home Street by PLAY instead.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -15,10 +17,11 @@ local TutorialRules = require(Shared.Logic.TutorialRules)
 local Net = require(Shared.Net)
 local Signal = require(Shared.Util.Signal)
 local WorldService = require(script.Parent.WorldService)
+local DataService = require(script.Parent.DataService)
 
 local LocationService = { Moved = Signal.new() } -- (player, location)
 
-local CLIENT_DESTINATIONS = { [Location.LOBBY] = true, [Location.RAMP] = true }
+local CLIENT_DESTINATIONS = { [Location.LOBBY] = true, [Location.RAMP] = true, [Location.TUTORIAL] = true }
 local TRAVEL_COOLDOWN = 1
 local lastTravel = {}
 local rng = Random.new()
@@ -46,26 +49,29 @@ local function lobbySpawn()
 	return CFrame.lookAt(at, at + Vector3.zAxis)
 end
 
--- Where a rider's bike starts: up their own ramp lane (slot = their lane slot, LaneService), up
--- their lane on the event arena (everyone at the same fair height on a plain lane, Config/Event),
--- at the top of the tutorial hill (Config/Tutorial), or round the middle of the lobby.
-function LocationService.rideStart(player, profile, slot)
+-- Where a rider's bike starts: up their own ramp lane on the map's centre line (their client builds
+-- it, Controllers/OwnRamp), up a plain lane on the event arena (everyone at the same fair height,
+-- Logic/EventRules.ride), at the top of the tutorial hill (Config/Tutorial), or round the middle of
+-- the lobby.
+function LocationService.rideStart(player, profile)
 	local location = Location.of(player)
 	if location == Location.LOBBY then
 		return lobbySpawn()
-	elseif location == Location.EVENT then
-		return WorldService.spawnCFrame(EventRules.arena(), Event.fair.rampLevel, slot)
 	elseif location == Location.TUTORIAL then
 		return TutorialRules.spawnCFrame(Bike.Hover, rng:NextNumber(-1, 1))
 	end
-	return WorldService.spawnCFrame(profile.maps.selected, profile.rampLevel, slot, profile.lane)
+	local def, upgrades, rampLevel = EventRules.ride(profile, location)
+	return WorldService.spawnCFrame(def, rampLevel, upgrades)
 end
 
 local function onTravel(player, location)
 	local now = os.clock()
-	-- the tutorial hill is only left through Services/TutorialService (GO / Skip)
-	if not CLIENT_DESTINATIONS[location] or Location.of(player) == Location.TUTORIAL or now - (lastTravel[player] or 0) < TRAVEL_COOLDOWN then
+	local profile = DataService.get(player)
+	if not CLIENT_DESTINATIONS[location] or not profile or now - (lastTravel[player] or 0) < TRAVEL_COOLDOWN then
 		return false
+	end
+	if location == Location.RAMP and not profile.maps.owned[profile.maps.selected] then
+		location = Location.TUTORIAL -- no mega ramp map yet: Home Street
 	end
 	lastTravel[player] = now
 	LocationService.travel(player, location)

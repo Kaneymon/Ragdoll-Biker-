@@ -2,8 +2,8 @@
 -- repairs (Config/BikeUpgrades, profile.bike levels) are bought. Tuning in Config/StarterHandling.
 -- Pure. Controllers/BikeController keeps one state per ride (new / refresh) and asks it each
 -- ground step how to bend the steering (steer), the pedal push (drive) and the lean (lean). The
--- server (bike model swap) and the shop (fix text) use the repair maths (severity, repaired,
--- template, fixing).
+-- server (busted parts on the bike model) and the shop (fix text, respawn) use the repair maths
+-- (severity, repaired, busted, lookKey, fixing).
 local Config = script.Parent.Parent.Config
 local Starter = require(Config.StarterHandling)
 
@@ -14,19 +14,21 @@ local TAU = math.pi * 2
 local DRIFT_RATE = 2 -- how fast the wobble speed wanders (share of its range a second)
 
 -- Repair maths ------------------------------------------------------------------
--- How much one repair has done of its fixing (0..1).
-local function fixed(levels, id)
-	return math.clamp((levels[id] or 0) / Starter.FixLevels, 0, 1)
+-- How much one repair has done of its fixing (0..1), when `over` levels of it do it all.
+local function fixed(levels, id, over)
+	return math.clamp((levels[id] or 0) / over, 0, 1)
 end
 
--- Strength of one symptom: 1 on a brand new busted bike, 0 once its repairs are done.
-local function strength(spec, levels)
-	local total, left = 0, 0
+-- Strength of one symptom: 1 on a brand new busted bike, 0 once its repairs are done. Each repair
+-- takes its weight share off what the others left. over = levels that do all the fixing (nil =
+-- the symptom's own `levels`, or FixLevels).
+local function strength(spec, levels, over)
+	over = over or spec.levels or Starter.FixLevels
+	local left = 1
 	for id, weight in spec.fixedBy do
-		total += weight
-		left += weight * (1 - fixed(levels, id))
+		left *= 1 - math.clamp(weight, 0, 1) * fixed(levels, id, over)
 	end
-	return if total > 0 then left / total else 0
+	return left
 end
 
 -- Every symptom's strength for these repair levels (profile.bike; missing ids count as 0):
@@ -39,19 +41,19 @@ function StarterHandling.severity(levels)
 	return result
 end
 
--- Share of the starter fixing done: 0 = brand new busted bike, 1 = every symptom gone.
+-- Share of the starter fixing done, counting every symptom as fixed at FixLevels: 0 = brand new
+-- busted bike, 1 = every symptom's repairs at FixLevels.
 function StarterHandling.repaired(levels)
-	local severity = StarterHandling.severity(levels)
 	local left = 0
 	for _, name in SYMPTOMS do
-		left += severity[name]
+		left += strength(Starter[name], levels or {}, Starter.FixLevels)
 	end
 	return 1 - left / #SYMPTOMS
 end
 
 -- True while this repair still has fixing to do (below Config FixLevels).
 function StarterHandling.fixing(levels, id)
-	return Starter.FixKeys[id] ~= nil and fixed(levels or {}, id) < 1
+	return Starter.FixKeys[id] ~= nil and fixed(levels or {}, id, Starter.FixLevels) < 1
 end
 
 -- Text key for what this repair fixes (shop cards), or nil.
@@ -59,15 +61,30 @@ function StarterHandling.fixKey(id)
 	return Starter.FixKeys[id]
 end
 
--- Name of the bike model for these repairs (ServerStorage.Assets[name], see Config Looks).
-function StarterHandling.template(levels)
-	local repaired = StarterHandling.repaired(levels)
-	for _, look in Starter.Looks do
-		if look.below == nil or repaired < look.below then
-			return look.template
+-- Bike parts still busted for these repairs: { [part name] = true } (Config Parts). The server
+-- builds those parts from the busted model (World/BikeBuilder).
+function StarterHandling.busted(levels)
+	local result = {}
+	for id, parts in Starter.Parts do
+		if fixed(levels or {}, id, Starter.FixLevels) < 1 then
+			for _, name in parts do
+				result[name] = true
+			end
 		end
 	end
-	return nil
+	return result
+end
+
+-- A string that changes whenever a repair changes the bike's look (the shop respawns the bike then).
+function StarterHandling.lookKey(levels)
+	local ids = {}
+	for id in Starter.Parts do
+		if fixed(levels or {}, id, Starter.FixLevels) < 1 then
+			table.insert(ids, id)
+		end
+	end
+	table.sort(ids)
+	return table.concat(ids, ",")
 end
 
 -- One ride ---------------------------------------------------------------------

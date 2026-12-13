@@ -8,6 +8,9 @@
 -- HUD's), and the FOV widens further with the speed feel (Config/ImpactFx SpeedFeel).
 -- The camera never comes closer to the rider than ImpactFx.Camera.MinDistance: when a wall or hill
 -- would pull it in, it swings up over the rider until it has room (see place).
+-- Respawns and teleports cut cleanly: while the new character loads the view holds still (it is
+-- never handed back to the default Roblox camera, which swooped and wobbled as it settled), and the
+-- first frame on the new spot snaps straight behind the rider with every spring at rest (see fresh).
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local UserGameSettings = UserSettings():GetService("UserGameSettings")
@@ -52,6 +55,10 @@ local realSpeed = 0 -- the followed part's speed, slow motion taken out
 local virtualSpeed = 0 -- the same as the HUD shows it (Logic/SpeedCurve)
 local wave = { weight = 0, time = 0 } -- concussion sway
 local lift = 0 -- degrees the camera is swung up over the rider to keep its distance
+local placed = false -- the camera has followed a rider at least once (so it holds while loading)
+local fresh = true -- the next frame is a new spot (spawn, respawn, teleport): snap, don't settle
+local lastFocus = nil -- the followed part's position last frame (spots teleports)
+local TELEPORT = 40 -- studs further in one frame than the part's own speed explains = a teleport
 
 -- What to follow: the bailed body, else the bike, else the character (never a part that's gone).
 local function subject()
@@ -188,7 +195,9 @@ local function stepKick(dt, target, speed)
 	local change = speed - kick.lastSpeed
 	kick.lastSpeed = speed
 	local rate = change / math.max(dt, 1e-3)
-	if rate > F.AccelRate then
+	if State.phase == "Ready" then
+		-- waiting at the start: the bike being held on its spot isn't a speed change
+	elseif rate > F.AccelRate then
 		kick.velocity += change * F.UpGain * gain
 	elseif rate < -F.DecelRate then
 		kick.velocity += change * F.DownGain * gain
@@ -220,30 +229,50 @@ local function step(dt)
 	local camera = workspace.CurrentCamera
 	local target = subject()
 	if not target or State.phase == "Loading" then
-		camera.CameraType = Enum.CameraType.Custom
-		lookYaw, lookPitch = 0, 0
-		kick.offset, kick.velocity, kick.lastTarget, kick.drama = 0, 0, nil, 0
-		realSpeed, virtualSpeed, lift = 0, 0, 0
+		-- Respawning or travelling: hold the last view until the new bike is ready (handing it to the
+		-- default camera for those moments made it swoop and wobble), then start afresh.
+		camera.CameraType = if placed then Enum.CameraType.Scriptable else Enum.CameraType.Custom
+		fresh = true
+		realSpeed, virtualSpeed = 0, 0
 		return
 	end
 	camera.CameraType = Enum.CameraType.Scriptable
 
 	local velocity = target.AssemblyLinearVelocity
 	local speed = velocity.Magnitude / State.timeScale -- slow motion keeps the camera where it was
+	-- Moved much further than its speed explains (a ramp reset, a teleport): treat it as a new spot.
+	if lastFocus and (target.Position - lastFocus).Magnitude > speed * dt + TELEPORT then
+		fresh = true
+	end
+	lastFocus = target.Position
+	if fresh then
+		-- A new spot: snap straight behind the rider with every spring at rest, so nothing has to
+		-- settle (no FOV wobble, no swing round from the old heading, no lift easing down).
+		fresh = false
+		lookYaw, lookPitch, sinceLook = 0, 0, math.huge
+		kick.offset, kick.velocity, kick.drama = 0, 0, 0
+		kick.lastTarget, kick.lastSpeed = target, SpeedCurve.toVirtual(speed)
+		lift, shake = 0, 0
+		direction = limitPitch(if speed > 5 and State.phase ~= "Ready" then velocity.Unit else target.CFrame.LookVector)
+	end
+	placed = true
 	realSpeed = speed
 	virtualSpeed = SpeedCurve.toVirtual(speed)
 	-- Follow the travel direction including slope, so the camera rides above ramps instead of inside them.
-	if speed > 5 then
-		direction = direction:Lerp(limitPitch(velocity.Unit), math.min(1, dt * 2)).Unit
-	elseif State.phase == "Ready" then
+	-- Waiting at the start it looks along the bike (the hold on its spot moves it, but that isn't travel).
+	if State.phase == "Ready" then
 		direction = limitPitch(target.CFrame.LookVector)
+	elseif speed > 5 then
+		direction = direction:Lerp(limitPitch(velocity.Unit), math.min(1, dt * 2)).Unit
 	end
 
 	updateLook(dt, speed)
 	local view = orbited(direction)
 
-	local distance = BASE.distance + speed * PER_SPEED.distance
-	local height = BASE.height + speed * PER_SPEED.height
+	-- (waiting at the start the bike is only held on its spot: no pull back or widening for that)
+	local pace = if State.phase == "Ready" then 0 else speed
+	local distance = BASE.distance + pace * PER_SPEED.distance
+	local height = BASE.height + pace * PER_SPEED.height
 	local focus = target.Position + Vector3.new(0, 2, 0)
 	local goal = CFrame.lookAt(place(focus, -view * distance + Vector3.new(0, height, 0), dt), focus)
 	-- Position follows the rider exactly (no lag at high speed); only the direction is smoothed.
@@ -256,7 +285,7 @@ local function step(dt)
 	camera.CFrame = cf * sway
 	local slow = (1 - State.timeScale) / (1 - ImpactFx.SlowMo.Scale) * ImpactFx.SlowMo.Fov
 	local feel = FEEL.Fov * SpeedCurve.feel(virtualSpeed) -- wider still past the speed knee
-	local fov = BASE.fov + math.min(speed * PER_SPEED.fov, MAX_FOV_BONUS) + feel + stepKick(dt, target, virtualSpeed) + swayFov + slow
+	local fov = BASE.fov + math.min(pace * PER_SPEED.fov, MAX_FOV_BONUS) + feel + stepKick(dt, target, virtualSpeed) + swayFov + slow
 	camera.FieldOfView = math.clamp(fov, 20, MAX_FOV)
 end
 
