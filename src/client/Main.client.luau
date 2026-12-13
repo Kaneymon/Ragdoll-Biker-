@@ -52,6 +52,7 @@ start(UI.AfkPopup, "create")
 start(UI.ShopPrompts, "start", windows)
 start(UI.AbilityBar, "create", windows) -- workstream 3: slot bar
 start(UI.BalanceBar, "create") -- workstream 3: wheelie balance meter
+start(UI.GrabBar, "create") -- held grabs' fill bar, pop and sparks
 
 -- Workstream 7 (daily event): the replicated event clock, its sounds and its HUD / popups
 start(Controllers.EventWatch, "start")

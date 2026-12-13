@@ -4,7 +4,9 @@
 -- The combo mult (Config/Tricks Combo): every bonus is x the combo mult. A trick not done yet in
 -- this combo raises it (UniqueMult); the same trick again, back to back, lowers it (RepeatMult)
 -- once FreeInARow is used up (flips and spins get a few free). Anything else leaves it as it is.
--- Grab ticks are repeats of the same id in one hold, so only the first tick of a grab counts.
+-- A held grab scores each time its fill bar fills (Config/Tricks GrabFill); the fills are repeats of
+-- the same id, so a grab counts once for the combo mult, and each loop of the bar is worth more
+-- (GrabFill.Growth). The wheelie keeps its flat ticks.
 -- A trick with maxPerRun scores at most that many times in a run (later entries add nothing).
 local Tricks = require(script.Parent.Parent.Config.Tricks)
 local Abilities = require(script.Parent.Parent.Config.Abilities)
@@ -37,10 +39,10 @@ local function stepCombo(combo, def)
 	local C = Tricks.Combo
 	local id = def.id
 	if combo.lastTrick == id then
-		if def.kind == "grab" then
-			return -- the next tick of the same grab (or the same grab again straight after)
-		end
 		combo.inARow += 1
+		if def.kind == "grab" then
+			return -- the next fill of the same grab (or the same grab again straight after)
+		end
 		local free = C.FreeInARow[def.kind] or C.FreeInARow.default
 		if combo.inARow > free then
 			combo.mult = math.max(combo.mult * C.RepeatMult, C.Min)
@@ -53,6 +55,15 @@ local function stepCombo(combo, def)
 		end
 	end
 	combo.lastTrick = id
+end
+
+-- x on a grab fill's bonus for its loop of the fill bar (1 = the first fill). The wheelie: 1.
+function TrickScore.grabLoopMult(def, loop: number): number
+	if def.kind ~= "grab" or def.balance then
+		return 1
+	end
+	local G = Tricks.GrabFill
+	return math.min(1 + (loop - 1) * G.Growth, G.MaxMult)
 end
 
 -- HUD colour for a combo mult: red (spamming) -> green (neutral) -> gold (a varied line).
@@ -81,7 +92,7 @@ function TrickScore.award(combo, id, trickBonus, ragdoll, trickMult)
 	end
 	local upgrade = if def.kind == "grab" then trickBonus * Tricks.GrabUpgradeShare else trickBonus
 	stepCombo(combo, def)
-	local bonus = (def.bonus + upgrade) * combo.mult * (trickMult or 1)
+	local bonus = (def.bonus + upgrade) * combo.mult * TrickScore.grabLoopMult(def, combo.inARow) * (trickMult or 1)
 	return if ragdoll then bonus * Tricks.RagdollShare else bonus
 end
 

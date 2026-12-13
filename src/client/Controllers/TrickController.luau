@@ -1,9 +1,9 @@
 -- Detects and scores tricks:
 --  * rotation tricks (flips, 360s) from how far the bike has actually turned in the air,
 --  * move tricks (tailwhip, barspin), counted when the spin finishes,
---  * grabs (superman, lazy boy, can-can), counted every tick while held,
+--  * grabs (superman, lazy boy, can-can), counted each time the fill bar fills while held (UI/GrabBar),
 --  * ragdoll poses (tuck flip, superman, starfish, Jesus flip): held while flying limp, scored like
---    a grab for a share of the score. While posed the stick turns the body instead of pushing it,
+--    a grab (fill bar and all) for a share of the score. While posed the stick turns the body instead of pushing it,
 --    and flips keep flipping on their own (Controllers/RagdollController).
 -- Moves, grabs and poses are abilities: Controllers/AbilityController starts them from the ability
 -- slots (begin) and lets go of them (release). The wheelie scores through award (Controllers/Wheelie).
@@ -136,6 +136,7 @@ local function stopActive()
 		ragdollPose(active.def, false)
 	end
 	active = nil
+	State.run.grabFill = nil
 	State.run.trickBusy = false
 	State.run.posed = false
 	State.run.posedSpin = 1
@@ -166,12 +167,17 @@ local function stepActive(dt)
 			spinJoint(def, active.t)
 		end
 	elseif def.kind == "grab" then
+		-- nothing scores until the fill bar fills; then it scores, fires the pop and loops
 		active.t += dt * State.stats.trickSpeed
-		local tick = def.tick or Tricks.GrabTick
-		while active and active.t >= tick do
-			active.t -= tick
-			award(def, active.ragdoll)
+		local fill = Tricks.GrabFill.Time
+		local ragdoll = active.ragdoll == true
+		while active and active.t >= fill do
+			active.t -= fill
+			if award(def, ragdoll) then
+				State.GrabFilled:Fire(def, State.run.combo.inARow, ragdoll)
+			end
 		end
+		State.run.grabFill = if active then active.t / fill else nil
 	end
 end
 

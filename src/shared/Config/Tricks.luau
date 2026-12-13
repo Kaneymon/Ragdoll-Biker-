@@ -23,7 +23,21 @@ return {
 			{ mult = 2.5, color = Color3.fromRGB(255, 196, 40) }, -- gold: a varied line
 		},
 	},
-	GrabTick = 0.25, -- seconds per grab tick (divided by trick speed)
+	GrabTick = 0.25, -- seconds per wheelie tick when its ability sets no tick (divided by trick speed)
+	-- Held grabs (air grabs and ragdoll poses) score nothing until their fill bar fills, then score
+	-- and loop; each loop is worth more and pops harder (UI/GrabBar).
+	GrabFill = {
+		Time = 0.5, -- seconds per fill (divided by trick speed)
+		Growth = 0.25, -- each loop's bonus is +this x the first fill's (1, 1.25, 1.5, ...)
+		MaxMult = 3, -- ...up to this
+		MaxLevel = 5, -- the pop and sparks stop getting bigger after this many loops
+		Colors = { Color3.fromRGB(86, 182, 255), Color3.fromRGB(110, 205, 90), Color3.fromRGB(255, 205, 60), Color3.fromRGB(255, 150, 50), Color3.fromRGB(255, 80, 200) }, -- the bar by loop
+		Pop = { 1.25, 1.8 }, -- bar pop scale at loop 1 .. MaxLevel
+		Sparks = { 10, 34 }, -- UI sparks bursting off the bar at loop 1 .. MaxLevel
+		SparkReach = { 90, 220 }, -- px they fly
+		WorldSparks = { 1, 3 }, -- x the GrabSpark particle burst at the rider
+		Shake = { 0, 0.8 }, -- camera shake
+	},
 	GrabUpgradeShare = 0.25, -- share of the Wheels bonus each grab tick gets
 	SpinPose = "Tuck", -- rider pose while flipping
 	RagdollShare = 0.25, -- ragdoll poses score this share of their usual bonus
