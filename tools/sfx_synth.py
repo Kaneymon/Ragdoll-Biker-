@@ -6,7 +6,7 @@ sfx_synth.py - sounds made from scratch (no recording) for Ragdoll Biker.
   coins_1..3        a handful of coins dropping onto a pile (cash out)
   magic_receipt     a rising bell arpeggio with sparkles (the payout receipt pops up)
   magic_offer       a shimmer riser into a bright chord (the offer menu pops up)
-  trick_landed      a two-step 'ta-daa' synth chord, fourth up to fifth (every trick that scores)
+  trick_landed      a bright metallic 'ting' with a shimmering ring (every trick that scores)
 
 Usage:  python3 sfx_synth.py outdir
         python3 sfx_synth.py muffle in.ogg out.wav [cutoff_hz]   (a recording, low-passed and
@@ -169,39 +169,31 @@ def magic_offer(seed=47):
 
 
 # --- trick reward ------------------------------------------------------------------------------
-def organ(t, f, decay, attack=0.012, rng=None):
-    """Soft, round synth voice: a sine with a strong octave and a faint 3rd and 4th harmonic,
-    doubled a few cents sharp for width, with a slow, light vibrato."""
-    vib = 1 + 0.003 * np.sin(TAU * 5.5 * t) * np.clip(t / 0.15, 0, 1)
-    x = np.zeros(len(t))
-    for cents in (0.0, 7.0):
-        ph = TAU * np.cumsum(f * 2 ** (cents / 1200) * vib) / SR
-        x += np.sin(ph) + 0.7 * np.sin(2 * ph) + 0.12 * np.sin(3 * ph) + 0.15 * np.sin(4 * ph)
-    return fade_out(x * env(t, decay, attack), 0.06)
+# A small struck piece of metal: partials as ratios of the lowest ring, (ratio, level, decay s).
+TING_RING = [(1.0, 0.5, 0.28), (1.49, 0.35, 0.22), (2.38, 0.3, 0.24), (2.405, 0.28, 0.24), (3.06, 0.2, 0.18)]
+TING_TAP = [(0.74, 0.6, 0.03), (1.21, 0.8, 0.035), (1.33, 0.7, 0.03), (1.86, 0.6, 0.025),
+            (2.05, 0.5, 0.025), (3.4, 0.4, 0.02)]
 
 
-def trick_landed(seed=73, root=293.66):
-    """Two-step 'ta-daa' reward for each trick: a soft synth chord of root, fourth and octave, then
-    0.27 s later the fourth steps up to the fifth over the same root and rings out. Warm and
-    mid-range (root D4) so it sits under the bike sounds and can repeat in a combo; the game
-    raises its pitch for each trick in the same jump (Config/BikeAudio TrickReward)."""
+def trick_landed(seed=73, base=2900.0):
+    """A bright metallic 'ting' for every trick that scores: a click, a hiss of noise and a cluster
+    of short, clashing partials for the strike, then a thin ring (two partials a few Hz apart, so
+    it shimmers) that dies away over about a second. Loud only for the first 0.1 s, so it can fire
+    on every trick without piling up."""
     rng = np.random.default_rng(seed)
-    out = np.zeros(int(0.95 * SR))
-    t = axis(0.45)
-    place(out, 0.9 * organ(t, root, 0.22), 0.0)
-    place(out, 0.75 * organ(t, root * 4 / 3, 0.16), 0.0)
-    step = 0.27
-    t = axis(0.75)
-    place(out, 0.95 * organ(t, root, 0.3, 0.02), step)
-    place(out, 0.8 * organ(t, root * 3 / 2, 0.26, 0.02), step)
-    # a light tick on each step so it reads on small speakers, and a faint shimmer on the second
-    for at, loud in [(0.0, 0.12), (step, 0.15)]:
-        tk = axis(0.03)
-        place(out, loud * filt(rng.standard_normal(len(tk)), "band", [2500, 6000]) * env(tk, 0.006, 0.0005), at)
-    sparkles(rng, out, step, step + 0.4, 6, 3000, 5000, 0.04)
-    out = reverb(out, rng, 0.6, 0.12, 0.2)
-    out = filt(filt(out, "high", 120), "low", 9000)
-    return peak(fade_out(out, 0.1))
+    t = axis(1.3)
+    x = np.zeros(len(t))
+    for ratio, loud, decay in TING_RING + TING_TAP:
+        f = base * ratio * (1 + rng.uniform(-0.003, 0.003))
+        if f < 14000:
+            x += loud * np.sin(TAU * f * t + rng.uniform(0, TAU)) * env(t, decay, 0.0008)
+    # the strike: a bright 'tsh' of noise (2-10 kHz) that smears the attack, plus a hard click
+    tsh = filt(rng.standard_normal(len(t)), "band", [2000, 10000]) * env(t, 0.025, 0.001)
+    click = filt(rng.standard_normal(len(t)), "high", 2500) * env(t, 0.004, 0.0002)
+    x = x / np.abs(x).max() + 0.8 * tsh / max(1e-9, np.abs(tsh).max()) + 0.5 * click / max(1e-9, np.abs(click).max())
+    x = reverb(x, rng, 0.5, 0.1, 0.12)
+    x = filt(filt(x, "high", 900), "low", 13000)
+    return peak(fade_out(x, 0.15))
 
 
 def muffle(path, cutoff=420.0):

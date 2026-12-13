@@ -379,8 +379,8 @@ On `mvp` today (before #10), the UI uses the older Basic GUI Bundle (9-slice box
   thump scaled by the hit; bone breaks always high-pitched, flat and loud in their own sound group, with a crunch on
   top at high speed; trick swishes and clunks, flip whooshes, spin whooshes for a spinning ragdoll; bike wreck clatter;
   slow-mo whoosh and muffled boom; coins, chime and shimmer on cash out. Roblox's default character sounds are removed.
-- **Trick reward sound:** every trick that scores plays one shared reward sound (`TrickLanded`, our own two-step
-  'ta-daa' synth chord from `tools/sfx_synth.py` `trick_landed`), flat, stepping up in pitch with each trick in the same jump.
+- **Trick reward sound:** every trick that scores plays one shared reward sound (`TrickLanded`, our own bright
+  metallic 'ting' from `tools/sfx_synth.py` `trick_landed`), flat, the same pitch every time (`PitchStep` can raise it per trick).
   Grabs and the wheelie reward once per hold (`Config/BikeAudio` `TrickReward`, `Feedback/Feedback` `rewardTrick`).
 - **Surfaces [stack]:** every prop says what it's made of (`Surface` attribute, else name keywords, else material,
   else `hard`), registry in `Config/Surfaces`.
