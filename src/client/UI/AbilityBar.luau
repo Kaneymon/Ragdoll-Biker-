@@ -1,9 +1,9 @@
 -- Bottom-middle HUD bar with the three ability slots (Controllers/AbilityController): the bike set on
 -- the bike, the ragdoll set while flying limp. Each slot shows its ability and its key.
 --  * Phones: the slots are the buttons (hold to use, through Input.press).
---  * Elsewhere clicking a slot opens the Tricks window (UI/AbilitiesWindow) on that set.
+--  * Elsewhere clicking a slot opens the Upgrades window's Tricks tab (UI/TricksTab).
 --  * The arrow tab over a slot swaps what's in it (like the 1/2/3 keys or the D-pad).
---  * EDIT opens the Tricks window to unlock abilities and arrange both sets.
+--  * EDIT opens the Tricks tab too, to unlock abilities and arrange both sets.
 -- Clear of the phone thumbstick (bottom left) and jump button (bottom right), and lifted over the
 -- "Press W to ride!" prompt while that shows.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -45,16 +45,17 @@ local function plateButton(props)
 	return UiKit.sliced(Kit.plate, 0.5, props, "ImageButton")
 end
 
--- The Tricks window on a set; again on the same set closes it.
-local function toggleWindow(set)
-	local window = windows and windows.abilities
+-- The Upgrades window on its Tricks tab; again while it's showing closes it.
+local TRICKS_TAB = "tricks"
+local function toggleWindow()
+	local window = windows and windows.upgrades
 	if not window then
 		return
 	end
-	if window.root.Visible and window.tab == set then
+	if window.root.Visible and window.tab == TRICKS_TAB then
 		window:close()
 	else
-		window:openTab(set)
+		window:openTab(TRICKS_TAB)
 	end
 end
 
@@ -135,7 +136,7 @@ local function buildSlot(parent, slot)
 		if input and input.UserInputType == Enum.UserInputType.Touch then
 			return -- phones use the slot itself
 		end
-		toggleWindow(AbilityController.set())
+		toggleWindow()
 	end)
 	ui.slots[slot] = s
 end
@@ -207,11 +208,11 @@ local function build(gui)
 	ui.setLabel = UiKit.label({ text = "", style = "Small", font = "Title", color = P.KitTabActive, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 16), Size = UDim2.new(1, -12, 0, 22), Parent = edit })
 	UiKit.fit(ui.setLabel, 16)
 	edit.Activated:Connect(function()
-		toggleWindow(AbilityController.set())
+		toggleWindow()
 	end)
 end
 
--- windows = the menu windows (Main.client); windows.abilities is the Tricks window.
+-- windows = the menu windows (Main.client); windows.upgrades has the Tricks tab.
 function AbilityBar.create(allWindows)
 	windows = allWindows
 	build(UiKit.screen("AbilityBar", 2))

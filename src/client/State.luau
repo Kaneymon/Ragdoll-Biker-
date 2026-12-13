@@ -24,6 +24,9 @@ local State = {
 	-- Speed of time for this rider's physics (Controllers/SlowMo). Velocities you read while it is
 	-- below 1 are slowed by it too; divide by it for the real speed.
 	timeScale = 1,
+	-- speed of tricks and spins (Controllers/SlowMo): the same as timeScale, except in bullet time,
+	-- where they slow far less than the world (Config/ImpactFx BulletTime)
+	trickScale = 1,
 
 	PhaseChanged = Signal.new(), -- (phase, previous)
 	ProfileChanged = Signal.new(), -- (profile)
@@ -112,7 +115,7 @@ end
 function State.resetRun()
 	State.run = {
 		tricks = {},
-		ragdollTricks = {}, -- grabs posed while ragdolling (score Tricks.RagdollShare)
+		ragdollTricks = {}, -- grabs posed while ragdolling (Config/Abilities ragdoll set)
 		combo = TrickScore.newCombo(),
 		multiplier = Tricks.StartMultiplier,
 		maxSpeed = 0,

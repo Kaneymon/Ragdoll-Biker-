@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Ground = require(Shared.Logic.Ground)
 local Bike = require(Shared.Config.Bike)
+local BikerItems = require(Shared.Config.BikerItems)
 local Ragdoll = require(Shared.Logic.Ragdoll)
 local BikeWreck = require(Shared.Logic.BikeWreck)
 local MapGeometry = require(Shared.Logic.MapGeometry)
@@ -38,15 +39,55 @@ local function bailVelocity(ride, extra, reason)
 	if ride then
 		local force = if reason == "loopout" then 0 else State.stats.bailForce
 		local look = ride.chassis.CFrame.LookVector
+		local travel = if ride.reverse then -look else look -- riding backwards (BikeController)
 		-- Hitting something stops the bike, not the rider: keep the speed the bike had before the hit.
 		velocity = ride.chassis.AssemblyLinearVelocity / scale
 		local rolling = SpeedCurve.toActual(ride.speed)
 		if State.phase == "Riding" and rolling > velocity.Magnitude then
-			velocity = look * rolling
+			velocity = travel * rolling
 		end
 		push += Vector3.yAxis * force + look * force * 0.5
 	end
-	return SpeedCurve.capVelocity(velocity, velocity + push) * scale
+	local result = SpeedCurve.capVelocity(velocity, velocity + push)
+	-- every bail has some pop: at least BasePop up on top of the bike's own vertical speed
+	local minUp = velocity.Y + Bike.Bail.BasePop
+	if result.Y < minUp then
+		result = Vector3.new(result.X, minUp, result.Z)
+	end
+	return result * scale
+end
+
+-- For a moment the body and the empty bike don't touch, so the bike can't cushion the impact or
+-- carry the body with it (Config/Bike Bail). Only this client simulates both (Services/BikeService
+-- keepOwned), so local NoCollisionConstraints are enough.
+local function separate(character, bike)
+	if not bike then
+		return
+	end
+	local bodyParts, bikeParts = {}, {}
+	for _, part in character:GetDescendants() do
+		if part:IsA("BasePart") then
+			table.insert(bodyParts, part)
+		end
+	end
+	for _, part in bike:GetDescendants() do
+		if part:IsA("BasePart") and part.CanCollide then
+			table.insert(bikeParts, part)
+		end
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "BailNoCollide"
+	for _, a in bodyParts do
+		for _, b in bikeParts do
+			local c = Instance.new("NoCollisionConstraint")
+			c.Part0, c.Part1 = a, b
+			c.Parent = folder
+		end
+	end
+	folder.Parent = bike
+	task.delay(Bike.Bail.NoCollide / math.max(State.timeScale, 0.05), function()
+		folder:Destroy()
+	end)
 end
 
 function RagdollController.bail(reason: string, extraVelocity: Vector3?)
@@ -61,6 +102,7 @@ function RagdollController.bail(reason: string, extraVelocity: Vector3?)
 	end
 	if ride then -- the empty bike tumbles on its own from here
 		BikeWreck.loosen(ride.bike)
+		separate(character, ride.bike)
 	end
 	RiderPose.release(character)
 	Ragdoll.enable(character, Ragdoll.surface(State.stats))
@@ -137,6 +179,33 @@ local function glide(dt)
 	local spin = active.core.AssemblyAngularVelocity + spinAxis * Bike.Glide.Spin * strength * dt
 	local maxSpin = Bike.Glide.MaxSpin * strength * State.timeScale
 	active.core.AssemblyAngularVelocity = if spin.Magnitude > maxSpin then spin.Unit * maxSpin else spin
+end
+
+-- Cardboard Wings glide (stats.glide = their level while worn, Config/BikerItems Glide): off the
+-- ground the fall is slowed to MaxFall, and part of the fall speed taken off pushes the body forward
+-- (the way it's going across the ground, or the camera's way when it's barely moving). Real speeds;
+-- dt is game time (slow motion, State.timeScale).
+local function wingGlide(dt)
+	local level = State.stats.glide or 0
+	if level <= 0 or onGround() then
+		return
+	end
+	local g = BikerItems.Glide
+	local scale = State.timeScale
+	local velocity = active.core.AssemblyLinearVelocity / scale
+	local maxFall = g.MaxFall - g.FallPerLevel * (level - 1)
+	local excess = -velocity.Y - maxFall
+	if excess <= 0 then
+		return
+	end
+	-- what gravity adds this step comes straight off (so the fall holds at maxFall), and any faster
+	-- fall eases down to it
+	local cut = math.min(excess, State.gravity * dt + excess * (1 - math.exp(-g.Brake * dt)))
+	local across = Vector3.new(velocity.X, 0, velocity.Z)
+	local forward = if across.Magnitude > 5 then across.Unit else flat(workspace.CurrentCamera.CFrame.LookVector)
+	local push = if across.Magnitude < g.MaxForward then forward * cut * g.Forward else Vector3.zero
+	local delta = (Vector3.yAxis * cut + push) * scale
+	Ragdoll.addVelocity(active.character, SpeedCurve.capDelta(active.core.AssemblyLinearVelocity, delta, scale))
 end
 
 -- The parts still joined to the core, following joints and sockets (a popped-off limb flies on
@@ -237,7 +306,7 @@ local function posedSpin(dt)
 	-- W (move.Z < 0) turns round -right: the head goes the way the chest faces, a forward roll.
 	-- With no turn going the spin is zero, so the body holds still.
 	local body = active.core.CFrame
-	local spin = (body.RightVector * pitch - body.UpVector * yaw) * State.timeScale
+	local spin = (body.RightVector * pitch - body.UpVector * yaw) * State.trickScale -- (bullet time: barely slowed)
 	local roots, mass, centre = {}, 0, Vector3.zero
 	for _, part in attachedParts(active.character, active.core) do
 		local root = part.AssemblyRootPart
@@ -269,11 +338,12 @@ local function step(dt)
 	-- time limit go by game time and real speed.
 	local scale = State.timeScale
 	if State.run.posed then
-		posedSpin(dt * scale)
+		posedSpin(dt * State.trickScale)
 	else
 		table.clear(turns) -- a new pose starts with no turn going
 		glide(dt * scale * scale)
 	end
+	wingGlide(dt * scale)
 	local speed = active.core.AssemblyLinearVelocity.Magnitude / scale
 	State.run.maxSpeed = math.max(State.run.maxSpeed, SpeedCurve.toVirtual(speed)) -- records are virtual
 	active.time += dt * scale
@@ -291,11 +361,6 @@ function RagdollController.start()
 	State.PhaseChanged:Connect(function(phase)
 		if phase == "Loading" then
 			active = nil
-		end
-	end)
-	Input.Began:Connect(function(name)
-		if name == "Bail" and State.isRiding() and State.rules().bail then
-			RagdollController.bail("player")
 		end
 	end)
 end

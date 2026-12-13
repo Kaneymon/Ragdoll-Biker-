@@ -14,9 +14,10 @@ return {
 	TurnFalloff = 120, -- higher = keeps turning at speed
 	AirSpin = { Pitch = 5.0, Yaw = 5.0, Response = 9, AutoLevel = 3 }, -- W/S flip (Pitch), A/D spin round (Yaw, 360s); both x spinSpeed
 	CrashAngle = 55, -- degrees off upright on landing = crash
-	SideslipAngle = 70, -- degrees between bike and travel direction = crash
+	SideslipAngle = 70, -- degrees between bike and travel direction = crash (landing backwards, within
+	-- this of straight back, rides away backwards instead: Controllers/BikeController)
 	LeaveGroundGrace = 0.25,
-	-- Bunnyhop (where Logic/Location allows it, the lobby): hold Hop to crouch, let go to pop.
+	-- Bunnyhop (Space / A, everywhere Logic/Location allows it): hold Hop to crouch, let go to pop.
 	-- Pop speed goes from Min (a tap) to Max (held for ChargeTime) plus PedalShare x the Pedals
 	-- jumpHeight; Max is about a second of air, enough for a tailwhip or a quick flip.
 	-- Crouch = studs the bike sinks at full charge, NoseUp/NoseTime = the front-wheel-first lift,
@@ -27,6 +28,12 @@ return {
 	PedalGearRatio = 2.2, -- wheel turns per pedal turn (pedals only spin while pedalling)
 	PedalMaxSpin = 14, -- radians/sec cap so pedals stay readable at high speed
 	AutoBailIdle = 3, -- seconds stopped on the bike before auto-bail (where bailing is allowed)
+	-- Every bail (jumping off, crashing, looping out, idling) pops the body at least BasePop studs/s
+	-- up on top of the bike's own vertical speed, even past the speed knee where the bailForce push
+	-- is capped (Controllers/RagdollController). For NoCollide seconds (of game time, so longer in
+	-- slow motion) the body and the empty bike pass through each other, so the bike can't cushion
+	-- the fall or drag the body along with it.
+	Bail = { BasePop = 35, NoCollide = 0.2 },
 	-- Landing bounce: the suspension springs back up after a landing, as a damped spring on the
 	-- ride height. Impact = the speed into the ground (the frame before touching down) or `fall`
 	-- x the straight-down speed, whichever is bigger (a slope landing barely hits the slope's
@@ -47,7 +54,7 @@ return {
 	},
 	-- Ragdoll steering: Accel pushes you camera-relative, Spin tumbles you (both x control).
 	-- In the air, control = airControl (Cardboard Wings), rising to full (1) as speed nears FullSpeed while
-	-- airControl is below 1 (Wings level 3 = always full, like the original steering).
+	-- airControl is below 1 (Wings are always full from level 1).
 	-- On the ground, control = GroundShare, rising with slide (Baby Oil): slide == FullGroundSlide
 	-- (Baby Oil level 3 is just past it) gives full ground control; more slide keeps going up.
 	-- PoseTorque = how hard a held pose bends the limp body (ragdoll poses); PoseResponsiveness = how
@@ -62,13 +69,18 @@ return {
 	Rest = { Speed = 4, Time = 1.2, MaxTime = 30, FallBelowMap = 150 },
 	-- Ragdoll body surface (Baby Oil lowers the friction, Arm Bands raise the bounce).
 	RagdollPhysics = { Density = 0.9, Friction = 1.2, Elasticity = 0.15, FrictionWeight = 5, ElasticityWeight = 1 },
-	-- Upgradable stats and their starting values (see BikeUpgrades.luau).
+	-- Bike stats and their starting values (see BikeUpgrades.luau).
+	-- steerSpeed (Handlebars), spinSpeed (Frame), jumpHeight (Suspension), cycleSpeed (Chain) and
+	-- landLimit (Seat) are upgraded; trickSpeed, trickBonus and bailForce are fixed (Robux
+	-- power-ups still multiply them, Logic/Progression).
 	Base = {
+		steerSpeed = 1,
 		trickSpeed = 1,
 		spinSpeed = 1,
 		jumpHeight = 35,
 		cycleSpeed = 70,
 		trickBonus = 0,
 		bailForce = 30,
+		landLimit = 90,
 	},
 }

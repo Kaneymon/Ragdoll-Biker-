@@ -1,7 +1,7 @@
 -- Biker items (workstream 6, Config/BikerItems): puts the worn ones on the rider (World/BikerItems)
 -- when the character spawns, when the avatar has loaded (its body parts get swapped) and when the
 -- player buys, puts on or takes off an item. Also refunds the old biker upgrades, once, for saves
--- made before the items.
+-- made before the items, and takes all but one item off saves from when they could all be worn.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -31,8 +31,20 @@ local function legacySpend(old)
 	return total
 end
 
+-- Only one item is worn at a time (ShopService): an older save wearing several keeps the first in
+-- menu order on.
+local function wearOne(player, profile)
+	local worn = Progression.wornItems(profile)
+	if #worn > 1 then
+		table.clear(profile.items.equipped)
+		profile.items.equipped[worn[1].def.id] = true
+		DataService.push(player)
+	end
+end
+
 -- Old saves: the biker upgrades (profile.biker) become money back and are removed.
 local function migrate(player, profile)
+	wearOne(player, profile)
 	local old = profile.biker
 	if old == nil then
 		return

@@ -5,9 +5,9 @@
 -- can't be bought (Logic/GearGate). Set about where the money earned nears its price.
 return {
 	upgradeCostScale = 0.25,
-	upgradeGrowth = 1.8,
-	forcePerLevel = 0.1,
-	maxLevel = 10,
+	upgradeGrowth = 3.75,
+	forcePerLevel = 0.2,
+	maxLevel = 5, -- like every upgrade (saves above it are capped, Logic/Progression.capLevels)
 	maxCharges = 3,
 	chargeGrowth = 5,
 	list = {

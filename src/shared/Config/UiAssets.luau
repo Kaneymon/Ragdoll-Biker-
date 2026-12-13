@@ -74,6 +74,7 @@ return {
 			blue = "rbxassetid://81833493797306",
 			red = "rbxassetid://101685775278464",
 			green = "rbxassetid://122477660698948",
+			-- gold = the MAPS plate (assets/ui/v3/menu_gold.png): not uploaded yet, blue until it is
 		},
 		boost = { frame = "rbxassetid://91941707160845", fill = "rbxassetid://75323323093627", fillRed = "rbxassetid://81700839042987" },
 		money = "rbxassetid://139781428503766",
@@ -87,6 +88,7 @@ return {
 			shirt = "rbxassetid://97855837494510",
 			play = "rbxassetid://135085522149298",
 			home = "rbxassetid://96540227532182",
+			-- map = assets/ui/v3/icon_map.png: not uploaded yet (no icon until it is)
 		},
 	},
 	-- Clipboard kit (assets/ui/clipboard) for the insurance payout.

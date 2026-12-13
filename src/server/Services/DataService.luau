@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Template = require(Shared.Config.ProfileTemplate)
 local Economy = require(Shared.Config.Economy)
+local Progression = require(Shared.Logic.Progression)
 local Net = require(Shared.Net)
 local Signal = require(Shared.Util.Signal)
 
@@ -102,6 +103,7 @@ local function onPlayerAdded(player)
 	if not player.Parent then
 		return
 	end
+	Progression.capLevels(profile) -- levels bought before an upgrade's cap was lowered
 	profiles[player] = profile
 	canSave[player] = ok
 	DataService.Loaded:Fire(player, profile)

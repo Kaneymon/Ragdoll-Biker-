@@ -2,7 +2,7 @@
 
 Studio can't reach localhost (so no Rojo here); instead each snippet is pasted into the
 Studio MCP's execute_luau. Changed files become exact old->new block replacements
-(small), new files are sent whole. Usage: python tools/studio_patch.py [outdir] [base-ref]
+(small), new files and big rewrites are sent whole. Usage: python tools/studio_patch.py [outdir] [base-ref]
 (base-ref = the commit Studio currently matches, HEAD by default).
 """
 import difflib
@@ -120,7 +120,9 @@ def main():
                 stmts.append(f'put("{spath}", "{cls}", {lua_str(new)})\n')
             elif old != new:
                 body = ", ".join("{" + lua_str(o) + ", " + lua_str(n) + "}" for o, n in edits_for(old, new))
-                stmts.append(f'patch("{spath}", {{{body}}})\n')
+                patched = f'patch("{spath}", {{{body}}})\n'
+                whole = f'put("{spath}", "{cls}", {lua_str(new)})\n'
+                stmts.append(min(patched, whole, key=len))  # big rewrites: send the new file instead
     chunks, cur = [], ""
     for s in stmts:
         if cur and len(cur) + len(s) > CHUNK:
