@@ -174,6 +174,8 @@ local function addTrail(def, frameRoot, rear)
 		trail.Transparency = TEXTURED_TRANSPARENCY
 		trail.Color = ColorSequence.new(def.tint or Color3.new(1, 1, 1))
 		trail.MinLength = 0.05
+		trail:SetAttribute("TrailId", def.id) -- Controllers/TrailAnimator cycles its frames
+		trail:AddTag("AnimatedTrail")
 	elseif def.rainbow then
 		trail.Transparency = TRAIL_TRANSPARENCY
 		local keys = {}
