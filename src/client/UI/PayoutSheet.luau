@@ -154,9 +154,9 @@ local function show(sheet)
 	root.Visible = true
 	if refresh then -- only the new total slams down
 		stopAnim = PayoutAnim.play({ total = slam, shake = root, slamAt = 0 })
-	else -- bones drop onto the x-ray, the receipt types out, then the total slams down
+	else -- bones drop onto the x-ray and the receipt types out (its list scrolling along), with the total slamming down early
 		UiKit.pop(root)
-		stopAnim = PayoutAnim.play({ bones = bones, typed = typed, total = slam, shake = root })
+		stopAnim = PayoutAnim.play({ bones = bones, typed = typed, total = slam, shake = root, scroll = list })
 	end
 end
 

@@ -72,7 +72,9 @@ return {
 		BoneFall = 0.035, -- how far each bone drops in, as a share of the film's height
 		TypeStart = 0,
 		TypeTime = 1.5, -- the whole receipt types out over this long
-		SlamAt = 1.6, -- the total slams down
+		ScrollSpeed = 14, -- how fast the receipt list glides down to the line being typed ...
+		ScrollMargin = 6, -- ... keeping this many pixels of room under it
+		SlamAt = 0.2, -- the total slams down this long after the sheet opens, while the receipt types
 		SlamFrom = 2.6, -- starting scale of the total
 		SlamTime = 0.12, -- falling onto the paper
 		Punch = 1.16, -- scale it bulges to after landing ...

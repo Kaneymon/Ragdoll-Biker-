@@ -1,5 +1,6 @@
 -- Live minimap down the left side of the screen (Config/Minimap): everyone riding the same map as
--- you, placed by how far down the ramp (orange, top) and landing slope (green, the rest) they are,
+-- you, placed by how far down the ramp (orange, at the bottom) and landing slope (green, the rest)
+-- they are, climbing the track as they go (the start of the ramp is at the bottom),
 -- each with their avatar headshot and the payout their run would make right now counting up under
 -- it. The point: you see how far and fast others get and how much they earn.
 -- Reads the RunMap / RunProgress / RunEarnings player attributes the server publishes
@@ -44,10 +45,11 @@ end
 
 local function buildTrack()
 	local track = UiKit.shape({ Name = "Track", Size = UDim2.fromOffset(M.trackWidth, M.trackHeight), Position = UDim2.fromOffset(TRACK_LEFT, TRACK_TOP), BackgroundColor3 = P.KitTrack, strokeColor = P.KitEdge, strokeThickness = 2, corner = UDim.new(0, 4), Parent = root })
-	UiKit.shape({ Name = "Ramp", Size = UDim2.fromScale(1, M.rampShare), BackgroundColor3 = P.KitFill, stroke = false, corner = UDim.new(0, 4), Parent = track })
-	UiKit.shape({ Name = "Landing", Size = UDim2.fromScale(1, 1 - M.rampShare), Position = UDim2.fromScale(0, M.rampShare), BackgroundColor3 = P.Money, stroke = false, corner = UDim.new(0, 4), Parent = track })
+	-- riders go up the track: the ramp at the bottom, the landing slope above it
+	UiKit.shape({ Name = "Ramp", Size = UDim2.fromScale(1, M.rampShare), Position = UDim2.fromScale(0, 1 - M.rampShare), BackgroundColor3 = P.KitFill, stroke = false, corner = UDim.new(0, 4), Parent = track })
+	UiKit.shape({ Name = "Landing", Size = UDim2.fromScale(1, 1 - M.rampShare), BackgroundColor3 = P.Money, stroke = false, corner = UDim.new(0, 4), Parent = track })
 	-- a notch at the kicker lip, where the ramp ends and the flight begins
-	UiKit.shape({ Name = "Lip", Size = UDim2.new(1, 12, 0, 5), Position = UDim2.fromScale(0.5, M.rampShare), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = P.KitLight, strokeColor = P.KitEdge, strokeThickness = 1, corner = UDim.new(0, 2), ZIndex = 2, Parent = track })
+	UiKit.shape({ Name = "Lip", Size = UDim2.new(1, 12, 0, 5), Position = UDim2.fromScale(0.5, 1 - M.rampShare), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = P.KitLight, strokeColor = P.KitEdge, strokeThickness = 1, corner = UDim.new(0, 2), ZIndex = 2, Parent = track })
 end
 
 local function newMarker(rider)
@@ -78,7 +80,8 @@ local function newMarker(rider)
 	return { frame = frame, face = face, money = money, tick = tick, size = size, x = nil, y = nil, shown = 0, text = "" }
 end
 
--- The first lane (left to right) with room at height y; riders come in top-to-bottom order.
+-- The first lane (left to right) with room at height y; riders come in top-to-bottom order (furthest
+-- along first).
 local function pickLane(laneY, y)
 	local best, bestGap = 0, -math.huge
 	for lane = 0, M.lanes - 1 do
@@ -151,7 +154,7 @@ local function step(dt)
 	root.Position = UDim2.fromOffset(rootX, M.top)
 
 	table.sort(riders, function(a, b)
-		return a.progress < b.progress
+		return a.progress > b.progress -- top of the track (furthest along) first
 	end)
 	local laneY = {}
 	for _, entry in riders do
@@ -160,7 +163,7 @@ local function step(dt)
 			marker = newMarker(entry.player)
 			markers[entry.player] = marker
 		end
-		local y = TRACK_TOP + entry.progress * M.trackHeight
+		local y = TRACK_TOP + (1 - entry.progress) * M.trackHeight
 		local lane = pickLane(laneY, y)
 		laneY[lane] = y
 		local x = MARKER_LEFT + lane * M.laneWidth + (M.laneWidth - marker.size) / 2

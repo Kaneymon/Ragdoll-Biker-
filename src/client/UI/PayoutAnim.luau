@@ -1,6 +1,7 @@
 -- The payout sheet's entrance (UI/PayoutSheet, tuning in Config/PayoutFx Sheet): the x-ray's bones
 -- drop in one after another from the top of the body down, the receipt types out like a
--- typewriter, then the total slams down with a scale punch while the clipboard shakes.
+-- typewriter (its scrolling list follows the line being typed), and the total slams down with a
+-- scale punch while the clipboard shakes.
 -- Fires State.PayoutBeat ("bone", "type", "slam") so Feedback/PayoutSounds can play along.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -20,12 +21,19 @@ local rng = Random.new()
 --   total = the GuiObject holding the total (it slams; it should be anchored at its middle)
 --   shake = the GuiObject that shakes when the total lands
 --   slamAt = seconds until the slam (default Sheet.SlamAt)
+--   scroll = the ScrollingFrame some of the typed labels sit in: it scrolls down to keep the line
+--            being typed in view
 -- Returns stop(): puts everything where it ends up and stops. Safe to call more than once.
 function PayoutAnim.play(parts)
 	local bones = parts.bones or {}
 	local typed = parts.typed or {}
 	local total, shake = parts.total, parts.shake
 	local slamAt = parts.slamAt or S.SlamAt
+	local scroll = parts.scroll
+	local follow = nil -- the typed label the scroll list keeps in view
+	if scroll then
+		scroll.CanvasPosition = Vector2.zero
+	end
 	local home = shake and shake.Position
 	local scale = nil
 	if total then
@@ -51,6 +59,27 @@ function PayoutAnim.play(parts)
 	local started = os.clock()
 	local connection
 
+	-- glides the scroll list down until the line being typed sits at the bottom of its window.
+	-- Absolute sizes are in screen pixels, but CanvasPosition is in the GUI's own (unscaled) pixels,
+	-- and the sheet sits under UIScales (UiKit.autoScale, UiKit.pop): k converts between the two,
+	-- measured off the row itself (its height is a plain offset).
+	local function followTyping(dt)
+		local row = follow.Parent
+		local k = row.AbsoluteSize.Y / math.max(row.Size.Y.Offset, 1)
+		if k <= 0 then
+			return -- not laid out yet
+		end
+		local window = scroll.AbsoluteWindowSize.Y / k
+		local bottom = (row.AbsolutePosition.Y + row.AbsoluteSize.Y - scroll.AbsolutePosition.Y) / k + scroll.CanvasPosition.Y
+		local most = math.max(scroll.AbsoluteCanvasSize.Y / k - window, 0)
+		local want = math.clamp(bottom - window + S.ScrollMargin, 0, most)
+		local y = scroll.CanvasPosition.Y
+		if want > y then
+			y += (want - y) * math.min(dt * S.ScrollSpeed, 1)
+			scroll.CanvasPosition = Vector2.new(0, if want - y < 0.5 then want else y)
+		end
+	end
+
 	local function stop()
 		if done then
 			return
@@ -70,6 +99,9 @@ function PayoutAnim.play(parts)
 		end
 		if shake then
 			shake.Position = home
+		end
+		if follow then
+			followTyping(math.huge) -- straight to the last line
 		end
 	end
 
@@ -106,6 +138,9 @@ function PayoutAnim.play(parts)
 		local left = shown
 		for i, label in typed do
 			label.MaxVisibleGraphemes = if shown >= letters then -1 else math.clamp(left, 0, lengths[i])
+			if left > 0 and scroll and label:IsDescendantOf(scroll) then
+				follow = label -- the last line that has started typing
+			end
 			left -= lengths[i]
 		end
 		State.PayoutBeat:Fire("type")
@@ -135,13 +170,16 @@ function PayoutAnim.play(parts)
 		end
 	end
 
-	connection = RunService.RenderStepped:Connect(function()
+	connection = RunService.RenderStepped:Connect(function(dt)
 		local t = os.clock() - started
 		if fallen < #bones then
 			dropBones(t)
 		end
 		if shown < letters then
 			typeOut(t)
+		end
+		if follow then
+			followTyping(dt)
 		end
 		if total then
 			slam(t)

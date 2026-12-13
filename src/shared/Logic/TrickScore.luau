@@ -4,8 +4,10 @@
 -- Variety rules: a move/grab worth more after a different trick, a flip worth more after a
 -- different flip. Grab ticks are repeats of the same id, so only the first tick gets variety.
 -- A trick with maxPerRun scores at most that many times in a run (later entries add nothing).
+-- An ability's bonus also grows with its trick level (Logic/TrickLevels; levels = { id -> level }).
 local Tricks = require(script.Parent.Parent.Config.Tricks)
 local Abilities = require(script.Parent.Parent.Config.Abilities)
+local TrickLevels = require(script.Parent.TrickLevels)
 
 local TrickScore = {}
 
@@ -30,10 +32,10 @@ function TrickScore.newCombo()
 	return { lastTrick = nil, lastFlip = nil }
 end
 
--- Bonus for doing `id` next in this combo (updates the combo). ragdoll = posed while limp.
--- trickMult = x on the whole bonus (TrickScore.bonusMult: the Aura Farmer Cape x the 2x Trick
--- Multiplier server buff; nil = 1).
-function TrickScore.award(combo, id, trickBonus, ragdoll, trickMult)
+-- Bonus for doing `id` next in this combo (updates the combo). trickMult = x on the whole bonus
+-- (TrickScore.bonusMult: the Aura Farmer Cape x the 2x Trick Multiplier server buff; nil = 1).
+-- level = the trick's level (Logic/TrickLevels; nil = 0). Ragdoll poses score their own bonus.
+function TrickScore.award(combo, id, trickBonus, trickMult, level)
 	local def = byId[id]
 	if not def then
 		return 0
@@ -49,18 +51,17 @@ function TrickScore.award(combo, id, trickBonus, ragdoll, trickMult)
 		bonus *= Tricks.TrickVariety
 	end
 	combo.lastTrick = id
-	bonus *= trickMult or 1
-	return if ragdoll then bonus * Tricks.RagdollShare else bonus
+	return bonus * (trickMult or 1) * TrickLevels.mult(level)
 end
 
--- Riding tricks first, then poses held while ragdolling (same combo, RagdollShare of the bonus).
-function TrickScore.multiplier(trickIds, trickBonus, ragdollIds, trickMult)
+-- Riding tricks first, then poses held while ragdolling (same combo). levels = { id -> trick
+-- level } (Logic/TrickLevels.of; nil = all 0).
+function TrickScore.multiplier(trickIds, trickBonus, ragdollIds, trickMult, levels)
 	local combo = TrickScore.newCombo()
 	local mult = Tricks.StartMultiplier
 	local count = 0
 	local perId = {} -- times each trick has scored (maxPerRun)
 	for _, list in { trickIds, ragdollIds or {} } do
-		local ragdoll = list == ragdollIds
 		for _, id in list do
 			count += 1
 			if count > Tricks.MaxTricksPerRun then
@@ -69,7 +70,7 @@ function TrickScore.multiplier(trickIds, trickBonus, ragdollIds, trickMult)
 			local def = byId[id]
 			perId[id] = (perId[id] or 0) + 1
 			if not (def and def.maxPerRun and perId[id] > def.maxPerRun) then
-				mult += TrickScore.award(combo, id, trickBonus, ragdoll, trickMult)
+				mult += TrickScore.award(combo, id, trickBonus, trickMult, levels and levels[id])
 			end
 		end
 	end

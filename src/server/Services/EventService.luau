@@ -27,7 +27,6 @@ local DataService = require(script.Parent.DataService)
 local ShopService = require(script.Parent.ShopService)
 local LocationService = require(script.Parent.LocationService)
 local RunTracker = require(script.Parent.RunTracker)
-local LaneService = require(script.Parent.LaneService)
 local World = script.Parent.Parent.World
 local MapBuilder = require(World.MapBuilder)
 local FountainBuilder = require(World.FountainBuilder)
@@ -218,7 +217,8 @@ local function onJoin(player)
 	if phase ~= "join" or not arenaReady then
 		return false, "NOTE_EVENT_CLOSED"
 	end
-	if not DataService.get(player) or Location.of(player) == Location.TUTORIAL then -- new players finish the tutorial first
+	local profile = DataService.get(player)
+	if not profile or not profile.tutorialDone then -- new players finish the tutorial first
 		return false, "NOTE_ERROR"
 	end
 	local p = participants[player]
@@ -290,7 +290,6 @@ local function buildWorld()
 	if not world:FindFirstChild(arena.id) then
 		MapBuilder.build(arena, world)
 	end
-	LaneService.addMap(arena, true) -- everyone gets a plain lane there (fair)
 	arenaReady = true
 end
 

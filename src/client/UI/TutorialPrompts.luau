@@ -1,14 +1,21 @@
--- The tutorial's prompts (Controllers/Tutorial steps, Config/Tutorial). While on the tutorial hill
--- the HUD is hidden (Config/Tutorial hideGuis) apart from the "Press W to ride" start prompt, and
--- each step shows a ribbon: spin, land, bail, back to the top; then the Upgrades window opens on
--- the repairs ("Pick an upgrade!") and on the maps ("Go to the next map!" with a GO button).
--- A small Skip button finishes it early.
+-- The tutorial's prompts (Controllers/Tutorial steps, Config/Tutorial). During the first run on Home
+-- Street the HUD is hidden (Config/Tutorial hideGuis) apart from the "Press W to ride" start prompt,
+-- and each step shows a ribbon: spin, land, bail, back to the top. After the payout the HUD comes
+-- back (popups stay hidden, Config/Tutorial menuHideGuis) and the menu steps show a ribbon at the
+-- top and a bouncing arrow (UI/Pointer) on the next button to press; nothing opens by itself:
+--   upgrade  UPGRADES on the HUD, then the Bike tab, then a repair they can afford
+--   maps     MAPS on the HUD, then Hill and Park's buy button
+--   go       MAPS on the HUD, then Hill and Park's RIDE HERE
+-- The arrow and the menu ribbons only show while the bike waits at the top (the HUD's menu is hidden
+-- mid-run). A small Skip button finishes the tutorial early. Buttons are found by their Pointer
+-- names, so if the menus move, only those names need to follow (UI/Hud, UI/Window, UI/Card).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config.Tutorial)
 local UiKit = require(script.Parent.UiKit)
+local Pointer = require(script.Parent.Pointer)
 local State = require(script.Parent.Parent.State)
 local Input = require(script.Parent.Parent.Controllers.Input)
 local Tutorial = require(script.Parent.Parent.Controllers.Tutorial)
@@ -16,12 +23,13 @@ local Tutorial = require(script.Parent.Parent.Controllers.Tutorial)
 local TutorialPrompts = {}
 
 local ORDER = 40 -- above the windows, the payout sheet and the start prompt
-local REOPEN_DELAY = 0.4 -- the Upgrades window comes back this long after it's closed on a menu step
-local MENU_STEPS = { upgrade = true, maps = true }
+local POINT_EVERY = 0.1 -- seconds between working out what the arrow points at
+local MENU_STEPS = { upgrade = true, maps = true, go = true }
 
 local player = Players.LocalPlayer
 local ui = {}
 local hidden = {} -- ScreenGui -> true while the tutorial hides it
+local windows = nil
 
 -- Text key for a step's ribbon (nil = no ribbon).
 local function promptKey(step)
@@ -32,10 +40,11 @@ local function promptKey(step)
 	elseif step == "bail" then
 		return "TUT_BAIL" .. suffix
 	end
-	return ({ land = "TUT_LAND", missed = "TUT_MISSED", crashed = "TUT_CRASHED", upgrade = "TUT_UPGRADE", maps = "TUT_MAPS" })[step]
+	return ({ land = "TUT_LAND", missed = "TUT_MISSED", crashed = "TUT_CRASHED", upgrade = "TUT_UPGRADE", maps = "TUT_MAPS", go = "TUT_RIDE_PARK" })[step]
 end
 
--- Hide the HUD screens (and the start prompt on the menu steps); nil step = show them all again.
+-- Hide the HUD screens during the first run, and the popups on the menu steps; nil step = show them
+-- all again.
 local function setScreens(step)
 	local gui = player:FindFirstChildOfClass("PlayerGui")
 	if not gui then
@@ -43,10 +52,9 @@ local function setScreens(step)
 	end
 	local hide = {}
 	if step ~= nil then
-		for _, name in Config.hideGuis do
+		for _, name in if MENU_STEPS[step] then Config.menuHideGuis else Config.hideGuis do
 			hide[name] = true
 		end
-		hide.StartPrompt = MENU_STEPS[step] == true
 	end
 	for _, screen in gui:GetChildren() do
 		if screen:IsA("ScreenGui") then
@@ -61,68 +69,81 @@ local function setScreens(step)
 	end
 end
 
-local function openWindow(windows, step)
-	local tab = if step == "maps" then Config.mapsTab else Config.upgradeTab
-	windows.upgrades:openTab(tab)
+-- The button the arrow points at on a menu step (a UI/Pointer name), or nil.
+local function target(step): string?
+	if not MENU_STEPS[step] or State.phase ~= "Ready" then
+		return nil
+	end
+	if step == "upgrade" then
+		local upgrades = windows.upgrades
+		if not upgrades.root.Visible then
+			return "hud.upgrades"
+		elseif upgrades.tab ~= Config.upgradeTab then
+			return "upgrades.tab." .. Config.upgradeTab
+		end
+		return "upgrades." .. Config.upgradeTab .. ".buy"
+	end
+	if not windows.maps.root.Visible then
+		return "hud.maps"
+	end
+	return "maps." .. Config.nextMap .. (if step == "go" then ".ride" else ".buy")
 end
 
-local function onStep(windows, step)
-	setScreens(step)
+-- The ribbon: over the rider in the run, along the top on the menu steps (only at the top of the hill).
+local function showRibbon(step)
 	local key = promptKey(step)
-	ui.ribbon.Visible = key ~= nil
-	if key then
-		UiKit.setText(ui.ribbonText, key)
-		-- in the run the ribbon sits over the rider; with a menu up it sits above it
-		ui.ribbon.Position = if MENU_STEPS[step] then UDim2.new(0.5, 0, 0, 4) else UDim2.fromScale(0.5, 0.3)
-		ui.ribbon.AnchorPoint = if MENU_STEPS[step] then Vector2.new(0.5, 0) else Vector2.new(0.5, 0.5)
+	local visible = key ~= nil and (not MENU_STEPS[step] or State.phase == "Ready")
+	local wasVisible = ui.ribbon.Visible
+	ui.ribbon.Visible = visible
+	if not visible then
+		return
+	end
+	UiKit.setText(ui.ribbonText, key)
+	ui.ribbon.Position = if MENU_STEPS[step] then UDim2.new(0.5, 0, 0, 4) else UDim2.fromScale(0.5, 0.3)
+	ui.ribbon.AnchorPoint = if MENU_STEPS[step] then Vector2.new(0.5, 0) else Vector2.new(0.5, 0.5)
+	if not wasVisible or ui.ribbonKey ~= key then
 		UiKit.pop(ui.ribbon)
 	end
-	ui.go.Visible = step == "maps"
-	if step == "maps" then
-		UiKit.pop(ui.go)
-	end
+	ui.ribbonKey = key
+end
+
+local function onStep(step)
+	setScreens(step)
+	showRibbon(step)
 	ui.skip.Visible = step ~= nil and step ~= "ragdoll"
-	if MENU_STEPS[step] then
-		openWindow(windows, step)
-	elseif step == nil then
-		windows.upgrades:close()
-	end
+	Pointer.point(target(step))
 end
 
 local busy = false
-local function finish(button)
+local function skip()
 	if busy then
 		return
 	end
 	busy = true
-	button:SetAttribute("Disabled", true)
+	ui.skip:SetAttribute("Disabled", true)
 	Tutorial.finish()
 	busy = false
-	button:SetAttribute("Disabled", false)
+	ui.skip:SetAttribute("Disabled", false)
 end
 
-function TutorialPrompts.create(windows)
+function TutorialPrompts.create(allWindows)
+	windows = allWindows
 	local gui = UiKit.screen("Tutorial", ORDER)
 	ui.ribbon, ui.ribbonText = UiKit.ribbon({ key = "TUT_SPIN", Size = UDim2.fromOffset(760, 120), Position = UDim2.fromScale(0.5, 0.3), AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, Parent = gui })
-	ui.go = UiKit.menuButton({ key = "TUT_GO", kind = "green", icon = "play", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Visible = false, Parent = gui, onClick = function()
-		finish(ui.go)
-	end })
-	ui.skip = UiKit.button({ key = "TUT_SKIP", style = "Small", Size = UDim2.fromOffset(200, 48), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 12), Visible = false, Parent = gui, onClick = function()
-		finish(ui.skip)
-	end })
+	ui.skip = UiKit.button({ key = "TUT_SKIP", style = "Small", Size = UDim2.fromOffset(200, 48), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 12), Visible = false, Parent = gui, onClick = skip })
 
-	State.TutorialStep:Connect(function(step)
-		onStep(windows, step)
+	State.TutorialStep:Connect(onStep)
+	State.PhaseChanged:Connect(function()
+		showRibbon(Tutorial.step())
 	end)
-	-- closing the Upgrades window on a menu step brings it straight back (the steps need it)
-	windows.upgrades.root:GetPropertyChangedSignal("Visible"):Connect(function()
-		if not windows.upgrades.root.Visible and MENU_STEPS[Tutorial.step()] then
-			task.delay(REOPEN_DELAY, function()
-				local step = Tutorial.step()
-				if MENU_STEPS[step] and not windows.upgrades.root.Visible then
-					openWindow(windows, step)
-				end
-			end)
+	-- the arrow follows the windows: which is open, which tab, what's affordable
+	task.spawn(function()
+		while true do
+			local step = Tutorial.step()
+			if MENU_STEPS[step] or Pointer.pointing() ~= nil then
+				Pointer.point(target(step))
+			end
+			task.wait(POINT_EVERY)
 		end
 	end)
 	-- screens made after the tutorial started stay hidden too
@@ -132,7 +153,7 @@ function TutorialPrompts.create(windows)
 		end
 	end)
 	if Tutorial.step() ~= nil then
-		onStep(windows, Tutorial.step())
+		onStep(Tutorial.step())
 	end
 end
 

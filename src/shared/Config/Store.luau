@@ -11,6 +11,7 @@
 --   gravityControl = the gravity slider (GravityRange), gravityMult = gravity x this,
 --   speedMult = bike pedal / top speed x this, trickSpeedMult = tricks go x this fast,
 --   endlessBoost = boost fuel never runs out, freeShopping = in-game money purchases are free,
+--   bulletTime = bullet time in the air (Controllers/SlowMo, Config/ImpactFx BulletTime),
 --   slowMoButton = the slow-mo button in the air (UI/SlowMoButton, tuning Config/ImpactFx SlowMoButton)
 --   trickBonusMult = each trick adds x this much to the trick multiplier (Logic/TrickScore)
 return {
@@ -27,6 +28,9 @@ return {
 	-- giver sets the duration.
 	rewards = {
 		{ id = "event_2x_money", nameKey = "PW_EVENT_2X_MONEY", effects = { payoutMult = 2 } },
+		-- playtime rewards (Config/DailyRewards)
+		{ id = "reward_2x_money", nameKey = "PW_REWARD_2X_MONEY", effects = { payoutMult = 2 } },
+		{ id = "reward_bullet_time", nameKey = "PW_BULLET_TIME", effects = { bulletTime = true } },
 	},
 	tabs = {
 		{
