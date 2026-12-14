@@ -48,11 +48,11 @@ return {
 		cherry_blossom = "rbxassetid://103131923222666",
 		rainbow = "rbxassetid://71946669466685",
 		ribbon = "rbxassetid://80414182713929",
-		flame = "rbxassetid://102527593480229" -- flame_side_4x4,
-		spark = "rbxassetid://113956750595601" -- spark_side,
+		flame = "rbxassetid://102527593480229", -- flame_side_4x4
+		spark = "rbxassetid://113956750595601", -- spark_side
 		glow = "rbxassetid://138252295356425",
 		star = "rbxassetid://82174688966926",
-		drop = "rbxassetid://128502229100333" -- drop_side,
+		drop = "rbxassetid://128502229100333", -- drop_side
 		bubble = "rbxassetid://107227357909817",
 		pixel = "rbxassetid://127356779614500",
 	},
