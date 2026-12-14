@@ -16,7 +16,7 @@
 --   color     Color3, or { {time, Color3}, ... }
 --   accel     Vector3 studs/s^2 (world)        drag  per second        inherit  share of the bike's velocity
 --   rot       { min, max } start degrees       spin  { min, max } degrees/s
---   light     LightEmission (0 solid .. 1 glowing)     bright  Brightness     shade  LightInfluence (default 0 when light > 0)
+--   light     LightEmission (0 solid .. 1 glowing; 1 washes out against a bright sky, so daytime layers stay lower)     bright  Brightness     shade  LightInfluence (default 0 when light > 0)
 --   along     true = VelocityParallel: the image's WIDTH lies along the motion (use the *_side sprites), locked = moves with the bike, z = ZOffset
 -- light (per trail): PointLight { color, brightness, range, flicker = share it jitters by } at "ground"/"hub".
 local function rgb(r, g, b)
@@ -118,14 +118,14 @@ return {
 					life = { 0.14, 0.2 }, speed = { 20, 26 }, spread = { 3, 3 },
 					size = { { 0, 0.7 }, { 0.3, 1.1 }, { 1, 0.3 } }, squash = { { 0, -0.6 }, { 1, -1.6 } },
 					color = { { 0, rgb(255, 250, 215) }, { 0.35, rgb(255, 205, 85) }, { 1, rgb(255, 125, 35) } },
-					transparency = { { 0, 0 }, { 0.8, 0.1 }, { 1, 1 } }, light = 1, bright = 2, z = 0.5,
+					transparency = { { 0, 0 }, { 0.8, 0.1 }, { 1, 1 } }, light = 0.6, bright = 2, z = 0.5,
 				},
 				{ -- flame tongues trailing out behind
 					texture = "flame", flip = { mode = "Loop", fps = 20 }, at = "hub", along = true, rate = 45, idle = 0.3, inherit = 0.5,
 					life = { 0.3, 0.45 }, speed = { 14, 20 }, spread = { 7, 7 },
 					size = { { 0, 1.2 }, { 0.35, 2.3 }, { 1, 0.7 } }, squash = { { 0, -0.4 }, { 1, -1.4 } },
 					color = { { 0, rgb(255, 170, 50) }, { 0.4, rgb(255, 90, 20) }, { 1, rgb(190, 30, 15) } },
-					transparency = { { 0, 0.05 }, { 0.7, 0.25 }, { 1, 1 } }, light = 0.9, bright = 2,
+					transparency = { { 0, 0.05 }, { 0.7, 0.25 }, { 1, 1 } }, light = 0.35, bright = 2,
 				},
 				{ -- embers
 					texture = "star", at = "hub", rate = 16, idle = 0.2,
@@ -180,13 +180,13 @@ return {
 					life = { 0.25, 0.55 }, speed = { 35, 60 }, spread = { 22, 28 }, size = { { 0, 0.3 }, { 1, 0.12 } },
 					squash = { { 0, -2.4 }, { 1, -1.4 } },
 					color = { { 0, rgb(255, 245, 190) }, { 0.2, rgb(255, 200, 80) }, { 1, rgb(255, 100, 20) } },
-					accel = Vector3.new(0, -90, 0), drag = 1.2, light = 0.7, bright = 3, z = 0.5,
+					accel = Vector3.new(0, -90, 0), drag = 1.2, light = 0.5, bright = 3, z = 0.5,
 				},
 				{ -- a few slower, fatter sparks that hang around
 					texture = "spark", at = "ground", pitch = 35, rate = 30, along = true,
 					life = { 0.5, 0.9 }, speed = { 18, 30 }, spread = { 30, 30 }, size = { { 0, 0.22 }, { 1, 0.08 } },
 					squash = -1.2, color = { { 0, rgb(255, 230, 140) }, { 1, rgb(255, 90, 20) } },
-					accel = Vector3.new(0, -60, 0), drag = 0.6, light = 0.7, bright = 3,
+					accel = Vector3.new(0, -60, 0), drag = 0.6, light = 0.5, bright = 3,
 				},
 				{ -- hot flash where the metal meets the ground
 					texture = "glow", at = "ground", locked = true, rate = 35, idle = 0,
