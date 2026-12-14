@@ -12,12 +12,12 @@
 --   rate      particles per second at FullSpeed (x MaxBoost above it, x idle when stopped)
 --   idle      share of rate while stopped (default 0)     ground   true = only while the tyre is on the ground
 --   life      { min, max } s    speed { min, max } studs/s    spread { x, y } degrees
---   size / transparency / squash  number, or { {time, value}, ... } keypoints
+--   size / transparency / squash  number, or { {time, value}, ... } keypoints (squash < 0 stretches a streak along its motion)
 --   color     Color3, or { {time, Color3}, ... }
 --   accel     Vector3 studs/s^2 (world)        drag  per second        inherit  share of the bike's velocity
 --   rot       { min, max } start degrees       spin  { min, max } degrees/s
 --   light     LightEmission (0 solid .. 1 glowing)     bright  Brightness     shade  LightInfluence (default 0 when light > 0)
---   along     true = turns to face its direction of travel (streaks), locked = moves with the bike, z = ZOffset
+--   along     true = VelocityParallel: the image's WIDTH lies along the motion (use the *_side sprites), locked = moves with the bike, z = ZOffset
 -- light (per trail): PointLight { color, brightness, range, flicker = share it jitters by } at "ground"/"hub".
 local function rgb(r, g, b)
 	return Color3.fromRGB(r, g, b)
@@ -48,11 +48,11 @@ return {
 		cherry_blossom = "rbxassetid://103131923222666",
 		rainbow = "rbxassetid://71946669466685",
 		ribbon = "rbxassetid://80414182713929",
-		flame = "rbxassetid://117509770797304",
-		spark = "rbxassetid://92534791210256",
+		flame = "rbxassetid://102527593480229" -- flame_side_4x4,
+		spark = "rbxassetid://113956750595601" -- spark_side,
 		glow = "rbxassetid://138252295356425",
 		star = "rbxassetid://82174688966926",
-		drop = "rbxassetid://123365544612235",
+		drop = "rbxassetid://128502229100333" -- drop_side,
 		bubble = "rbxassetid://107227357909817",
 		pixel = "rbxassetid://127356779614500",
 	},
@@ -99,7 +99,7 @@ return {
 				},
 				{ -- thin air streaks
 					texture = "spark", at = "hub", offset = Vector3.new(0, 1.4, 0), rate = 26, along = true,
-					life = { 0.2, 0.35 }, speed = { 30, 42 }, spread = { 25, 25 }, size = 0.16, squash = 2.6,
+					life = { 0.2, 0.35 }, speed = { 30, 42 }, spread = { 25, 25 }, size = 0.16, squash = -2.6,
 					transparency = { { 0, 0.4 }, { 1, 1 } }, light = 0.6,
 				},
 			},
@@ -116,15 +116,15 @@ return {
 				{ -- white-hot core cone, stuck to the bike
 					texture = "flame", flip = { mode = "Loop", fps = 24 }, at = "hub", locked = true, along = true, rate = 70, idle = 0.5,
 					life = { 0.14, 0.2 }, speed = { 20, 26 }, spread = { 3, 3 },
-					size = { { 0, 0.7 }, { 0.3, 1.1 }, { 1, 0.3 } }, squash = { { 0, 0.6 }, { 1, 1.6 } },
-					color = { { 0, rgb(255, 255, 235) }, { 0.5, rgb(255, 230, 120) }, { 1, rgb(255, 160, 50) } },
-					transparency = { { 0, 0 }, { 0.8, 0.1 }, { 1, 1 } }, light = 1, bright = 3, z = 0.5,
+					size = { { 0, 0.7 }, { 0.3, 1.1 }, { 1, 0.3 } }, squash = { { 0, -0.6 }, { 1, -1.6 } },
+					color = { { 0, rgb(255, 250, 215) }, { 0.35, rgb(255, 205, 85) }, { 1, rgb(255, 125, 35) } },
+					transparency = { { 0, 0 }, { 0.8, 0.1 }, { 1, 1 } }, light = 1, bright = 2, z = 0.5,
 				},
 				{ -- flame tongues trailing out behind
 					texture = "flame", flip = { mode = "Loop", fps = 20 }, at = "hub", along = true, rate = 45, idle = 0.3, inherit = 0.5,
 					life = { 0.3, 0.45 }, speed = { 14, 20 }, spread = { 7, 7 },
-					size = { { 0, 1.0 }, { 0.35, 1.9 }, { 1, 0.6 } }, squash = { { 0, 0.4 }, { 1, 1.4 } },
-					color = { { 0, rgb(255, 200, 70) }, { 0.4, rgb(255, 110, 30) }, { 1, rgb(200, 35, 20) } },
+					size = { { 0, 1.2 }, { 0.35, 2.3 }, { 1, 0.7 } }, squash = { { 0, -0.4 }, { 1, -1.4 } },
+					color = { { 0, rgb(255, 170, 50) }, { 0.4, rgb(255, 90, 20) }, { 1, rgb(190, 30, 15) } },
 					transparency = { { 0, 0.05 }, { 0.7, 0.25 }, { 1, 1 } }, light = 0.9, bright = 2,
 				},
 				{ -- embers
@@ -178,15 +178,15 @@ return {
 				{ -- the streaks
 					texture = "spark", at = "ground", pitch = 22, rate = 130, idle = 0, along = true, inherit = 0.15,
 					life = { 0.25, 0.55 }, speed = { 35, 60 }, spread = { 22, 28 }, size = { { 0, 0.3 }, { 1, 0.12 } },
-					squash = { { 0, 2.4 }, { 1, 1.4 } },
-					color = { { 0, rgb(255, 255, 230) }, { 0.3, rgb(255, 220, 110) }, { 1, rgb(255, 110, 30) } },
-					accel = Vector3.new(0, -90, 0), drag = 1.2, light = 1, bright = 4, z = 0.5,
+					squash = { { 0, -2.4 }, { 1, -1.4 } },
+					color = { { 0, rgb(255, 245, 190) }, { 0.2, rgb(255, 200, 80) }, { 1, rgb(255, 100, 20) } },
+					accel = Vector3.new(0, -90, 0), drag = 1.2, light = 0.7, bright = 3, z = 0.5,
 				},
 				{ -- a few slower, fatter sparks that hang around
 					texture = "spark", at = "ground", pitch = 35, rate = 30, along = true,
 					life = { 0.5, 0.9 }, speed = { 18, 30 }, spread = { 30, 30 }, size = { { 0, 0.22 }, { 1, 0.08 } },
-					squash = 1.2, color = { { 0, rgb(255, 230, 140) }, { 1, rgb(255, 90, 20) } },
-					accel = Vector3.new(0, -60, 0), drag = 0.6, light = 1, bright = 3,
+					squash = -1.2, color = { { 0, rgb(255, 230, 140) }, { 1, rgb(255, 90, 20) } },
+					accel = Vector3.new(0, -60, 0), drag = 0.6, light = 0.7, bright = 3,
 				},
 				{ -- hot flash where the metal meets the ground
 					texture = "glow", at = "ground", locked = true, rate = 35, idle = 0,
@@ -262,7 +262,7 @@ return {
 				},
 				{ -- electric sparks
 					texture = "spark", at = "hub", rate = 40, along = true,
-					life = { 0.15, 0.3 }, speed = { 20, 35 }, spread = { 180, 180 }, size = { { 0, 0.18 }, { 1, 0.05 } }, squash = 1.6,
+					life = { 0.15, 0.3 }, speed = { 20, 35 }, spread = { 180, 180 }, size = { { 0, 0.18 }, { 1, 0.05 } }, squash = -1.6,
 					color = { { 0, rgb(255, 255, 255) }, { 1, rgb(90, 190, 255) } }, drag = 4, light = 1, bright = 3,
 				},
 			},

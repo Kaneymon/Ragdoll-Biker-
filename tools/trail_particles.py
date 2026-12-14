@@ -10,6 +10,9 @@ ParticleEmitter's Color tints them:
   drop.png        a cartoon droplet with a highlight (water, blood, acid)
   bubble.png      a ring bubble with a highlight (acid)
   pixel.png       a glowing square (light-cycle bits)
+  *_side.png      spark, drop and flame turned a quarter turn clockwise (the tip/head points right):
+                  with Orientation VelocityParallel Roblox lays the image's width along the motion, so
+                  these are the ones Config/TrailFx uses
 
 Transparent pixels carry white so there are no dark fringes. Usage:
   python tools/trail_particles.py OUT_DIR
@@ -173,6 +176,19 @@ def pixel(path, n=128):
     save(0.8 + 0.2 * centre, np.clip(square + halo, 0, 1), path)
 
 
+def side(path, cells=1):
+    """Turn a sprite (each cell of a flipbook) a quarter turn clockwise, so what pointed up points
+    right: a VelocityParallel particle lays the image's width (X) along its velocity."""
+    im = Image.open(path)
+    out = Image.new("RGBA", im.size)
+    w = im.size[0] // cells
+    for r in range(cells):
+        for c in range(cells):
+            cell = im.crop((c * w, r * w, (c + 1) * w, (r + 1) * w)).rotate(-90)
+            out.paste(cell, (c * w, r * w))
+    out.save(path.replace(".png", "_side.png").replace("_4x4_side", "_side_4x4"))
+
+
 def main(out):
     import os
 
@@ -184,6 +200,10 @@ def main(out):
     drop(os.path.join(out, "drop.png"))
     bubble(os.path.join(out, "bubble.png"))
     pixel(os.path.join(out, "pixel.png"))
+    # streak sprites used with Orientation VelocityParallel (spark, drop, flame) also come turned on their side
+    side(os.path.join(out, "spark.png"))
+    side(os.path.join(out, "drop.png"))
+    side(os.path.join(out, "flame_4x4.png"), cells=4)
 
 
 if __name__ == "__main__":
