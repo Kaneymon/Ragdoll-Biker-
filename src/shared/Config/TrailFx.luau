@@ -34,27 +34,27 @@ return {
 	GroundReach = 2.2, -- studs below the tyre that still count as on the ground
 
 	-- 4x4 flipbooks from the project folder vfx/flipbooks, and single sprites from tools/trail_particles.py
-	-- (vfx/particles). Uploaded in Studio; ids recorded in vfx/particles/README.md.
+	-- (vfx/particles). Uploaded to the owner's account (Open Cloud), all approved.
 	IMAGES = {
-		smoke = "rbxassetid://0",
-		dust = "rbxassetid://0",
-		wind = "rbxassetid://0",
-		lightning = "rbxassetid://0",
-		dark_matter = "rbxassetid://0",
-		bloody_spray = "rbxassetid://0",
-		skull_tumble = "rbxassetid://0",
-		bone_tumble = "rbxassetid://0",
-		acid_spray = "rbxassetid://0",
-		cherry_blossom = "rbxassetid://0",
-		rainbow = "rbxassetid://0",
-		ribbon = "rbxassetid://0",
-		flame = "rbxassetid://0",
-		spark = "rbxassetid://0",
-		glow = "rbxassetid://0",
-		star = "rbxassetid://0",
-		drop = "rbxassetid://0",
-		bubble = "rbxassetid://0",
-		pixel = "rbxassetid://0",
+		smoke = "rbxassetid://112438934271722",
+		dust = "rbxassetid://114901348549442",
+		wind = "rbxassetid://118789352828783",
+		lightning = "rbxassetid://131448195204500",
+		dark_matter = "rbxassetid://91987478372460",
+		bloody_spray = "rbxassetid://95368182334724",
+		skull_tumble = "rbxassetid://89272168951112",
+		bone_tumble = "rbxassetid://130044828685098",
+		acid_spray = "rbxassetid://131368035104018",
+		cherry_blossom = "rbxassetid://103131923222666",
+		rainbow = "rbxassetid://71946669466685",
+		ribbon = "rbxassetid://80414182713929",
+		flame = "rbxassetid://117509770797304",
+		spark = "rbxassetid://92534791210256",
+		glow = "rbxassetid://138252295356425",
+		star = "rbxassetid://82174688966926",
+		drop = "rbxassetid://123365544612235",
+		bubble = "rbxassetid://107227357909817",
+		pixel = "rbxassetid://127356779614500",
 	},
 
 	trails = {
