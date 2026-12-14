@@ -25,6 +25,8 @@ return {
 	-- each slot, "" = empty. trickUses: id -> uses (trick levels, Logic/TrickLevels).
 	abilities = { owned = {}, bike = table.clone(Abilities.Defaults.bike), ragdoll = table.clone(Abilities.Defaults.ragdoll) },
 	trickUses = {},
+	-- playtime rewards (Config/DailyRewards): UTC day number, seconds played that day, id -> true claimed
+	daily = { day = 0, played = 0, claimed = {} },
 	passes = {}, -- Robux gamepasses (Config/Store): id -> switched on
 	powerups = {}, -- Robux power-ups: id -> os.time() when it runs out
 	settings = { sfx = true, vfx = true, injuryFx = true, testMode = false, gravity = 1 }, -- gravity = Gravity Controller slider

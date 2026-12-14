@@ -55,6 +55,7 @@ start(UI.SlowMoButton, "create") -- impact feel: the slow-mo pass's button
 start(UI.Minimap, "create")
 start(UI.GiftPopup, "create")
 start(UI.AfkPopup, "create")
+start(UI.DailyRewards, "create") -- playtime rewards panel on the right
 start(UI.ShopPrompts, "start", windows)
 start(UI.AbilityBar, "create", windows) -- workstream 3: slot bar
 start(UI.BalanceBar, "create") -- workstream 3: wheelie balance meter

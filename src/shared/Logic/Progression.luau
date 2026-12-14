@@ -92,8 +92,16 @@ function Progression.itemBones(profile, id): number
 end
 
 -- The item's stat at a level (0 = what you have without it).
+-- With def.first set, level 1 starts there and each level after adds perLevel (Cardboard Wings).
+local function itemGain(def, level)
+	if def.first and level >= 1 then
+		return def.first - BikerItems.Base[def.stat] + def.perLevel * (level - 1)
+	end
+	return def.perLevel * level
+end
+
 function Progression.itemStat(def, level)
-	return BikerItems.Base[def.stat] + def.perLevel * level
+	return BikerItems.Base[def.stat] + itemGain(def, level)
 end
 
 -- Level owned (nil = not bought) and whether it's being worn.
@@ -215,7 +223,7 @@ function Progression.stats(profile, now)
 	end
 	stats.glide = 0 -- Cardboard Wings level while worn (Config/BikerItems Glide)
 	for _, worn in Progression.wornItems(profile) do
-		stats[worn.def.stat] += worn.def.perLevel * worn.level
+		stats[worn.def.stat] += itemGain(worn.def, worn.level)
 		if worn.def.glide then
 			stats.glide = math.max(stats.glide, worn.level)
 		end

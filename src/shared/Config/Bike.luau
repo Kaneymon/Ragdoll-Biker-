@@ -48,7 +48,7 @@ return {
 	},
 	-- Ragdoll steering: Accel pushes you camera-relative, Spin tumbles you (both x control).
 	-- In the air, control = airControl (Cardboard Wings), rising to full (1) as speed nears FullSpeed while
-	-- airControl is below 1 (Wings level 3 = always full, like the original steering).
+	-- airControl is below 1 (Wings are always full from level 1).
 	-- On the ground, control = GroundShare, rising with slide (Baby Oil): slide == FullGroundSlide
 	-- (Baby Oil level 3 is just past it) gives full ground control; more slide keeps going up.
 	-- PoseTorque = how hard a held pose bends the limp body (ragdoll poses); PoseResponsiveness = how

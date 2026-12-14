@@ -266,7 +266,7 @@ local function posedSpin(dt)
 	-- W (move.Z < 0) turns round -right: the head goes the way the chest faces, a forward roll.
 	-- With no turn going the spin is zero, so the body holds still.
 	local body = active.core.CFrame
-	local spin = (body.RightVector * pitch - body.UpVector * yaw) * State.timeScale
+	local spin = (body.RightVector * pitch - body.UpVector * yaw) * State.trickScale -- (bullet time: barely slowed)
 	local roots, mass, centre = {}, 0, Vector3.zero
 	for _, part in attachedParts(active.character, active.core) do
 		local root = part.AssemblyRootPart
@@ -298,7 +298,7 @@ local function step(dt)
 	-- time limit go by game time and real speed.
 	local scale = State.timeScale
 	if State.run.posed then
-		posedSpin(dt * scale)
+		posedSpin(dt * State.trickScale)
 	else
 		table.clear(turns) -- a new pose starts with no turn going
 		glide(dt * scale * scale)
