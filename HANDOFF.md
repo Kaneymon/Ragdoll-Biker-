@@ -361,7 +361,7 @@ Logic: `Logic/Progression` (the server and the menus use the same maths, so pric
   you through `Blast`.
 - **Cosmetics** (in-game money, Cosmetics stall / garage window): 7 paint jobs (Classic free, Midnight $15k, Lime,
   Chrome, Candy, Gold, Neon $40M) plus the Event Champion and Grinder paints you can only win; and trails (Garage >
-  Trails, §3.4 TRAILS_PLACEHOLDER), plus the Event Comet and Dedication trails you can only win.
+  Trails, 16 from $10k to $20M; see §3.4), plus the Event Comet and Dedication trails you can only win.
 - **Playtime rewards** (`Config/DailyRewards`, `Services/DailyRewardService`, `UI/DailyRewards`): a clock box on the
   right (wherever the menu shows) with the most relevant timer and a red badge counting rewards ready; it opens the
   REWARDS window (sized to its content: a 3x2 grid of gift boxes, `tools/ui_gift.py`, white
@@ -462,7 +462,7 @@ Controls (read-only list per device). Rebinding and per-device layout changers a
 | Rewards | Playtime rewards (6 a day), Bullet Time | live | `DailyRewardService`, `UI/DailyRewards` |
 | Tricks | Ability slots, wheelie, combo mult, grab fill bar, one shared reward sound | live | `AbilityController`, `Wheelie`, `Tricks.Combo`, `UI/GrabBar` |
 | Gear | Hidden gear until its unlock level | live | `Logic/GearGate` |
-| Cosmetics | TRAILS_ROW | live | `Config/Cosmetics`, `Config/TrailFrames`, `Controllers/TrailAnimator` |
+| Cosmetics | 16 trails as themed particle effects (#29), animated ribbon art (#28) | live | `Config/Cosmetics`, `Config/TrailFx`, `World/TrailFxBuilder`, `Controllers/TrailFxDriver`, `Config/TrailFrames`, `Controllers/TrailAnimator` |
 | Economy | Data saving, upgrades, maps, cosmetics, test mode | live | `DataService`, `ShopService` |
 | Robux | Store catalogue, passes, power-ups, 2x payout (free in test mode only) | live, not wired to Marketplace | `MonetizationService` |
 | Audio | Sound hooks with uploaded ids | live | `Config/Sounds`, `Services/Sfx` |
@@ -588,7 +588,16 @@ Popups for rewards use a blurred world, a 360 sunbeam glow and a pop-in (`tools/
   heard anywhere are played without a parent part.
 - **VFX:** grab-fill sparks and rings; most other particles are still the placeholder presets
   (`Config/VfxPresets`). The cartoon VFX art (flipbooks, particles) is in the project folder's `vfx/`.
-- **Trails:** TRAILS_STYLE
+- **Trails** (Garage > Trails, `Config/Cosmetics`; ids unchanged since #26 so owners keep theirs): 16 trails from
+  $10k to $20M: Smoke, Dust Cloud, Whoosh, Fire, Tyre Tracks, Cherry Blossom, Waterfall, Sparks, Bloody Spray, Toxic
+  Acid, Bones and Skulls, Lightning, Light Cycle, Neon Ribbon, Rainbow, Dark Matter. Since #29 each is a themed
+  particle system (`Config/TrailFx` layers and an optional PointLight, built by `World/TrailFxBuilder` on attachments
+  behind the rear wheel or at the tyre's ground contact, rates driven by speed by `Controllers/TrailFxDriver`, up to
+  3x at high speed; ground layers stop in the air). Fire is a jet afterburner (white-hot core, 16-frame flame
+  flipbook, embers, smoke, flickering light); Sparks are angle-grinder sparks off the tyre. Light Cycle, Neon Ribbon
+  and Rainbow keep their ribbon (8-frame scrolling art from #28, `Config/TrailFrames`, `Controllers/TrailAnimator`)
+  and add particles; Tyre Tracks stays a flat printed ribbon. Sprites are drawn by `tools/trail_particles.py`
+  (streak sprites come turned on their side, because `VelocityParallel` lays an image's width along the motion).
 
 ---
 
@@ -1101,6 +1110,7 @@ More UI: `AbilityBar`, `BalanceBar`, `GrabBar`, `BikerItemsTab`, `GearThumb`, `S
 | `lowpoly_pack/` | Blender | the 118-asset low-poly pack (`build_pack.py`, one function per asset) |
 | `xray/build_xray.js` | Node | x-ray film, bone sprite sheet, `Config/XrayArt` |
 | `sfx_sheet.py`, `sfx_sheets/` | Python | packs clips into sound sheets and writes `Config/SoundSheets` |
+| `trail_particles.py` | Python | trail particle sprites and flipbooks |
 | `sfx_synth.py` | Python | generated sounds (bass impacts, coins, chimes, risers) and `muffle` |
 | `sfx/tools/sfx_split.py` (project folder) | Python | splits recordings into named clips at silences |
 | `bike_starter_template.luau` | Studio (edit mode) | builds `ServerStorage.Assets.BikeStarter` from the busted BMX |
@@ -1144,7 +1154,8 @@ were synced (all scripts matched `mvp`), 217 after #28 (2026-12-13).
 
 As of 2026-12-14. Move items to §2 when they ship.
 
-**Open PRs:** none waiting. #9, #14–#22 still show as open on GitHub but are already in `mvp` (§4.1); close them.
+**Open PRs:** #29 (trails as particles) was being merged on 2026-12-14; the sparks orientation fix still needs a
+Studio check. Otherwise none waiting. #9, #14–#22 still show as open on GitHub but are already in `mvp` (§4.1); close them.
 
 **Known issues / not yet tested**
 - The camera clean-cut fix (#22) was synced but never playtested after the change.
@@ -1187,4 +1198,4 @@ As of 2026-12-14. Move items to §2 when they ship.
 | 2026-12-08 | Tricks unlock by player level (no price) and score more the later they unlock; trick levels from uses (+20% score a level); biker items bought once, levelled by bones broken while worn, one worn at a time; Cardboard Wings glide; XP bar under the level badge; concussions about 5x as often (within 25% of the record hit) | ramp and tutorial thread |
 | 2026-12-13 | Trick reward sound (§5 audio): one shared sound for every trick | trick sound thread |
 | 2026-12-13 | §4.1: "merged is not live" and "squash-merging a stacked PR" pitfalls; `tools/studio_checksums.luau`; place version 216 has #23–#26 and the latest playtime rewards, and so does `mvp` | Studio sync thread |
-| 2026-12-14 | Final full pass for working without the Claude project: new §0 (where things live, project-folder files, syncing); everything marked live (no more stack / PR tags); added the daily event and fountain, AFK pay climb, server buffs, slow-mo pass, minimap, payout animation and replay, speed soft cap, ability slots and wheelie, hidden gear, busted starter bike (#20), bail pop (#21), camera cut (#22), receipt scroll (#23), trails (#26, #28, TRAILS_LOG); new remotes, services, logic, controllers, configs, attributes and tools; backlog rewritten | handoff thread |
+| 2026-12-14 | Final full pass for working without the Claude project: new §0 (where things live, project-folder files, syncing); everything marked live (no more stack / PR tags); added the daily event and fountain, AFK pay climb, server buffs, slow-mo pass, minimap, payout animation and replay, speed soft cap, ability slots and wheelie, hidden gear, busted starter bike (#20), bail pop (#21), camera cut (#22), receipt scroll (#23), trails (#26, #28, #29); new remotes, services, logic, controllers, configs, attributes and tools; backlog rewritten | handoff thread |
