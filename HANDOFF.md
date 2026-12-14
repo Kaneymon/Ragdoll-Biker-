@@ -3,8 +3,8 @@
 The one document to read before working on Ragdoll Biker. It covers the game design, the look we've settled on, the
 traps we've already hit, what's built, and a map of the code (the API section).
 
-**Last updated:** 2026-12-14 · **Matches:** `mvp` at `90ed0d7` (everything up to PR #28, animated trails) and the
-Studio place at version 217. Every merged PR so far is in both; nothing is waiting in an open PR (§8).
+**Last updated:** 2026-12-14 · **Matches:** `mvp` after PR #29 (trails as particle effects) and the
+Studio place at version 217 or later. Every merged PR so far is in both; nothing is waiting in an open PR (§8).
 
 > **Starting fresh?** Read §0 first. It says where everything lives, how to get the place and the repo in step, and
 > which files exist only outside git.
@@ -1154,8 +1154,8 @@ were synced (all scripts matched `mvp`), 217 after #28 (2026-12-13).
 
 As of 2026-12-14. Move items to §2 when they ship.
 
-**Open PRs:** #29 (trails as particles) was being merged on 2026-12-14; the sparks orientation fix still needs a
-Studio check. Otherwise none waiting. #9, #14–#22 still show as open on GitHub but are already in `mvp` (§4.1); close them.
+**Open PRs:** none waiting (#29, trails as particles, merged on 2026-12-14; its sparks orientation fix still needs a
+Studio check). #9, #14–#22 still show as open on GitHub but are already in `mvp` (§4.1); close them.
 
 **Known issues / not yet tested**
 - The camera clean-cut fix (#22) was synced but never playtested after the change.
