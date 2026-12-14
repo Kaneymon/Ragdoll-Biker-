@@ -10,8 +10,8 @@
 -- Abilities score more at higher trick levels (Logic/TrickLevels; not at the daily event).
 -- Landing or bailing mid-move or mid-grab loses that move. Also picks the rider's pose.
 -- Tricks score into the trick bucket (Controllers/TrickBucket) and count once secured: landing on
--- the bike, or the limp body hitting the floor while not holding a ragdoll trick. Hitting the floor
--- mid ragdoll trick ends that trick and throws the bucket away.
+-- the bike, or the limp body hitting the floor while not holding a ragdoll trick. A crash landing,
+-- or hitting the floor mid ragdoll trick (which ends that trick), throws the bucket away.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -257,8 +257,8 @@ end
 function TrickController.start()
 	RunService.Heartbeat:Connect(step)
 	State.PhaseChanged:Connect(onPhase)
-	-- a wheelie's front wheel back down secures it like a landing (looping out bails: the bucket
-	-- goes with the body)
+	-- a wheelie's front wheel back down secures it like a landing (looping out is a crash:
+	-- Controllers/Wheelie throws the bucket away)
 	State.WheelieEnded:Connect(function(reason)
 		if reason ~= "loopout" and State.phase == "Riding" then
 			TrickBucket.bank()

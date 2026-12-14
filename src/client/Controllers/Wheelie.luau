@@ -17,6 +17,7 @@ local RiderPose = require(Shared.Logic.RiderPose)
 local State = require(script.Parent.Parent.State)
 local BikeController = require(script.Parent.BikeController)
 local TrickController = require(script.Parent.TrickController)
+local TrickBucket = require(script.Parent.TrickBucket)
 
 local Wheelie = {}
 
@@ -75,6 +76,7 @@ local function loopOut()
 	local chassis = BikeController.chassis()
 	local look = if chassis then chassis.CFrame.LookVector else Vector3.zero
 	finish("loopout")
+	TrickBucket.lose() -- a bike crash: the wheelie's unsecured ticks are thrown away
 	State.RequestBail:Fire("loopout", -look * W.LoopOutPush + Vector3.yAxis * W.LoopOutPop)
 end
 

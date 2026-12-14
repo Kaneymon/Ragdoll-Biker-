@@ -1,10 +1,14 @@
 -- The trick bucket: every trick scores into a temporary multiplier first (State.run.pending), and
 -- only counts towards the run's multiplier once it's secured:
---  * on the bike: land (Controllers/TrickController banks it as the wheels touch down, and when a
---    wheelie's front wheel comes back down),
+--  * on the bike: land on the wheels (Controllers/TrickController banks it as they touch down, and
+--    when a wheelie's front wheel comes back down). A landing harder than the Seat takes still
+--    counts (secured, then the rider is thrown). A crash landing (bad angle, sideslip, mid-move),
+--    riding into something or looping out a wheelie throws it away (Controllers/BikeController,
+--    Controllers/Wheelie).
 --  * off the bike: hit the floor while not holding a ragdoll trick. Hitting the floor mid ragdoll
 --    trick throws the whole bucket away (MultLost), that trick with it.
--- Bailing keeps the bucket: bike tricks still in it are secured (or lost) by the body's floor hit.
+-- Bailing (the Bail key, a bomb, a hazard) keeps the bucket: bike tricks still in it are secured
+-- (or lost) by the body's floor hit.
 -- Only secured tricks go to the server (State.run.tricks / ragdollTricks), so the payout agrees.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

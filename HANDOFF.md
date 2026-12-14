@@ -4,7 +4,7 @@ The one document to read before working on Ragdoll Biker. It covers the game des
 traps we've already hit, what's built, and a map of the code (the API section).
 
 **Last updated:** 2026-12-14 · **Matches:** `mvp` with the trick bucket (branch `claude/trick-bucket`) and the
-Studio place at version 226 or later. Every merged PR so far is in both; nothing is waiting in an open PR (§8).
+Studio place at version 230 or later. Every merged PR so far is in both; nothing is waiting in an open PR (§8).
 
 > **Starting fresh?** Read §0 first. It says where everything lives, how to get the place and the repo in step, and
 > which files exist only outside git.
@@ -106,7 +106,7 @@ The server keeps its own run per life in `RunTracker`: `Riding -> Ragdoll -> Pay
 3. **Tricks.** Flips are detected from the bike's real rotation; tailwhip and barspin are button moves; grabs
    score each time their fill bar fills while held. The combo mult rewards unique tricks and punishes spamming (§1.5).
    Tricks go into a **trick bucket** first and only count once secured: land on the bike, or hit the floor off it
-   while not holding a ragdoll trick. Hitting the floor mid ragdoll trick loses the bucket (§1.5).
+   while not holding a ragdoll trick. A crash landing, or hitting the floor mid ragdoll trick, loses the bucket (§1.5).
 4. **Bail.** Left click (R1 on a gamepad) throws the rider off; a click on a button on screen never does. With an
    exploder equipped the same click is the bomb: the first press is a bail boosted by a blast, and each press after
    that (ragdolled) sets off another bomb (`Controllers/BailButton`). Space only ever jumps.
@@ -255,9 +255,13 @@ the front wheel; a balance needle drifts, scoring in the green, looping out (a b
   own bonus.
 - **Trick bucket** (`Controllers/TrickBucket`, `UI/TrickBucketHud`): every trick scores into a temporary bucket
   first, shown as a white `+0.45` under the multiplier, which shows only what's secured so far.
-  - On the bike, landing secures it (and a wheelie's front wheel coming down): the `+0.45` flies up into the
-    multiplier, which pops to its new value. A landing that crashes is a bail.
-  - Bailing keeps the bucket, bike tricks included. Off the bike, the body hitting the floor (the ragdoll's ground
+  - On the bike, landing on the wheels secures it (and a wheelie's front wheel coming down): the `+0.45` flies up
+    into the multiplier, which pops to its new value. A landing square on the wheels but harder than the Seat takes
+    (`landLimit`) still secures it, then throws the rider as before.
+  - A bike crash throws the bucket away (the red slice below): a crash landing (tipped past `Bike.CrashAngle`,
+    sideways past `Bike.SideslipAngle`, or landing mid-move), riding into something, or looping out a wheelie
+    (`Controllers/BikeController` `land`, `Controllers/Wheelie`).
+  - Bailing (Bail key, bomb, hazard) keeps the bucket, bike tricks included. Off the bike, the body hitting the floor (the ragdoll's ground
     raycast) secures it, unless a ragdoll trick (pose) is held: then that trick ends and the whole bucket is thrown
     away. The `+0.45` goes big, bold and red, a white cut flashes across it and the halves slide apart and fade;
     a crash plays with one of three DJ scratches on top (§3.4).
@@ -475,7 +479,7 @@ Controls (read-only list per device). Rebinding and per-device layout changers a
 | Robux | Server buffs gifted to everyone, slow-mo pass | live, not wired to Marketplace | `ServerBuffService`, `UI/SlowMoButton` |
 | Rewards | Playtime rewards (6 a day), Bullet Time | live | `DailyRewardService`, `UI/DailyRewards` |
 | Tricks | Ability slots, wheelie, combo mult, grab fill bar, one shared reward sound | live | `AbilityController`, `Wheelie`, `Tricks.Combo`, `UI/GrabBar` |
-| Tricks | Trick bucket: secured on landing or a clean floor hit, lost (red slice, crash + DJ scratch) on a floor hit mid ragdoll trick | live | `Controllers/TrickBucket`, `UI/TrickBucketHud` |
+| Tricks | Trick bucket: secured on landing (hard landings too) or a clean floor hit, lost (red slice, crash + DJ scratch) on a bike crash or a floor hit mid ragdoll trick | live | `Controllers/TrickBucket`, `UI/TrickBucketHud` |
 | Gear | Hidden gear until its unlock level | live | `Logic/GearGate` |
 | Cosmetics | 16 trails as themed particle effects (#29), animated ribbon art (#28) | live | `Config/Cosmetics`, `Config/TrailFx`, `World/TrailFxBuilder`, `Controllers/TrailFxDriver`, `Config/TrailFrames`, `Controllers/TrailAnimator` |
 | Economy | Data saving, upgrades, maps, cosmetics, test mode | live | `DataService`, `ShopService` |
@@ -1167,7 +1171,7 @@ Baked maps: `Workspace.World.<mapId>` and `Workspace.World.Lobby`.
 
 Each asset folder under `assets/models/` has a README with its texture ids. Add new ids there and in this table.
 Place versions: 153 after PR #16, 200 with the starter bike (#20), 207 after #21, 215 after #26, 216 after #23–#25
-were synced (all scripts matched `mvp`), 217 after #28 (2026-12-13), 226 with the trick bucket (2026-12-14).
+were synced (all scripts matched `mvp`), 217 after #28 (2026-12-13), 226 with the trick bucket, 230 with crash landings losing it (2026-12-14).
 
 ---
 
@@ -1221,3 +1225,4 @@ Studio check). #9, #14–#22 still show as open on GitHub but are already in `mv
 | 2026-12-13 | §4.1: "merged is not live" and "squash-merging a stacked PR" pitfalls; `tools/studio_checksums.luau`; place version 216 has #23–#26 and the latest playtime rewards, and so does `mvp` | Studio sync thread |
 | 2026-12-14 | Final full pass for working without the Claude project: new §0 (where things live, project-folder files, syncing); everything marked live (no more stack / PR tags); added the daily event and fountain, AFK pay climb, server buffs, slow-mo pass, minimap, payout animation and replay, speed soft cap, ability slots and wheelie, hidden gear, busted starter bike (#20), bail pop (#21), camera cut (#22), receipt scroll (#23), trails (#26, #28, #29); new remotes, services, logic, controllers, configs, attributes and tools; backlog rewritten | handoff thread |
 | 2026-12-14 | Trick bucket (§1.5): tricks wait in a `+` bucket until a landing or a clean floor hit secures them; a floor hit mid ragdoll trick loses it with a red slice, a crash and one of three generated DJ scratches (`sfx_scratch` sheet); only secured tricks reach the server | trick bucket thread |
+| 2026-12-14 | Trick bucket: a bike crash (crash landing, riding into something, wheelie loop-out) now loses the bucket instead of the floor hit securing it; a landing that's only too hard for the Seat still secures it | trick bucket thread |
