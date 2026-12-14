@@ -6,7 +6,7 @@
 --
 -- Layer fields (all optional except texture):
 --   texture   key in IMAGES                    flip     { mode, fps } plays a 4x4 flipbook (Loop starts at a random frame)
---   at        "hub" (behind the axle) / "ground" (where the tyre meets the ground) / "seat"
+--   at        "hub" (behind the axle) / "ground" (where the tyre meets the ground)
 --   offset    studs from that point (bike space, +Z = backwards, +Y = up)
 --   pitch     degrees the emitter is tilted up from straight back (90 = straight up)
 --   rate      particles per second at FullSpeed (x MaxBoost above it, x idle when stopped)
