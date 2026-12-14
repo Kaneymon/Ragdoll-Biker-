@@ -188,6 +188,12 @@ return {
 					squash = -1.2, color = { { 0, rgb(255, 230, 140) }, { 1, rgb(255, 90, 20) } },
 					accel = Vector3.new(0, -60, 0), drag = 0.6, light = 0.5, bright = 3,
 				},
+				{ -- glowing spark heads, so the spray still reads when it flies straight at the camera
+					texture = "glow", at = "ground", pitch = 22, rate = 60,
+					life = { 0.25, 0.5 }, speed = { 35, 60 }, spread = { 22, 28 }, size = { { 0, 0.35 }, { 1, 0.1 } },
+					color = { { 0, rgb(255, 240, 170) }, { 1, rgb(255, 110, 30) } },
+					accel = Vector3.new(0, -90, 0), drag = 1.2, light = 0.8, bright = 3,
+				},
 				{ -- hot flash where the metal meets the ground
 					texture = "glow", at = "ground", locked = true, rate = 35, idle = 0,
 					life = { 0.05, 0.1 }, speed = { 0, 0 }, size = { 1.4, 2.4 },
