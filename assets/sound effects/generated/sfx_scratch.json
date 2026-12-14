@@ -1,0 +1,17 @@
+{
+ "scratch_flick": [
+  0.05,
+  0.385,
+  false
+ ],
+ "scratch_dragback": [
+  0.685,
+  1.025,
+  false
+ ],
+ "scratch_tear": [
+  1.325,
+  1.705,
+  false
+ ]
+}

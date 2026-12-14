@@ -366,6 +366,11 @@ function Feedback.start()
 			Sfx.play("Bail")
 		end
 	end)
+	-- the trick bucket thrown away (Controllers/TrickBucket): a crash, a DJ scratch over the top
+	State.MultLost:Connect(function()
+		Sfx.play("TrickLostCrash")
+		Sfx.play("TrickLostScratch")
+	end)
 	State.Payout:Connect(function()
 		Sfx.play("Payout")
 	end)

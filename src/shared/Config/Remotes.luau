@@ -2,9 +2,9 @@
 return {
 	Events = {
 		"ProfileChanged", -- server -> client: full profile snapshot
-		"Bail", -- client -> server: rider left the bike (trick ids)
+		"Bail", -- client -> server: rider left the bike (secured bike trick ids, Controllers/TrickBucket)
 		"Impacts", -- client -> server: batch of ragdoll hurts { part, speed, kind = nil | "contact" | "blast" }
-		"RunFinished", -- client -> server: ragdoll came to rest (ragdoll pose trick ids)
+		"RunFinished", -- client -> server: ragdoll came to rest (secured ragdoll pose trick ids, secured bike trick ids)
 		"LuckyHit", -- server -> client: a lucky hit (modifier id, name text key, extra money)
 		"BombUsed", -- client -> server: an exploder bomb went off (hide one from the belt)
 		"PayoutReady", -- server -> client: insurance sheet

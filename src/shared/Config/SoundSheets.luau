@@ -111,4 +111,13 @@ return {
 			magic_offer = { 12.7499, 14.7499 },
 		},
 	},
+	-- The trick bucket's DJ scratches, made from scratch by tools/sfx_synth.py (spec tools/sfx_sheets/sfx_scratch.json).
+	sfx_scratch = {
+		id = "rbxassetid://78061764914872",
+		clips = {
+			scratch_flick = { 0.05, 0.385 },
+			scratch_dragback = { 0.685, 1.025 },
+			scratch_tear = { 1.325, 1.705 },
+		},
+	},
 }

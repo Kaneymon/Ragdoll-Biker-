@@ -135,7 +135,10 @@ local function buildSheet(player, run)
 	return sheet
 end
 
-local function finish(player, ragdollTricks)
+-- ragdollTricks / bikeTricks = the tricks the client secured (Controllers/TrickBucket); bike tricks
+-- still unsecured at the bail are secured by the body's floor hit, so the full bike list comes here
+-- too (nil: keep the bail's list).
+local function finish(player, ragdollTricks, bikeTricks)
 	local run = runs[player]
 	if not run or run.phase ~= "Ragdoll" then
 		return
@@ -150,6 +153,9 @@ local function finish(player, ragdollTricks)
 		return
 	end
 	run.ragdollTricks = validTricks(ragdollTricks, "ragdoll", DataService.get(player))
+	if type(bikeTricks) == "table" then
+		run.tricks = validTricks(bikeTricks, "bike", DataService.get(player))
+	end
 	run.phase = "Payout"
 	run.sheet = buildSheet(player, run)
 	Net.event("PayoutReady"):FireClient(player, run.sheet)

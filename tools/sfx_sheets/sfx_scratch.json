@@ -1,0 +1,22 @@
+{
+ "sheet": "sfx_scratch",
+ "gap": 0.3,
+ "peak_db": -1,
+ "clips": [
+  {
+   "name": "scratch_flick",
+   "file": "assets/sound effects/generated/scratch_flick.wav",
+   "fade_out": 0.01
+  },
+  {
+   "name": "scratch_dragback",
+   "file": "assets/sound effects/generated/scratch_dragback.wav",
+   "fade_out": 0.01
+  },
+  {
+   "name": "scratch_tear",
+   "file": "assets/sound effects/generated/scratch_tear.wav",
+   "fade_out": 0.01
+  }
+ ]
+}

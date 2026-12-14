@@ -46,6 +46,7 @@ local Text = {
 
 	-- HUD
 	HUD_MULT = "x{1}",
+	HUD_PENDING = "+{1}", -- the trick bucket: multiplier not secured yet (UI/TrickBucketHud)
 	HUD_MONEY = "{1}",
 	HUD_SPEED = "SPEED",
 	HUD_BAIL = "LEFT CLICK TO BAIL!",

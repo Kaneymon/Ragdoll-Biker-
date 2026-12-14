@@ -9,14 +9,14 @@
 -- slots (begin) and lets go of them (release). The wheelie scores through award (Controllers/Wheelie).
 -- Abilities score more at higher trick levels (Logic/TrickLevels; not at the daily event).
 -- Landing or bailing mid-move or mid-grab loses that move. Also picks the rider's pose.
-local Players = game:GetService("Players")
+-- Tricks score into the trick bucket (Controllers/TrickBucket) and count once secured: landing on
+-- the bike, or the limp body hitting the floor while not holding a ragdoll trick. Hitting the floor
+-- mid ragdoll trick ends that trick and throws the bucket away.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Tricks = require(Shared.Config.Tricks)
-local TrickScore = require(Shared.Logic.TrickScore)
-local TrickLevels = require(Shared.Logic.TrickLevels)
 local RiderPose = require(Shared.Logic.RiderPose)
 local Ragdoll = require(Shared.Logic.Ragdoll)
 local Poses = require(Shared.Config.Poses)
@@ -24,6 +24,7 @@ local State = require(script.Parent.Parent.State)
 local Input = require(script.Parent.Input)
 local BikeController = require(script.Parent.BikeController)
 local RagdollController = require(script.Parent.RagdollController)
+local TrickBucket = require(script.Parent.TrickBucket)
 
 local TrickController = {}
 
@@ -41,35 +42,15 @@ local turned = { pitch = 0, yaw = 0 }
 local lastCFrame = nil
 local active = nil -- { def, t, ragdoll, holder } for the move or grab in progress
 
-local function count(list, id)
-	local n = 0
-	for _, other in list do
-		if other == id then
-			n += 1
-		end
-	end
-	return n
-end
-
--- Trick levels count everywhere but the daily event (fair play, like its fixed stats).
-local function trickLevels()
-	return if State.rules().scoreOnly then {} else TrickLevels.of(State.profile)
-end
-
--- Score a trick (a flip, a finished move, a grab tick). Tricks with maxPerRun stop scoring once
--- they've hit it (Logic/TrickScore caps them the same way). Returns true when it scored.
+-- Score a trick (a flip, a finished move, a grab fill) into the trick bucket. Tricks with
+-- maxPerRun stop scoring once they've hit it (Logic/TrickScore caps them the same way). Returns
+-- true when it scored.
 local function award(def, ragdoll)
-	local run = State.run
-	local list = if ragdoll then run.ragdollTricks else run.tricks
-	if def.maxPerRun and count(list, def.id) >= def.maxPerRun then
+	local bonus = TrickBucket.add(def, ragdoll)
+	if not bonus then
 		return false
 	end
-	table.insert(list, def.id)
-	local levels = trickLevels()
-	local bonus = TrickScore.award(run.combo, def.id, State.stats.trickBonus, TrickScore.bonusMult(State.stats), levels[def.id])
-	run.multiplier = TrickScore.multiplier(run.tricks, State.stats.trickBonus, run.ragdollTricks, TrickScore.bonusMult(State.stats), levels)
-	Players.LocalPlayer:SetAttribute("RunTricks", #run.tricks + #run.ragdollTricks)
-	State.Trick:Fire(def, bonus, run.multiplier)
+	State.Trick:Fire(def, bonus, State.run.pendingMult)
 	return true
 end
 TrickController.award = award
@@ -215,6 +196,15 @@ local function step(dt)
 		trackRotation()
 		stepActive(dt * State.trickScale)
 	elseif State.phase == "Ragdoll" then
+		-- the body on the floor: mid ragdoll trick ends the trick and loses the bucket, otherwise
+		-- the bucket is secured
+		if not RagdollController.inAir() then
+			local midTrick = active ~= nil and active.ragdoll == true
+			if midTrick then
+				stopActive()
+			end
+			TrickBucket.settle(midTrick)
+		end
 		stepActive(dt * State.trickScale)
 	end
 	if State.character and (State.isRiding() or State.phase == "Ready") then
@@ -222,19 +212,10 @@ local function step(dt)
 	end
 end
 
--- Where rides don't pay (the lobby), each jump is its own combo.
-local function freshCombo()
-	local run = State.run
-	run.tricks, run.ragdollTricks = {}, {}
-	run.combo = TrickScore.newCombo()
-	run.multiplier = Tricks.StartMultiplier
-	Players.LocalPlayer:SetAttribute("RunTricks", 0)
-end
-
 local function onPhase(phase)
 	if phase == "Air" then
 		if not State.rules().payout then
-			freshCombo()
+			TrickBucket.reset() -- where rides don't pay (the lobby), each jump is its own combo
 		end
 		turned.pitch, turned.yaw = 0, 0
 		local chassis = BikeController.chassis()
@@ -242,6 +223,9 @@ local function onPhase(phase)
 	else
 		lastCFrame = nil
 		stopActive()
+		if phase == "Riding" then
+			TrickBucket.bank() -- landed on the bike
+		end
 	end
 end
 
@@ -273,6 +257,13 @@ end
 function TrickController.start()
 	RunService.Heartbeat:Connect(step)
 	State.PhaseChanged:Connect(onPhase)
+	-- a wheelie's front wheel back down secures it like a landing (looping out bails: the bucket
+	-- goes with the body)
+	State.WheelieEnded:Connect(function(reason)
+		if reason ~= "loopout" and State.phase == "Riding" then
+			TrickBucket.bank()
+		end
+	end)
 end
 
 return TrickController

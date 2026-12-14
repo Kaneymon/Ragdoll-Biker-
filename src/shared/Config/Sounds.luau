@@ -91,6 +91,11 @@ return {
 	Launch = { ids = ids("120617048502957"), volume = 0.4 }, -- Magic_Whoosh, under BikeJump off kickers
 	Land = { ids = {}, volume = 0.6 }, -- replaced by BikeLand* (was Arena_Skid 130723557063484)
 	Crash = { ids = ids("117467964555413"), volume = 0.8 }, -- Battle_Impact_Heavy
+	-- The trick bucket thrown away (the floor hit mid ragdoll trick, Controllers/TrickBucket): a crash
+	-- with a DJ scratch over the top (Feedback), one of three short single-stroke scratches at random
+	-- (made by tools/sfx_synth.py).
+	TrickLostCrash = { ids = ids("117467964555413"), volume = 1 }, -- Battle_Impact_Heavy
+	TrickLostScratch = { clips = clips("sfx_scratch", "scratch_flick", "scratch_dragback", "scratch_tear"), volume = 0.9 },
 	-- Tricks (Config/BikeAudio Tricks picks which). PSE = ProSoundEffects, Roblox's licensed library.
 	TrickFlip = { ids = ids("115404170242618", "9120718279", "9120716440", "9120714365", "9120718689"), volume = 0.6, pitch = BIKE_PITCH }, -- each full flip: Arena_Whoosh; PSE Whoosh Fast Swish By 1/2/4/5
 	TrickSpin = { ids = ids("9126283592", "9126283272", "9126283906", "9126284094", "9126283275"), volume = 0.7, pitch = { 0.95, 1.25 } }, -- tailwhip / barspin: PSE Wood Swish Ruler Whoosh

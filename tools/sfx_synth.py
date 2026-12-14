@@ -7,6 +7,8 @@ sfx_synth.py - sounds made from scratch (no recording) for Ragdoll Biker.
   magic_receipt     a rising bell arpeggio with sparkles (the payout receipt pops up)
   magic_offer       a shimmer riser into a bright chord (the offer menu pops up)
   trick_landed      a bright metallic 'ting' with a shimmering ring (every trick that scores)
+  scratch_flick, scratch_dragback, scratch_tear
+                    one short DJ scratch each (the trick bucket thrown away; one is picked at random)
 
 Usage:  python3 sfx_synth.py outdir
         python3 sfx_synth.py muffle in.ogg out.wav [cutoff_hz]   (a recording, low-passed and
@@ -196,6 +198,63 @@ def trick_landed(seed=73, base=2900.0):
     return peak(fade_out(x, 0.15))
 
 
+def ahh(seed, seconds=1.6, f0=165.0):
+    """The scratch record's sample, a sung 'ahh': a sawtooth with a little drift and vibrato through
+    ah formants, plus breath."""
+    rng = np.random.default_rng(seed)
+    t = axis(seconds)
+    drift = np.cumsum(rng.standard_normal(len(t))) / SR * 3
+    f = f0 * (1 + 0.012 * np.sin(TAU * 5.3 * t) + 0.02 * drift)
+    saw = 2 * ((np.cumsum(f) / SR) % 1) - 1
+    x = np.zeros(len(t))
+    for fc, q, g in ((750, 6, 1.0), (1150, 8, 0.7), (2500, 10, 0.35), (3400, 12, 0.18)):
+        b, a = signal.iirpeak(fc, q, fs=SR)
+        x += g * signal.lfilter(b, a, saw)
+    breath = filt(rng.standard_normal(len(t)), "band", [1500, 6000]) * 0.06
+    return x / np.abs(x).max() + breath
+
+
+def hand_speed(n, rate, strokes):
+    """The record's speed (x normal) under the hand, from (seconds, peak speed, skew) strokes laid end
+    to end: each rises from 0 to its peak and back; skew < 0.5 peaks early (a flick), > 0.5 late
+    (a drag). Negative speeds run the record backwards."""
+    v = np.zeros(n)
+    i = 0
+    for seconds, speed, skew in strokes:
+        m = int(seconds * rate)
+        u = np.linspace(0, 1, m, endpoint=False)
+        hump = np.where(u < skew, np.sin(0.5 * np.pi * u / skew), np.cos(0.5 * np.pi * (u - skew) / (1 - skew)))
+        v[i:i + m] = speed * np.clip(hump, 0, 1) ** 1.3
+        i += m
+    return v[:n]
+
+
+SCRATCH_OVERSAMPLE = 4  # the playhead is read at 4x and decimated, so fast strokes don't alias
+
+
+def scratch(seed, strokes, start=0.45, hiss=0.05, room=0.12):
+    """One short DJ scratch: the 'ahh' record read at a playhead the hand speeds up, stops and runs
+    backwards (hand_speed), so pitch and vowel slide with it; surface hiss that brightens with speed;
+    silent while the record is stopped. start = where on the record (seconds) the hand starts."""
+    rng = np.random.default_rng(seed)
+    src = ahh(seed)
+    rate = SR * SCRATCH_OVERSAMPLE
+    n = int((sum(s[0] for s in strokes) + 0.05) * rate)
+    v = hand_speed(n, rate, strokes)
+    wobble = signal.sosfilt(signal.butter(2, 30, "low", fs=rate, output="sos"), rng.standard_normal(n))
+    v *= 1 + 0.08 * wobble / 0.3  # a hand isn't a motor
+    pos = np.clip(start * SR + np.cumsum(v) / SCRATCH_OVERSAMPLE, 0, len(src) - 2)  # in source samples
+    y = np.interp(pos, np.arange(len(src)), src)
+    speed = np.abs(v)
+    surface = signal.sosfilt(signal.butter(2, [2500, 9000], "band", fs=rate, output="sos"), rng.standard_normal(n))
+    y += hiss * surface * np.clip(speed / 2, 0, 1)
+    y *= np.clip(speed / 0.35, 0, 1) ** 0.7
+    y = signal.decimate(y, SCRATCH_OVERSAMPLE, ftype="fir")
+    y = filt(filt(y, "high", 120), "low", 12000)
+    y = reverb(y, rng, 0.35, 0.06, room)
+    return peak(fade_out(y, 0.02))
+
+
 def muffle(path, cutoff=420.0):
     """Low-pass a recording hard (24 dB/oct at cutoff Hz), keep a trace of the mids so the hit
     still reads, and add a dark room tail; as if heard underwater or through a wall."""
@@ -221,6 +280,12 @@ SOUNDS = {
     "magic_receipt": magic_receipt,
     "magic_offer": magic_offer,
     "trick_landed": trick_landed,
+    # a quick flick forward and a slightly longer drag back: 'wik-wuhh'
+    "scratch_flick": lambda: scratch(3, [(0.11, 2.8, 0.35), (0.015, 0, 0.5), (0.16, -2.3, 0.6)]),
+    # one drag back that slows to a stop, like the record pulled out from under the music
+    "scratch_dragback": lambda: scratch(5, [(0.05, 0.9, 0.5), (0.24, -3.2, 0.25)], start=0.8),
+    # an uneven double push forward (a 'tear'), then one long pull back: 'wi-wik-wuhhh'
+    "scratch_tear": lambda: scratch(8, [(0.06, 2.2, 0.4), (0.05, 3.0, 0.45), (0.02, 0, 0.5), (0.2, -2.6, 0.7)]),
 }
 
 

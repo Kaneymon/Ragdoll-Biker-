@@ -17,6 +17,7 @@ local Net = require(Shared.Net)
 local State = require(script.Parent.Parent.State)
 local Input = require(script.Parent.Input)
 local BikeController = require(script.Parent.BikeController)
+local TrickBucket = require(script.Parent.TrickBucket)
 
 local RagdollController = {}
 
@@ -117,6 +118,7 @@ function RagdollController.bail(reason: string, extraVelocity: Vector3?)
 	State.setPhase("Ragdoll")
 	Players.LocalPlayer:SetAttribute("BailReason", reason)
 	State.Bailed:Fire(reason)
+	-- the bike tricks secured so far (ones still in the trick bucket follow at RunFinished)
 	Net.event("Bail"):FireServer(State.run.tricks, State.run.maxSpeed)
 end
 
@@ -126,8 +128,11 @@ end
 
 local function finish()
 	active = nil
+	-- the trick bucket, if the body never touched the floor (Controllers/TrickController settles it
+	-- there): secured, unless a ragdoll trick is still held
+	TrickBucket.settle(State.run.posed)
 	State.setPhase("Resting")
-	Net.event("RunFinished"):FireServer(State.run.ragdollTricks)
+	Net.event("RunFinished"):FireServer(State.run.ragdollTricks, State.run.tricks)
 end
 
 local function onGround()
