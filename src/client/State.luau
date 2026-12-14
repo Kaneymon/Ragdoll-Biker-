@@ -34,7 +34,10 @@ local State = {
 	RunReset = Signal.new(),
 	Launched = Signal.new(), -- (how) left the ground: "hop" (bunnyhop), "kicker" (launch ramp) or "edge" (rolled off)
 	Landed = Signal.new(), -- (impactSpeed, instance, material) what the wheels landed on
-	Trick = Signal.new(), -- (def, bonus, multiplier) a trick scored (held grabs score each time their bar fills)
+	Trick = Signal.new(), -- (def, bonus, pending) a trick scored into the trick bucket (held grabs score each
+	-- time their bar fills); pending = the bucket's multiplier so far (Controllers/TrickBucket)
+	MultBanked = Signal.new(), -- (amount, multiplier) the bucket was secured: amount added, run multiplier now
+	MultLost = Signal.new(), -- (amount) the bucket was thrown away (the floor hit mid ragdoll trick)
 	TrickStarted = Signal.new(), -- (def, ragdoll) a move or grab began (Controllers/TrickController)
 	GrabFilled = Signal.new(), -- (def, loop, ragdoll) a held grab's fill bar filled and scored (loop 1, 2, ...)
 	PosedTurn = Signal.new(), -- (axis, core) a posed ragdoll starts a full turn, "pitch" (roll) or "yaw" (spin) (Controllers/RagdollController)
@@ -114,10 +117,16 @@ end
 
 function State.resetRun()
 	State.run = {
+		-- tricks secured into the run multiplier (Controllers/TrickBucket), sent to the server
 		tricks = {},
-		ragdollTricks = {}, -- grabs posed while ragdolling (Config/Abilities ragdoll set)
+		ragdollTricks = {}, -- poses held while ragdolling (Config/Abilities ragdoll set)
 		combo = TrickScore.newCombo(),
-		multiplier = Tricks.StartMultiplier,
+		multiplier = Tricks.StartMultiplier, -- the secured multiplier
+		-- the trick bucket: tricks not secured yet, { id, ragdoll } in the order done, and what they
+		-- add to the multiplier; bankedCombo = the combo as it was at the last secure
+		pending = {},
+		pendingMult = 0,
+		bankedCombo = TrickScore.newCombo(),
 		maxSpeed = 0,
 		trickBusy = false,
 		grabFill = nil, -- 0..1 while a held grab's fill bar is filling (UI/GrabBar)

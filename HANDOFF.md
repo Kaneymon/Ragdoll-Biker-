@@ -3,8 +3,8 @@
 The one document to read before working on Ragdoll Biker. It covers the game design, the look we've settled on, the
 traps we've already hit, what's built, and a map of the code (the API section).
 
-**Last updated:** 2026-12-14 · **Matches:** `mvp` after PR #29 (trails as particle effects) and the
-Studio place at version 217 or later. Every merged PR so far is in both; nothing is waiting in an open PR (§8).
+**Last updated:** 2026-12-14 · **Matches:** `mvp` with the trick bucket (branch `claude/trick-bucket`) and the
+Studio place at version 230 or later. Every merged PR so far is in both; nothing is waiting in an open PR (§8).
 
 > **Starting fresh?** Read §0 first. It says where everything lives, how to get the place and the repo in step, and
 > which files exist only outside git.
@@ -105,6 +105,8 @@ The server keeps its own run per life in `RunTracker`: `Riding -> Ragdoll -> Pay
    (`Bike.LaunchPopPerSpeed`) and the Suspension repair (id `pedals`, `jumpHeight`).
 3. **Tricks.** Flips are detected from the bike's real rotation; tailwhip and barspin are button moves; grabs
    score each time their fill bar fills while held. The combo mult rewards unique tricks and punishes spamming (§1.5).
+   Tricks go into a **trick bucket** first and only count once secured: land on the bike, or hit the floor off it
+   while not holding a ragdoll trick. A crash landing, or hitting the floor mid ragdoll trick, loses the bucket (§1.5).
 4. **Bail.** Left click (R1 on a gamepad) throws the rider off; a click on a button on screen never does. With an
    exploder equipped the same click is the bomb: the first press is a bail boosted by a blast, and each press after
    that (ragdolled) sets off another bomb (`Controllers/BailButton`). Space only ever jumps.
@@ -251,6 +253,22 @@ the front wheel; a balance needle drifts, scoring in the green, looping out (a b
   harder (bigger pop, more and further sparks, a ring, camera shake), topping out at loop 5. Letting go mid-fill
   scores nothing for that fill. The wheelie keeps its own 0.5 s ticks and balance meter. Ragdoll poses score their
   own bonus.
+- **Trick bucket** (`Controllers/TrickBucket`, `UI/TrickBucketHud`): every trick scores into a temporary bucket
+  first, shown as a white `+0.45` under the multiplier, which shows only what's secured so far.
+  - On the bike, landing on the wheels secures it (and a wheelie's front wheel coming down): the `+0.45` flies up
+    into the multiplier, which pops to its new value. A landing square on the wheels but harder than the Seat takes
+    (`landLimit`) still secures it, then throws the rider as before.
+  - A bike crash throws the bucket away (the red slice below): a crash landing (tipped past `Bike.CrashAngle`,
+    sideways past `Bike.SideslipAngle`, or landing mid-move), riding into something, or looping out a wheelie
+    (`Controllers/BikeController` `land`, `Controllers/Wheelie`).
+  - Bailing (Bail key, bomb, hazard) keeps the bucket, bike tricks included. Off the bike, the body hitting the floor (the ragdoll's ground
+    raycast) secures it, unless a ragdoll trick (pose) is held: then that trick ends and the whole bucket is thrown
+    away. The `+0.45` goes big, bold and red, a white cut flashes across it and the halves slide apart and fade;
+    a crash plays with one of three DJ scratches on top (§3.4).
+  - A bucket still unsettled when the body comes to rest is secured, unless a pose is held. In the lobby every jump
+    starts empty.
+  - Only secured tricks go to the server (`Bail` sends the secured bike tricks, `RunFinished` the secured ragdoll
+    and bike tricks), so the payout matches the HUD. A lost bucket also takes the combo mult back to the last secure.
 - **Tricks unlock by player level** (`Config/Abilities` `level`, no price). Wheelie and Tuck Flip are free; then
   each set unlocks one every 4 levels: bike Tailwhip 4, Barspin 8, Superman 12, Can-Can 16, Lazy Boy 20; ragdoll
   Rag Superman 4, Starfish 8, Jesus Flip 12. Each set's
@@ -263,7 +281,7 @@ the front wheel; a balance needle drifts, scoring in the green, looping out (a b
 - **Ragdoll poses:** the ragdoll set's abilities (above) replaced the first version's random R / F / G poses. While posed the
   stick turns the body on its own axes: W forward roll, S back roll, A/D spin. A tap turns exactly one full turn
   (1.35x faster), holding keeps turning. Ball Tuck spins 2x. Joint limits open up while posed.
-- Landing or bailing mid-move or mid-grab loses that move.
+- Landing or bailing mid-move or mid-grab loses that move (only that move; the bucket is kept).
 - Cap: 400 trick entries per run (`MaxTricksPerRun`).
 
 ### 1.6 Injuries and money
@@ -461,6 +479,7 @@ Controls (read-only list per device). Rebinding and per-device layout changers a
 | Robux | Server buffs gifted to everyone, slow-mo pass | live, not wired to Marketplace | `ServerBuffService`, `UI/SlowMoButton` |
 | Rewards | Playtime rewards (6 a day), Bullet Time | live | `DailyRewardService`, `UI/DailyRewards` |
 | Tricks | Ability slots, wheelie, combo mult, grab fill bar, one shared reward sound | live | `AbilityController`, `Wheelie`, `Tricks.Combo`, `UI/GrabBar` |
+| Tricks | Trick bucket: secured on landing (hard landings too) or a clean floor hit, lost (red slice, crash + DJ scratch) on a bike crash or a floor hit mid ragdoll trick | live | `Controllers/TrickBucket`, `UI/TrickBucketHud` |
 | Gear | Hidden gear until its unlock level | live | `Logic/GearGate` |
 | Cosmetics | 16 trails as themed particle effects (#29), animated ribbon art (#28) | live | `Config/Cosmetics`, `Config/TrailFx`, `World/TrailFxBuilder`, `Controllers/TrailFxDriver`, `Config/TrailFrames`, `Controllers/TrailAnimator` |
 | Economy | Data saving, upgrades, maps, cosmetics, test mode | live | `DataService`, `ShopService` |
@@ -580,6 +599,9 @@ Popups for rewards use a blurred world, a 360 sunbeam glow and a pop-in (`tools/
 - **Trick reward sound:** every trick that scores plays one shared reward sound (`TrickLanded`, our own bright
   metallic 'ting' from `tools/sfx_synth.py` `trick_landed`), flat, the same pitch every time (`PitchStep` can raise it per trick).
   Grabs and the wheelie reward once per hold (`Config/BikeAudio` `TrickReward`, `Feedback/Feedback` `rewardTrick`).
+- **Trick bucket lost:** a crash (`TrickLostCrash`, Battle_Impact_Heavy) with a DJ scratch on top
+  (`TrickLostScratch`): one of three short single-stroke scratches at random, our own from `tools/sfx_synth.py`
+  (`scratch_flick`, `scratch_dragback`, `scratch_tear`) on the `sfx_scratch` sheet.
 - **Surfaces:** every prop says what it's made of (`Surface` attribute, else name keywords, else material,
   else `hard`), registry in `Config/Surfaces`.
 - **Other sounds:** ability swap, wheelie lift / down / warning, loop-out; event horn, ticks and fanfare; payout REC
@@ -823,9 +845,9 @@ them on the client. Use `Net.event(name)` / `Net.func(name)`.
 | `LuckyHit` | event | S→C | `(luckyId, nameKey, extraMoney)` | `Session` → `State.LuckyHit` |
 | `PayoutReady` | event | S→C | `(sheet)` (§6.6) | `Session` → `State.Payout` |
 | `Status` | event | S→C | `("concussion")` or `("limb", limbId)` | `Session` → `State.Status` |
-| `Bail` | event | C→S | `(trickIds, maxSpeed)` | `RunTracker.onBail` |
+| `Bail` | event | C→S | `(trickIds, maxSpeed)` the secured bike tricks so far (`Controllers/TrickBucket`) | `RunTracker.onBail` |
 | `Impacts` | event | C→S | `({ {part, speed, kind, before, after} }, ≤40 per batch)` kind = nil, `"contact"`, `"blast"`; `before`/`after` = part speed either side of the hit | `RunTracker.onImpacts` |
-| `RunFinished` | event | C→S | `(ragdollTrickIds)` | `RunTracker.finish` |
+| `RunFinished` | event | C→S | `(ragdollTrickIds, bikeTrickIds)` the secured tricks; the bike list replaces the bail's (bike tricks still in the bucket at the bail are secured by the floor hit) | `RunTracker.finish` |
 | `BombUsed` | event | C→S | `()` | `GearService.useBomb` |
 | `GetProfile` | func | C→S | `() → profile` (waits for load) | `DataService.waitFor` |
 | `Purchase` | func | C→S | `(kind, id?) → ok, noteKey` kinds: `bike, biker, charge, ramp, paints, trails, boosters, exploders, map` | `ShopService` |
@@ -963,13 +985,15 @@ gravity, speedMult, trickSpeedMult, endlessBoost, freeShopping`).
 ### 6.7 Client (`src/client`)
 
 **`State`** is the client event hub. Fields: `phase`, `profile`, `stats`, `gravity`, `character`, `run`
-(`tricks, ragdollTricks, combo, multiplier, maxSpeed, trickBusy, report`). Functions: `setPhase`, `location()`,
+(`tricks, ragdollTricks, combo, multiplier, maxSpeed, trickBusy, report`; the trick lists and `multiplier` are the
+secured ones, and the trick bucket is `pending` ({ id, ragdoll } in order), `pendingMult`, `bankedCombo`). Functions: `setPhase`, `location()`,
 `rules()`, `isRiding()`, `refreshStats()`, `setProfile()`, `resetRun()`.
 Also `mapGravity`, `timeScale` (divide speeds by it), `run.posed`, `run.posedSpin`, and
 `recordSpeed()`.
 
 Signals: `PhaseChanged(phase, prev)`, `ProfileChanged(profile)`, `StatsChanged(stats)`, `RunReset`, `Launched`,
-`Landed(impactSpeed)`, `Trick(def, bonus, multiplier)`, `RequestBail(reason, extraVelocity?)`, `Bailed(reason)`,
+`Landed(impactSpeed)`, `Trick(def, bonus, pending)` (pending = the bucket's `+` so far), `MultBanked(amount, multiplier)`,
+`MultLost(amount)`, `RequestBail(reason, extraVelocity?)`, `Bailed(reason)`,
 `Impact(part, speedChange, result, kind)`, `Exploded(position, force)`, `BoostChanged(boosting, fuel)`,
 `LuckyHit(def, nameKey, extra)`, `Payout(sheet)`, `CashedOut(total)`, `Notify(key, ...)`.
 `Launched(how)` is (`"hop"`, `"kicker"`, `"edge"`), `Landed(impactSpeed, instance, material)` and
@@ -999,6 +1023,7 @@ Signals: `PhaseChanged(phase, prev)`, `ProfileChanged(profile)`, `StatsChanged(s
 | `GhostRiders` | other riders on their ramps look like force-field ghosts | `start()` |
 | `BailButton` | the Bail key: bail, boosted by a bomb with an exploder, then more bombs | `press()`, `booms()` |
 | `Tutorial` | the tutorial's steps (`State.TutorialStep`) | `step()`, `finish()` (Skip) |
+| `TrickBucket` | the trick bucket: tricks wait here until secured (§1.5) | `add(def, ragdoll) → bonus?`, `bank()`, `lose()`, `settle(midTrick)`, `reset()`, `has()` |
 | `AbilityController` | the three ability slots, both sets, using and swapping | |
 | `Wheelie` | the wheelie and its balance needle (`State.run.wheelie`) | |
 | `SpeedCap` | gravity's share of the speed soft cap, each physics step | |
@@ -1025,7 +1050,7 @@ use `UpgradeRow.new(parent, spec)` instead of `Card` (picture tile, name, what i
 stat now > next, flag buttons, which also take `pointer`); `UpgradeThumb.new(kind, id)` draws a Ramp or Bike row's
 picture (a ViewportFrame of the player's own bike parts, or a little model; `Config/UpgradeThumbs`) and
 `UpgradeStats` gives the stat line from each upgrade's `statKey`.
-More UI: `AbilityBar`, `BalanceBar`, `GrabBar`, `BikerItemsTab`, `GearThumb`, `SlowMoButton`, `DailyRewards`,
+More UI: `AbilityBar`, `BalanceBar`, `GrabBar`, `TrickBucketHud` (the bucket's `+0.45`, its fly-in and red slice), `BikerItemsTab`, `GearThumb`, `SlowMoButton`, `DailyRewards`,
 `AfkPopup`, `GiftPopup`, `Headshot` (cached avatar headshots), `KeyHint` (key labels per device), `EventBoard`,
 `PayoutAnim`, `ReplayWindow`, `ReplayScene`.
 `UiKit` has the kit pieces: `image`, `sliced`, `panel`, `plate`, `row`, `ribbon`, `tab` /
@@ -1111,7 +1136,7 @@ More UI: `AbilityBar`, `BalanceBar`, `GrabBar`, `BikerItemsTab`, `GearThumb`, `S
 | `xray/build_xray.js` | Node | x-ray film, bone sprite sheet, `Config/XrayArt` |
 | `sfx_sheet.py`, `sfx_sheets/` | Python | packs clips into sound sheets and writes `Config/SoundSheets` |
 | `trail_particles.py` | Python | trail particle sprites and flipbooks |
-| `sfx_synth.py` | Python | generated sounds (bass impacts, coins, chimes, risers) and `muffle` |
+| `sfx_synth.py` | Python | generated sounds (bass impacts, coins, chimes, risers, the trick ting, three DJ scratches) and `muffle` |
 | `sfx/tools/sfx_split.py` (project folder) | Python | splits recordings into named clips at silences |
 | `bike_starter_template.luau` | Studio (edit mode) | builds `ServerStorage.Assets.BikeStarter` from the busted BMX |
 | `biker_items_blender.py`, `fountain_blender.py` | Blender | biker item models, the lobby fountain |
@@ -1141,12 +1166,12 @@ Baked maps: `Workspace.World.<mapId>` and `Workspace.World.Lobby`.
 | Sounds | see `Config/Sounds` | |
 | Low-poly pack | 80469002207654 (nature/water), 113172075852312 (buildings), 73343082483451 (street) | palette TextureID 92573730532180 |
 | Space tube kit | 125822395459006 | `assets/models/space_tube/README.md` |
-| Sound sheets | 112691613641100, 123052181798334, 92268819659918, 95230860297714, 75308733851124 (`sfx_gen`) | `Config/SoundSheets` |
+| Sound sheets | 112691613641100, 123052181798334, 92268819659918, 95230860297714, 75308733851124 (`sfx_gen`), 78061764914872 (`sfx_scratch`, spec `tools/sfx_sheets/sfx_scratch.json`) | `Config/SoundSheets` |
 | Concussion ring / muffled slow-mo boom | 101422431566945 / 106824763869727 | |
 
 Each asset folder under `assets/models/` has a README with its texture ids. Add new ids there and in this table.
 Place versions: 153 after PR #16, 200 with the starter bike (#20), 207 after #21, 215 after #26, 216 after #23–#25
-were synced (all scripts matched `mvp`), 217 after #28 (2026-12-13).
+were synced (all scripts matched `mvp`), 217 after #28 (2026-12-13), 226 with the trick bucket, 230 with crash landings losing it (2026-12-14).
 
 ---
 
@@ -1199,3 +1224,5 @@ Studio check). #9, #14–#22 still show as open on GitHub but are already in `mv
 | 2026-12-13 | Trick reward sound (§5 audio): one shared sound for every trick | trick sound thread |
 | 2026-12-13 | §4.1: "merged is not live" and "squash-merging a stacked PR" pitfalls; `tools/studio_checksums.luau`; place version 216 has #23–#26 and the latest playtime rewards, and so does `mvp` | Studio sync thread |
 | 2026-12-14 | Final full pass for working without the Claude project: new §0 (where things live, project-folder files, syncing); everything marked live (no more stack / PR tags); added the daily event and fountain, AFK pay climb, server buffs, slow-mo pass, minimap, payout animation and replay, speed soft cap, ability slots and wheelie, hidden gear, busted starter bike (#20), bail pop (#21), camera cut (#22), receipt scroll (#23), trails (#26, #28, #29); new remotes, services, logic, controllers, configs, attributes and tools; backlog rewritten | handoff thread |
+| 2026-12-14 | Trick bucket (§1.5): tricks wait in a `+` bucket until a landing or a clean floor hit secures them; a floor hit mid ragdoll trick loses it with a red slice, a crash and one of three generated DJ scratches (`sfx_scratch` sheet); only secured tricks reach the server | trick bucket thread |
+| 2026-12-14 | Trick bucket: a bike crash (crash landing, riding into something, wheelie loop-out) now loses the bucket instead of the floor hit securing it; a landing that's only too hard for the Seat still secures it | trick bucket thread |

@@ -17,6 +17,7 @@ local Bike = require(Shared.Config.Bike)
 local SpeedCurve = require(Shared.Logic.SpeedCurve)
 local State = require(script.Parent.Parent.State)
 local Input = require(script.Parent.Input)
+local TrickBucket = require(script.Parent.TrickBucket)
 
 local BikeController = {
 	boostAccel = 0, -- set by GearController while boosting
@@ -139,8 +140,17 @@ local function land(hit)
 		State.setPhase("Riding")
 		State.Landed:Fire(impact, hit.Instance, hit.Material)
 	else
-		if tooHard and upright and straight then
+		local hard = tooHard and upright and straight
+		if hard then
 			State.Notify:Fire("NOTE_HARD_LANDING")
+		end
+		-- the trick bucket (Controllers/TrickBucket): square on the wheels but harder than the Seat
+		-- takes still lands the tricks, so they're secured before the rider is thrown; any other
+		-- crash landing (bad angle, sideslip, mid-move) throws them away
+		if hard and not State.run.trickBusy then
+			TrickBucket.bank()
+		else
+			TrickBucket.lose()
 		end
 		State.RequestBail:Fire("crash")
 	end
@@ -304,6 +314,7 @@ local function stepGround(dt)
 	ride.heading = CFrame.fromAxisAngle(UP, turn * dt) * ride.heading
 	local forward = (ride.heading - n * ride.heading:Dot(n)).Unit
 	if checkBlocked(forward, dt) then
+		TrickBucket.lose() -- rode into something: a bike crash throws the trick bucket away
 		State.RequestBail:Fire("crash")
 		return
 	end

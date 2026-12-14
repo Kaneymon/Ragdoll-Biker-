@@ -30,6 +30,7 @@ local Ragdoll = require(Shared.Logic.Ragdoll)
 local UiKit = require(script.Parent.UiKit)
 local Window = require(script.Parent.Window)
 local Pointer = require(script.Parent.Pointer)
+local TrickBucketHud = require(script.Parent.TrickBucketHud)
 local UiAssets = require(Shared.Config.UiAssets)
 local Kit = UiAssets.V3
 
@@ -46,7 +47,7 @@ local IN_RUN = { Riding = true, Air = true, Ragdoll = true }
 local PROMPT_ORDER = 30 -- the "press W to ride" prompt draws above menus and popups
 local TOAST_ORDER = 25 -- toasts draw above the windows and the payout sheet, under the prompt
 local TOAST_TOP = UDim2.new(0.5, 0, 0, 8) -- top centre, above the windows and the payout clipboard
-local TOAST_IN_RUN = UDim2.new(0.5, 0, 0, 160) -- mid-run: under the multiplier and trick captions
+local TOAST_IN_RUN = UDim2.new(0.5, 0, 0, 210) -- mid-run: under the multiplier, trick bucket and trick captions
 local LOBBY_MENU_PHASES = { Ready = true, Riding = true, Air = true } -- menu stays up riding round the lobby
 
 local ui = {}
@@ -121,7 +122,8 @@ end
 
 local function buildCentre(gui)
 	ui.mult = UiKit.caption(anchored({ text = "x1", style = "Huge", color = P.Sun, Size = UDim2.fromOffset(400, 90), Position = UDim2.new(0.5, 0, 0, 20), Parent = gui }, 0.5, 0))
-	ui.trick = UiKit.caption(anchored({ text = "", style = "Heading", Size = UDim2.fromOffset(560, 44), Position = UDim2.new(0.5, 0, 0, 110), Parent = gui }, 0.5, 0))
+	TrickBucketHud.create(gui, ui.mult) -- the trick bucket ("+0.45") just under the multiplier
+	ui.trick = UiKit.caption(anchored({ text = "", style = "Heading", Size = UDim2.fromOffset(560, 44), Position = UDim2.new(0.5, 0, 0, 160), Parent = gui }, 0.5, 0))
 	ui.start = UiKit.caption(anchored({ key = "HUD_START", style = "Title", Size = UDim2.fromOffset(820, 76), Position = UDim2.new(0.5, 0, 1, -20), Parent = UiKit.screen("StartPrompt", PROMPT_ORDER) }, 0.5, 1))
 	ui.start.TextSize = 60 -- the kit's big caption
 	ui.bail, ui.bailText = UiKit.ribbon(anchored({ key = "HUD_BAIL", Size = UDim2.fromOffset(640, 120), Position = UDim2.fromScale(0.5, 0.55), Visible = false, Parent = gui }, 0.5, 0.5))
@@ -205,7 +207,8 @@ local function refreshPhase(phase, previous)
 	ui.lobby.Visible = not inLobby
 	ui.start.Visible = phase == "Ready"
 	ui.speed.Visible = IN_RUN[phase] == true
-	ui.mult.Visible = IN_RUN[phase] == true and #State.run.tricks > 0
+	local run = State.run
+	ui.mult.Visible = IN_RUN[phase] == true and #run.tricks + #run.ragdollTricks + #run.pending > 0
 	ui.feed.Visible = phase == "Ragdoll" or phase == "Resting"
 	if phase ~= "Air" then
 		ui.bail.Visible = false
@@ -232,11 +235,13 @@ local function tintMult()
 	ui.mult.TextColor3 = TrickScore.comboColor(State.run.combo.mult)
 end
 
-local function onTrick(def, bonus, multiplier)
-	ui.mult.Text = Localize.get("HUD_MULT", Format.mult(multiplier))
+-- A trick went into the trick bucket (UI/TrickBucketHud shows it): the multiplier shows what's
+-- secured so far (it pops when the bucket is secured into it), tinted by the live combo.
+local function onTrick(def, bonus)
+	local secured = State.run.multiplier
+	ui.mult.Text = Localize.get("HUD_MULT", if secured == math.floor(secured) then secured else Format.mult(secured)) -- "x1", not "x1.0"
 	tintMult()
 	ui.mult.Visible = true
-	UiKit.pop(ui.mult)
 	ui.trick.Text = Localize.get("HUD_TRICK", Localize.get(def.nameKey), Format.mult(bonus))
 	ui.trick.Visible = true
 	UiKit.pop(ui.trick)
@@ -377,6 +382,7 @@ function Hud.create(windows)
 		ui.mult.Text = Localize.get("HUD_MULT", 1)
 		tintMult()
 	end)
+	State.MultLost:Connect(tintMult) -- the combo went back to the last secure
 	RunService.RenderStepped:Connect(step)
 end
 
