@@ -462,7 +462,7 @@ Controls (read-only list per device). Rebinding and per-device layout changers a
 | Rewards | Playtime rewards (6 a day), Bullet Time | live | `DailyRewardService`, `UI/DailyRewards` |
 | Tricks | Ability slots, wheelie, combo mult, grab fill bar, one shared reward sound | live | `AbilityController`, `Wheelie`, `Tricks.Combo`, `UI/GrabBar` |
 | Gear | Hidden gear until its unlock level | live | `Logic/GearGate` |
-| Cosmetics | 16 trails as themed particle effects (#29), animated ribbon art (#28) | live | `Config/Cosmetics`, `Config/TrailFx`, `World/TrailFxBuilder`, `Controllers/TrailFxDriver`, `Config/TrailFrames`, `Controllers/TrailAnimator` |
+| Cosmetics | 16 trails as themed particle effects (#29) that trace the bike's path and only show above riding speed, animated ribbon art (#28) | live | `Config/Cosmetics`, `Config/TrailFx`, `World/TrailFxBuilder`, `Controllers/TrailFxDriver`, `Config/TrailFrames`, `Controllers/TrailAnimator` |
 | Economy | Data saving, upgrades, maps, cosmetics, test mode | live | `DataService`, `ShopService` |
 | Robux | Store catalogue, passes, power-ups, 2x payout (free in test mode only) | live, not wired to Marketplace | `MonetizationService` |
 | Audio | Sound hooks with uploaded ids | live | `Config/Sounds`, `Services/Sfx` |
@@ -592,12 +592,21 @@ Popups for rewards use a blurred world, a 360 sunbeam glow and a pop-in (`tools/
   $10k to $20M: Smoke, Dust Cloud, Whoosh, Fire, Tyre Tracks, Cherry Blossom, Waterfall, Sparks, Bloody Spray, Toxic
   Acid, Bones and Skulls, Lightning, Light Cycle, Neon Ribbon, Rainbow, Dark Matter. Since #29 each is a themed
   particle system (`Config/TrailFx` layers and an optional PointLight, built by `World/TrailFxBuilder` on attachments
-  behind the rear wheel or at the tyre's ground contact, rates driven by speed by `Controllers/TrailFxDriver`, up to
-  3x at high speed; ground layers stop in the air). Fire is a jet afterburner (white-hot core, 16-frame flame
-  flipbook, embers, smoke, flickering light); Sparks are angle-grinder sparks off the tyre. Light Cycle, Neon Ribbon
-  and Rainbow keep their ribbon (8-frame scrolling art from #28, `Config/TrailFrames`, `Controllers/TrailAnimator`)
-  and add particles; Tyre Tracks stays a flat printed ribbon. Sprites are drawn by `tools/trail_particles.py`
-  (streak sprites come turned on their side, because `VelocityParallel` lays an image's width along the motion).
+  behind the rear wheel or at the tyre's ground contact, run by `Controllers/TrailFxDriver`). There are two kinds of
+  layer:
+  - **Path layers** (`path = <studs>`) draw the bike's path. The driver drops one still particle every `path` studs
+    along the attachment's route, so the trail stays where the bike was (about 1-2 s) and a flip leaves a curl in the
+    sky. Every trail has at least one, usually a bold glow line plus themed pieces (petals, drops, bones, bolts).
+  - **Spray layers** (`rate = <per second>`) are the old kind: thrown back from the bike, rate scaled by speed up to
+    3x. Fire's jet, Sparks' grinder spray and Waterfall's rooster tail are these.
+  Trails only show when the bike is really moving: on above 20 studs/s, off below 15, fading in up to 32
+  (`TrailFx.Gate`, `GateOff`, `FadeIn`; slow-mo is taken out). Nothing emits standing still, and the ribbons
+  (Light Cycle, Neon Ribbon, Rainbow, Comet, Dedication, Tyre Tracks) are switched on and off by the same gate, with
+  lifetimes of about 2 s so they draw the path too. Ground layers and the flat Tyre Tracks ribbon stop in the air.
+  Fire is a jet afterburner (white-hot core, 16-frame flame flipbook, embers, smoke, flickering light); Sparks are
+  angle-grinder sparks off the tyre. Ribbon art: 8-frame scrolling textures from #28 (`Config/TrailFrames`,
+  `Controllers/TrailAnimator`). Sprites are drawn by `tools/trail_particles.py` (streak sprites come turned on their
+  side, because `VelocityParallel` lays an image's width along the motion).
 
 ---
 
@@ -710,6 +719,10 @@ Things that have already cost time. Read before touching the area.
 - **Robux prices can't change in-game.** Each product's price is fixed on the Creator Dashboard, so "random discount"
   deals were dropped.
 - **Saira isn't a Roblox font**, and custom font files can't be uploaded. Use TitilliumWeb (§3.2).
+- **`ParticleEmitter:Emit()` spawns where the emitter is when the frame renders**, not where it was at the call.
+  Moving one attachment and calling `Emit` several times in one frame puts every particle on the last spot, so a
+  fast bike's trail came out as blobs a few studs apart. `TrailFxDriver` keeps a pool of emitter copies (one per drop
+  in a frame, parented to `Workspace.Terrain` as `TrailFxPath` attachments) and emits once from each.
 
 ### 4.3 Game code
 
@@ -1006,6 +1019,7 @@ Signals: `PhaseChanged(phase, prev)`, `ProfileChanged(profile)`, `StatsChanged(s
 | `EventWatch` | the daily event as this client sees it, as signals | |
 | `CapeFlutter` | Aura Farmer Cape flutter | |
 | `TrailAnimator` | swaps animated trails' textures through `Config/TrailFrames` | |
+| `TrailFxDriver` | runs every bike's trail: speed gate, spray rates, path drops (emitter pool on `Workspace.Terrain`), ribbon and light on/off | |
 
 There are also `BikeController.trueSpeed()` (real distance moved per frame, slow-mo taken out; used by the HUD),
 `groundSpeed()`, `pedalling()`, `RagdollController.inAir()`, `CameraController.speed()` and `setWave(weight)`.
@@ -1092,6 +1106,10 @@ More UI: `AbilityBar`, `BalanceBar`, `GrabBar`, `BikerItemsTab`, `GearThumb`, `S
 | attributes on `ReplicatedStorage.ServerBuffs` | folder | item id → `os.time()` the buff ends |
 | tag `EventSign` | fountain sign labels | filled in by `UI/EventBoard` |
 | tag `AnimatedTrail`, attribute `TrailId` | bike Trail | animated by `TrailAnimator` |
+| tag `TrailFxEmitter`, attributes `BaseRate`, `Ground` | trail spray emitters | rate set by `TrailFxDriver` |
+| tag `TrailFxPath`, attributes `Spacing`, `Ground` | trail path emitters (disabled templates) | copied and emitted along the path by `TrailFxDriver` |
+| tag `TrailFxRibbon`, attribute `Ground` | bike ribbon Trail | switched on above the speed gate by `TrailFxDriver` |
+| tag `TrailFxLight` | trail PointLight | switched on and flickered by `TrailFxDriver` |
 | `Surface` | prop Model or Part | `metal`, `wood`, `dirt`, `glass`, `hard`… for impact sounds |
 | `Size` | `ServerStorage.Assets.LowPoly` Models | the asset's size in studs |
 | tags `BoosterRotor`, `BoosterGlow` | booster parts | animated by `BoosterSpin` |
@@ -1198,4 +1216,5 @@ Studio check). #9, #14–#22 still show as open on GitHub but are already in `mv
 | 2026-12-08 | Tricks unlock by player level (no price) and score more the later they unlock; trick levels from uses (+20% score a level); biker items bought once, levelled by bones broken while worn, one worn at a time; Cardboard Wings glide; XP bar under the level badge; concussions about 5x as often (within 25% of the record hit) | ramp and tutorial thread |
 | 2026-12-13 | Trick reward sound (§5 audio): one shared sound for every trick | trick sound thread |
 | 2026-12-13 | §4.1: "merged is not live" and "squash-merging a stacked PR" pitfalls; `tools/studio_checksums.luau`; place version 216 has #23–#26 and the latest playtime rewards, and so does `mvp` | Studio sync thread |
+| 2026-12-14 | Trails trace the bike's path (§3.4): path layers drop still particles along the route so flips leave curls in the sky; a speed gate (on 20, off 15 studs/s) for particles, ribbons and lights; weak trails (Cherry Blossom, Waterfall, Toxic, Dark Matter…) made bolder; ribbons last ~2 s; §4.2 `Emit` pitfall; §6.7 `TrailFxDriver`, §6.10 trail tags. Place version 234 (has this and the trick bucket) | trail rework thread |
 | 2026-12-14 | Final full pass for working without the Claude project: new §0 (where things live, project-folder files, syncing); everything marked live (no more stack / PR tags); added the daily event and fountain, AFK pay climb, server buffs, slow-mo pass, minimap, payout animation and replay, speed soft cap, ability slots and wheelie, hidden gear, busted starter bike (#20), bail pop (#21), camera cut (#22), receipt scroll (#23), trails (#26, #28, #29); new remotes, services, logic, controllers, configs, attributes and tools; backlog rewritten | handoff thread |

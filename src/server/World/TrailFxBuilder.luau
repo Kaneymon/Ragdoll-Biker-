@@ -1,7 +1,12 @@
 -- Builds a trail's particle layers and light (Config/TrailFx) on the bike's FrameRoot: one Attachment
 -- per layer, behind the rear axle ("hub") or at the tyre's ground contact ("ground"), tilted up by
--- the layer's pitch so the emitter fires backwards and up. Emitters are tagged TrailFxEmitter with
--- their base rate in attributes; Controllers/TrailFxDriver turns the rate up and down with speed.
+-- the layer's pitch so the emitter fires backwards and up. Controllers/TrailFxDriver runs them on
+-- each client:
+--   spray layers are tagged TrailFxEmitter with their base rate in attributes; the driver turns the
+--     rate up and down with speed;
+--   path layers (layer.path = spacing) are tagged TrailFxPath and never emit by themselves (Rate 0,
+--     disabled): the driver drops their particles one every Spacing studs along the path the bike
+--     moved, so they stay where they were dropped and draw the bike's route.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TrailFx = require(ReplicatedStorage.Shared.Config.TrailFx)
 
@@ -54,9 +59,9 @@ local function emitter(layer, index): ParticleEmitter
 		e.FlipbookStartRandom = layer.flip.mode ~= "OneShot"
 	end
 	e.EmissionDirection = Enum.NormalId.Back
-	e.Rate = layer.rate
+	e.Rate = layer.rate or 0
 	e.Lifetime = range(layer.life, { 0.5, 0.8 })
-	e.Speed = range(layer.speed, { 5, 8 })
+	e.Speed = range(layer.speed, if layer.path then { 0, 0 } else { 5, 8 })
 	local spread = layer.spread or { 15, 15 }
 	e.SpreadAngle = Vector2.new(spread[1], spread[2])
 	e.Size = sizes(layer.size or 1)
@@ -74,10 +79,16 @@ local function emitter(layer, index): ParticleEmitter
 	e.ZOffset = layer.z or 0
 	e.LockedToPart = layer.locked == true
 	e.Orientation = if layer.along then Enum.ParticleOrientation.VelocityParallel else Enum.ParticleOrientation.FacingCamera
-	e:SetAttribute("BaseRate", layer.rate)
-	e:SetAttribute("Idle", layer.idle or 0)
 	e:SetAttribute("Ground", layer.ground == true)
-	e:AddTag("TrailFxEmitter")
+	if layer.path then
+		e.Rate = 0
+		e.Enabled = false
+		e:SetAttribute("Spacing", layer.path)
+		e:AddTag("TrailFxPath")
+	else
+		e:SetAttribute("BaseRate", layer.rate)
+		e:AddTag("TrailFxEmitter")
+	end
 	return e
 end
 

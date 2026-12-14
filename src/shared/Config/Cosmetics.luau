@@ -5,7 +5,9 @@
 -- paint (frame / accent then just describe it for the shop cards). The simple-shapes bike also uses
 -- the accent on the fork, head tube, rims and sprocket.
 -- Trails: a Trail behind the rear wheel (width in studs, lifetime in seconds): a texture, or a plain
--- colour fade from -> to. light = LightEmission (true = 1).
+-- colour fade from -> to. light = LightEmission (true = 1). Most trails are particles instead (Config/TrailFx);
+-- the ribbons still drawn (tyre tracks, light cycle, neon ribbon, rainbow, the event and reward trails) last
+-- about 2 s so a whole flip's spiral stays on screen.
 -- The first paint is free and owned from the start; "" = no trail.
 -- event = true: a daily event prize (Config/Event prizes); never sold (no price), the garage
 -- shows it as an event prize until it's won. reward = true: a playtime reward (Config/DailyRewards),
@@ -47,13 +49,13 @@ return {
 		{ id = "toxic", nameKey = "TRAIL_TOXIC", price = 1500000, texture = "rbxassetid://84522001973511", length = 13, width = 3.2, lifetime = 0.7, light = 0.5 },
 		{ id = "bones_skulls", nameKey = "TRAIL_BONES_SKULLS", price = 2500000, texture = "rbxassetid://130489950752402", length = 14, width = 3.6, lifetime = 0.9 },
 		{ id = "lightning", nameKey = "TRAIL_LIGHTNING", price = 4000000, texture = "rbxassetid://113465731870600", length = 12, width = 3, lifetime = 0.45, light = 1 },
-		{ id = "tron_line", nameKey = "TRAIL_TRON_LINE", price = 6000000, texture = "rbxassetid://126228348862162", length = 10, width = 2.6, lifetime = 1.2, light = 1 },
-		{ id = "ribbon", nameKey = "TRAIL_RIBBON", price = 9000000, texture = "rbxassetid://137991489145714", length = 13, width = 3.2, lifetime = 0.9, light = 1 },
-		{ id = "rainbow", nameKey = "TRAIL_RAINBOW", price = 12000000, texture = "rbxassetid://84082085872314", length = 13, width = 3.2, lifetime = 1, light = 0.5 },
+		{ id = "tron_line", nameKey = "TRAIL_TRON_LINE", price = 6000000, texture = "rbxassetid://126228348862162", length = 10, width = 2.6, lifetime = 2.2, light = 1 },
+		{ id = "ribbon", nameKey = "TRAIL_RIBBON", price = 9000000, texture = "rbxassetid://137991489145714", length = 13, width = 3.2, lifetime = 2, light = 0.35 },
+		{ id = "rainbow", nameKey = "TRAIL_RAINBOW", price = 12000000, texture = "rbxassetid://84082085872314", length = 13, width = 3.2, lifetime = 2, light = 0.2 },
 		{ id = "dark_matter", nameKey = "TRAIL_DARK_MATTER", price = 20000000, texture = "rbxassetid://93232162280896", length = 14, width = 3.4, lifetime = 0.8, light = 0.6 },
 		-- Workstream 7: daily event prize
-		{ id = "event_comet", nameKey = "TRAIL_EVENT_COMET", event = true, from = rgb(255, 245, 160), to = rgb(255, 90, 200), width = 2.2, lifetime = 0.9, light = true },
+		{ id = "event_comet", nameKey = "TRAIL_EVENT_COMET", event = true, from = rgb(255, 245, 160), to = rgb(255, 90, 200), width = 2.2, lifetime = 2, light = 0.35 },
 		-- playtime reward (Config/DailyRewards, 2 hours in a day)
-		{ id = "reward_dedication", nameKey = "TRAIL_REWARD_DEDICATION", reward = true, from = rgb(255, 255, 255), to = rgb(255, 170, 40), width = 2, lifetime = 0.8, light = true },
+		{ id = "reward_dedication", nameKey = "TRAIL_REWARD_DEDICATION", reward = true, from = rgb(255, 255, 255), to = rgb(255, 170, 40), width = 2, lifetime = 2, light = 0.35 },
 	},
 }
