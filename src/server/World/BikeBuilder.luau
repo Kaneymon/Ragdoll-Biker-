@@ -147,7 +147,8 @@ local function barsParts(model)
 end
 
 -- A ribbon (Trail) behind the rear wheel, as tall as the trail's width (flat ones lie on the ground, as wide
--- as the trail). Textured trails (Config/Cosmetics) keep the art's own colours.
+-- as the trail). Textured trails (Config/Cosmetics) keep the art's own colours. Tagged TrailFxRibbon:
+-- Controllers/TrailFxDriver only turns it on while the bike is properly moving (flat ones: and on the ground).
 local TEXTURED_TRANSPARENCY = NumberSequence.new({
 	NumberSequenceKeypoint.new(0, 0),
 	NumberSequenceKeypoint.new(0.6, 0.15),
@@ -188,6 +189,9 @@ local function addRibbon(def, frameRoot, rear)
 		trail.Transparency = TRAIL_TRANSPARENCY
 		trail.Color = ColorSequence.new(def.from, def.to)
 	end
+	trail:SetAttribute("Ground", def.flat == true)
+	trail:AddTag("TrailFxRibbon")
+	trail.Enabled = false
 	trail.Parent = frameRoot
 end
 
