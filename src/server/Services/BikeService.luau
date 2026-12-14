@@ -20,7 +20,6 @@ local Ragdoll = require(Shared.Logic.Ragdoll)
 local BikeWreck = require(Shared.Logic.BikeWreck)
 local RiderPose = require(Shared.Logic.RiderPose)
 local StarterHandling = require(Shared.Logic.StarterHandling)
-local TutorialRules = require(Shared.Logic.TutorialRules)
 local DataService = require(script.Parent.DataService)
 local WorldService = require(script.Parent.WorldService)
 local LocationService = require(script.Parent.LocationService)
@@ -62,14 +61,16 @@ local function setGroup(player, group)
 	end
 end
 
-local function gearFor(profile, rules, location)
+local function gearFor(profile, rules)
 	local _, booster = Progression.equippedBooster(profile)
 	return {
 		paint = Progression.equippedCosmetic(profile, "paints"),
 		trail = Progression.equippedCosmetic(profile, "trails"),
 		booster = if rules.gear then booster else nil,
-		-- busted starter bike until it's repaired (the tutorial lends a repaired one, Logic/TutorialRules)
-		template = StarterHandling.template(TutorialRules.bikeLevels(profile, location)),
+		-- parts still busted on the starter bike: each repair fixes its own parts. Always the rider's own
+		-- repairs, so a new player sees their busted bike from the first ride (the tutorial only lends
+		-- repaired handling, Logic/TutorialRules)
+		busted = StarterHandling.busted(profile.bike),
 	}
 end
 
@@ -101,7 +102,7 @@ local function mount(player, character)
 	Ragdoll.setup(character)
 
 	BikeService.remove(player)
-	local bike = BikeBuilder.build(gearFor(profile, rules, location))
+	local bike = BikeBuilder.build(gearFor(profile, rules))
 	bike.Name = "Bike_" .. player.UserId
 	local start = LocationService.rideStart(player, profile)
 	-- StreamingEnabled: load the ground round the start before the rider is put there

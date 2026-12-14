@@ -37,13 +37,18 @@ return {
 		sprocket = "FIX_SPROCKET",
 	},
 
-	-- Bike model by repair state: World/BikeBuilder uses ServerStorage.Assets[template] and falls
-	-- back to "Bike" when that model isn't there. repaired = share of the starter fixing done, with
-	-- every symptom counted as fixed at FixLevels (0 = brand new busted bike, 1 = Wheels,
-	-- Handlebars, Frame and Chain all at FixLevels); the first look with `below` above it wins.
-	-- "BikeStarter" = the busted, rusty BMX (not uploaded yet; same parts and pivots as "Bike").
-	Looks = {
-		{ template = "BikeStarter", below = 1 },
-		{ template = "Bike" },
+	-- How the busted bike looks: every new player starts on the busted, rusty BMX
+	-- (ServerStorage.Assets[BustedTemplate], same parts and pivots as "Bike", built by
+	-- tools/bike_starter_template.luau). Each repair swaps its own parts for the clean ones once it
+	-- has done its fixing (FixLevels levels), so the bike visibly gets fixed up part by part.
+	-- Part names = the children of the bike templates. Without the busted model every part is clean.
+	BustedTemplate = "BikeStarter",
+	Parts = {
+		handles = { "BarsForks" },
+		frame = { "Frame" },
+		pedals = { "PedalLeft", "PedalRight" },
+		sprocket = { "Crank", "RearCog" },
+		wheels = { "FrontWheel", "RearWheel" },
+		seat = { "Seat" },
 	},
 }

@@ -2,8 +2,8 @@
 -- repairs (Config/BikeUpgrades, profile.bike levels) are bought. Tuning in Config/StarterHandling.
 -- Pure. Controllers/BikeController keeps one state per ride (new / refresh) and asks it each
 -- ground step how to bend the steering (steer), the pedal push (drive) and the lean (lean). The
--- server (bike model swap) and the shop (fix text) use the repair maths (severity, repaired,
--- template, fixing).
+-- server (busted parts on the bike model) and the shop (fix text, respawn) use the repair maths
+-- (severity, repaired, busted, lookKey, fixing).
 local Config = script.Parent.Parent.Config
 local Starter = require(Config.StarterHandling)
 
@@ -41,8 +41,8 @@ function StarterHandling.severity(levels)
 	return result
 end
 
--- Share of the starter fixing done, counting every symptom as fixed at FixLevels (the bike's look,
--- Config Looks): 0 = brand new busted bike, 1 = every symptom's repairs at FixLevels.
+-- Share of the starter fixing done, counting every symptom as fixed at FixLevels: 0 = brand new
+-- busted bike, 1 = every symptom's repairs at FixLevels.
 function StarterHandling.repaired(levels)
 	local left = 0
 	for _, name in SYMPTOMS do
@@ -61,15 +61,30 @@ function StarterHandling.fixKey(id)
 	return Starter.FixKeys[id]
 end
 
--- Name of the bike model for these repairs (ServerStorage.Assets[name], see Config Looks).
-function StarterHandling.template(levels)
-	local repaired = StarterHandling.repaired(levels)
-	for _, look in Starter.Looks do
-		if look.below == nil or repaired < look.below then
-			return look.template
+-- Bike parts still busted for these repairs: { [part name] = true } (Config Parts). The server
+-- builds those parts from the busted model (World/BikeBuilder).
+function StarterHandling.busted(levels)
+	local result = {}
+	for id, parts in Starter.Parts do
+		if fixed(levels or {}, id, Starter.FixLevels) < 1 then
+			for _, name in parts do
+				result[name] = true
+			end
 		end
 	end
-	return nil
+	return result
+end
+
+-- A string that changes whenever a repair changes the bike's look (the shop respawns the bike then).
+function StarterHandling.lookKey(levels)
+	local ids = {}
+	for id in Starter.Parts do
+		if fixed(levels or {}, id, Starter.FixLevels) < 1 then
+			table.insert(ids, id)
+		end
+	end
+	table.sort(ids)
+	return table.concat(ids, ",")
 end
 
 -- One ride ---------------------------------------------------------------------
