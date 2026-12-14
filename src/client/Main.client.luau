@@ -24,7 +24,7 @@ local function start(module: Instance, method: string, ...)
 	return result
 end
 
-for _, name in { "Input", "BikeController", "TrickController", "RagdollController", "DamageDetector", "WreckDetector", "GearController", "HazardController", "CameraController", "RobuxEffects", "SlowMo", "MapAmbience", "SpaceHazards", "BoosterSpin", "CapeFlutter", "TrailAnimator" } do -- CapeFlutter: workstream 6
+for _, name in { "Input", "BikeController", "TrickController", "RagdollController", "DamageDetector", "WreckDetector", "GearController", "HazardController", "CameraController", "RobuxEffects", "SlowMo", "MapAmbience", "SpaceHazards", "BoosterSpin", "CapeFlutter", "TrailAnimator", "TrailFxDriver" } do -- CapeFlutter: workstream 6
 	start(Controllers[name], "start")
 end
 start(Controllers.BailButton, "start") -- Space / A: bail, and with an exploder the bomb button
