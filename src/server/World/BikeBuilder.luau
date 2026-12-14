@@ -21,6 +21,7 @@ local Starter = require(Shared.Config.StarterHandling)
 local Poses = require(Shared.Config.Poses)
 local Build = require(script.Parent.Build)
 local GearBuilder = require(script.Parent.GearBuilder)
+local TrailFxBuilder = require(script.Parent.TrailFxBuilder)
 
 local BikeBuilder = {}
 
@@ -145,14 +146,14 @@ local function barsParts(model)
 	return parts
 end
 
--- A ribbon behind the rear wheel, as tall as the trail's width (flat ones lie on the ground, as wide
+-- A ribbon (Trail) behind the rear wheel, as tall as the trail's width (flat ones lie on the ground, as wide
 -- as the trail). Textured trails (Config/Cosmetics) keep the art's own colours.
 local TEXTURED_TRANSPARENCY = NumberSequence.new({
 	NumberSequenceKeypoint.new(0, 0),
 	NumberSequenceKeypoint.new(0.6, 0.15),
 	NumberSequenceKeypoint.new(1, 1),
 })
-local function addTrail(def, frameRoot, rear)
+local function addRibbon(def, frameRoot, rear)
 	local ends = {}
 	for i, y in { -0.5, 0.5 } do
 		local attachment = Instance.new("Attachment")
@@ -190,6 +191,14 @@ local function addTrail(def, frameRoot, rear)
 	trail.Parent = frameRoot
 end
 
+-- The equipped trail: its particles (Config/TrailFx, World/TrailFxBuilder) and/or its ribbon.
+local function addTrail(def, frameRoot, rear, wheelRadius)
+	if TrailFxBuilder.keepsRibbon(def.id) then
+		addRibbon(def, frameRoot, rear)
+	end
+	TrailFxBuilder.build(def.id, frameRoot, rear, wheelRadius)
+end
+
 local function attachAt(name, holder, position)
 	local attachment = Instance.new("Attachment")
 	attachment.Name = name
@@ -211,7 +220,7 @@ local function buildShapes(model, chassis, gear)
 	motor("FrontSpin", frameRoot, wheel("FrontWheel", POINTS.front, model, gear.paint), POINTS.front)
 	motor("RearSpin", frameRoot, wheel("RearWheel", POINTS.rear, model, gear.paint), POINTS.rear)
 	if gear.trail then
-		addTrail(gear.trail, frameRoot, POINTS.rear)
+		addTrail(gear.trail, frameRoot, POINTS.rear, WHEEL_RADIUS)
 	end
 	local crankRoot = pivotPart("CrankRoot", POINTS.crank, model)
 	weldAll(crankRoot, crankParts(model, gear.paint))
@@ -291,7 +300,7 @@ local function buildMesh(model, chassis, template, gear, busted)
 	weldAll(parts.RearWheel, { parts.RearCog })
 	motor("RearSpin", frameRoot, parts.RearWheel, rear)
 	if gear.trail then
-		addTrail(gear.trail, frameRoot, rear)
+		addTrail(gear.trail, frameRoot, rear, template:GetAttribute("WheelRadius") or Bike.WheelRadius)
 	end
 
 	local axle = parts.Crank.Axle.WorldPosition
